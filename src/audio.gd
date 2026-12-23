@@ -34,6 +34,7 @@ var raining := false         ## set by main.gd from the current mood
 
 var _seen := {}              ## the lab as of the last look
 var _events := {}            ## ids asked for by signals since the last frame
+var _loud := {}              ## problems the player heard about
 var _changed := false
 var _click := false
 var _played := false
@@ -115,6 +116,7 @@ func attach(p_sim: Sim, p_hud: Node) -> void:
 	sim.goal_completed.connect(_on_goal)
 	sim.story_event.connect(_on_story)
 	_events.clear()
+	_loud.clear()
 	_tab_open = false
 	_seen = _look()
 
@@ -205,8 +207,15 @@ func _step_music(delta: float) -> void:
 
 func _on_press() -> void: _click = true
 func _on_change() -> void: _changed = true
-func _on_problem(_incident: Dictionary) -> void: _events.problem = true
-func _on_fixed(_incident: Dictionary) -> void: _events.fixed = true
+## What the team handles alone makes no sound, neither at the start nor at the end.
+func _on_problem(incident: Dictionary) -> void:
+	if sim.team_copes(): return
+	_events.problem = true
+	_loud[incident.uid] = true
+
+func _on_fixed(incident: Dictionary) -> void:
+	if _loud.erase(incident.uid): _events.fixed = true
+
 func _on_achievement(_achievement: Dictionary) -> void: _events.achievement = true
 func _on_goal(_goal: Dictionary) -> void: _events.goal = true
 func _on_story(_id: String) -> void: _events.story = true

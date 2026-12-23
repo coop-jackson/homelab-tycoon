@@ -691,6 +691,17 @@ func _step_staff(h: float) -> void:
 				free -= 1
 				economy_changed.emit()
 
+## Your team has enough hands for every open problem, so nobody has to call you.
+func team_copes() -> bool:
+	var hands := 0
+	for id in staff: hands += int(Content.staff()[id].get("repairs", 0))
+	return hands > 0 and hands >= incidents.filter(func(i): return not jobs.any(func(j): return j.kind == "fix" and j.ref == i.uid)).size()
+
+## The team has this one, or takes it in a moment.
+func in_good_hands(incident_uid: int) -> bool:
+	if jobs.any(func(j): return j.kind == "fix" and j.ref == incident_uid): return false
+	return staff_on(incident_uid) or team_copes()
+
 func staff_on(incident_uid: int) -> bool:
 	return staff_jobs.any(func(j): return j.ref == incident_uid)
 
@@ -743,7 +754,7 @@ func _finish_job(j: Dictionary) -> void:
 	elif j.kind == "errand":
 		message.emit("Done: %s." % j.label, "good")
 	else:
-		end_incident(j.ref, true)
+		end_incident(j.ref, true, "", j.has("who"))
 	economy_changed.emit()
 
 
@@ -873,7 +884,7 @@ func diy_fix(incident_uid: int) -> bool:
 	economy_changed.emit()
 	return true
 
-func end_incident(incident_uid: int, fixed: bool, note := "cleared up by itself") -> void:
+func end_incident(incident_uid: int, fixed: bool, note := "cleared up by itself", quiet := false) -> void:
 	var i := find_incident(incident_uid)
 	jobs = jobs.filter(func(j): return not (j.kind == "fix" and j.ref == incident_uid))
 	staff_jobs = staff_jobs.filter(func(j): return j.ref != incident_uid)
@@ -883,7 +894,7 @@ func end_incident(incident_uid: int, fixed: bool, note := "cleared up by itself"
 	_forget()
 	if fixed:
 		stats.incidents_fixed += 1
-	message.emit("%s: %s" % [i.name, "fixed" if fixed else note], "good")
+	if not quiet: message.emit("%s: %s" % [i.name, "fixed" if fixed else note], "good")
 	incident_ended.emit(i)
 	layout_changed.emit()
 	economy_changed.emit()

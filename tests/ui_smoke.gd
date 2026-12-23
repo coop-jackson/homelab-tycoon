@@ -683,6 +683,23 @@ func _edge_cases(sim: Sim) -> void:
 		check(hud._alerts.get_child_count() == 4 and last.get_global_rect().end.y <= 890.0, "four problems fit on screen: %s (%d)" % [id, last.get_global_rect().end.y])
 	while not sim.incidents.is_empty(): sim.end_incident(sim.incidents[0].uid, true)
 
+	# With enough employees, problems turn into one quiet card.
+	var team := sim.staff.duplicate()
+	sim.staff = {"night_crew": true}
+	await frames(2)
+	hush()
+	sim.start_incident("crash")
+	sim.start_incident("bad_update")
+	await frames(4)
+	check(hud._alerts.get_child_count() == 1 and not sim.needs_you() and not heard.has("problem"), "the team has it: one card, no alarm")
+	sim.staff.clear()
+	sim.staff_jobs.clear()
+	sim.start_incident("attack")
+	await frames(4)
+	check(hud._alerts.get_child_count() == 3 and heard.has("problem"), "without the team, every problem gets its card back")
+	while not sim.incidents.is_empty(): sim.end_incident(sim.incidents[0].uid, true)
+	sim.staff = team
+
 	# Every window shape: panels stay on screen, and the 3D picture has as many pixels as the window.
 	main.set_look("study+golden")
 	for shape in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(3440, 1440), Vector2i(1024, 768), Vector2i(1600, 900)]:

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (0.7.0)
+
+- Less noise late in the game: what your team repairs alone is one quiet card with progress bars, without alarm or messages.
+
 ## 0.6.0 (2026-12-23)
 
 - 23 new pieces to wear: berets, lab coats, bathrobes, joggers, bunny slippers, sunglasses and more. 12 of them come with

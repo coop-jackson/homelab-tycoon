@@ -50,6 +50,7 @@ var _goal_quiet: Button    ## switches the pointer off
 var _alerts: VBoxContainer
 var _alert_scroll: ScrollContainer
 var _alerts_dirty := false
+var _hands_shown := ""        ## problems the team has, when the cards were last built
 var _alert_floor := 14.0   ## free space the problem list leaves at the bottom of the screen
 var _buffs: HFlowContainer
 var _buff_key := ""
@@ -82,7 +83,7 @@ func setup(p_sim: Sim, p_world: Node, p_thumbs: Node) -> void:
 	sim.layout_changed.connect(_changed)
 	sim.economy_changed.connect(_changed)
 	sim.message.connect(toast)
-	sim.incident_started.connect(func(i): _alerts_dirty = true; toast(i.name + "!", "bad"))
+	sim.incident_started.connect(_on_incident)
 	sim.incident_ended.connect(func(_i): _alerts_dirty = true)
 	sim.achievement_unlocked.connect(_achievement)
 	sim.story_event.connect(func(id): card.ask(id))
@@ -519,6 +520,7 @@ func _process(delta: float) -> void:
 	_money.text = ("-$" if _money_shown <= -1.0 else "$") + Sim.commas(floorf(absf(_money_shown)))
 	_watch_money()
 	# Never rebuild in the middle of a click, or the click would be lost.
+	if not sim.staff.is_empty() and not sim.incidents.is_empty() and _hands() != _hands_shown: _alerts_dirty = true
 	if _alerts_dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_rebuild_alerts()
 	_tick += delta
@@ -648,14 +650,27 @@ func set_speed(value: int) -> void:
 
 # --- Problems -------------------------------------------------------------------------------------
 
+## Loud when it needs you. A word when it is big and the team has it. Nothing when it is one of many.
+func _on_incident(i: Dictionary) -> void:
+	_alerts_dirty = true
+	if not sim.team_copes(): toast(i.name + "!", "bad")
+	elif Content.incidents()[i.type].effect in ["power", "network", "slow", "cooling"]: toast("%s. Your team is on it." % i.name)
+
+func _hands() -> String:
+	return ",".join(sim.incidents.filter(func(i): return sim.in_good_hands(i.uid)).map(func(i): return str(i.uid)))
+
 func _rebuild_alerts() -> void:
 	_alerts_dirty = false
+	_hands_shown = _hands()
 	for child in _alerts.get_children():
 		_alerts.remove_child(child)
 		child.queue_free()
-	for i in sim.incidents:
+	var mine := sim.incidents.filter(func(i): return not sim.in_good_hands(i.uid))
+	var theirs := sim.incidents.filter(func(i): return sim.in_good_hands(i.uid))
+	for i in mine:
 		_alerts.add_child(incident_card(i, k, sim.incidents.size() > 1))
-	_goal_box.visible = sim.incidents.size() < 3
+	if not theirs.is_empty(): _alerts.add_child(_team_card(theirs))
+	_goal_box.visible = mine.size() < 3
 	_update_badge_set()
 	_fit_alerts()
 
@@ -666,6 +681,45 @@ func _fit_alerts() -> void:
 	_alert_scroll.custom_minimum_size.y = maxf(0.0, minf(want, room))
 	_alert_scroll.clip_contents = want > room     # Clipping would also cut off the shadows.
 	_alert_scroll.visible = want > 0.0
+
+## Everything the employees are working on, one line each.
+func _team_card(list: Array) -> PanelContainer:
+	var p := k.panel("panel", 11)
+	var v := k.col(5)
+	p.add_child(v)
+	var head := k.row(7)
+	v.add_child(head)
+	head.add_child(k.icon("wrench", 16, "muted"))
+	head.add_child(k.label("Your team is on it", -1, "muted", true))
+	for i in list:
+		var row := k.row(7)
+		row.tooltip_text = i.text
+		row.mouse_filter = MOUSE_FILTER_PASS
+		v.add_child(row)
+		var what := k.col(2)
+		what.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(what)
+		var name := k.label(i.name, -2, "text")
+		name.clip_text = true
+		what.add_child(name)
+		var bar := k.bar("good", 4)
+		bar.warn_at = 9.0
+		what.add_child(bar)
+		var pay := k.button("$" + Sim.commas(i.cost), func(): sim.pay_fix(i.uid), "ghost", "", "Pay, and it is fixed right away")
+		pay.custom_minimum_size = Vector2(58, 24)
+		pay.add_theme_font_size_override("font_size", int(k.s.size) - 3)
+		row.add_child(pay)
+		var timer := Timer.new()
+		timer.wait_time = 0.2
+		timer.autostart = true
+		p.add_child(timer)
+		var update := func():
+			var work := sim.staff_jobs.filter(func(j): return j.ref == i.uid)
+			bar.put(0.0 if work.is_empty() else 1.0 - work[0].left / work[0].total, 1.0)
+			pay.disabled = sim.money < i.cost
+		timer.timeout.connect(update)
+		update.call()
+	return p
 
 ## short leaves out the explanation, which then shows as a tooltip.
 func incident_card(i: Dictionary, kit: UiKit, short := false) -> PanelContainer:
@@ -712,7 +766,7 @@ func _update_badge_set() -> void:
 	for i in sim.incidents:
 		if Content.incidents()[i.type].effect != "device":
 			continue
-		var b := k.button("", func(): world.select("device", i.target), "danger", "triangle-alert", i.name)
+		var b := k.button("", func(): world.select("device", i.target), "normal" if sim.in_good_hands(i.uid) else "danger", "wrench" if sim.in_good_hands(i.uid) else "triangle-alert", i.name)
 		b.custom_minimum_size = Vector2(34, 34)
 		b.size = Vector2(34, 34)
 		_badge_layer.add_child(b)
