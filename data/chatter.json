@@ -7,6 +7,7 @@
   "dark":    ["Who turned off the lights?", "It's very quiet in here.", "Good thing I found the torch.", "I miss the hum already."],
   "hot":     ["Is it hot in here?", "The servers are sweating.", "We could fry an egg on that one."],
   "night":   ["Bedtime? After this update.", "The LEDs are my night light.", "Yawn. Still up, still online."],
+  "sleep":   ["Zzz... uptime... zzz...", "Zzz... who needs a pillow this big...", "Zzz... backup complete...", "Five more minutes. Zzz..."],
   "rain":    ["Rainy day, dry servers.", "Good weather for staying in."],
   "new":     ["Ooh, a new toy!", "Welcome to the family!", "Look at it go!", "It even smells new.", "This one's a keeper!"],
   "cat":     ["Who's a good admin?", "You're on break too, huh?"],

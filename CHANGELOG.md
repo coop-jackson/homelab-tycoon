@@ -1,15 +1,25 @@
 # Changelog
 
-## Unreleased (0.4.0)
+## 0.4.0 (2026-12-23)
 
 - Four seasons with their own weather, ground, decoration, story events and one small effect each.
 - Interface size: Small, Normal, Large. Menu pages scroll when the window is small.
 - Three longer stories that return over many days.
 - Evenings and nights: the light follows the clock, and city lights and stars show in the windows. Can be turned off
   in the settings, and nights are skipped at 4x speed.
+- In the bedroom your character goes to bed at night, unless there is work.
 - Decor: 22 things to make the lab your own, in a new shop section. Your character, employees and the cat use them.
   They bring comfort, which speeds up your own work a little.
 - Photo album: pictures of big moments are taken by themselves, F12 adds your own.
+- First steps: an arrow points at the next thing to click until the first lease is signed, and your character explains
+  the basics once. Both can be turned off.
+- Fast time slows down when something breaks (or goes on, or pauses: your choice), and after 12 hours your character
+  starts the repair alone.
+- 41 goals instead of 24. They count when done early, and never ask for something you no longer need.
+- Front Desk signs tenants for you, Sales launches more of what sells, and one button launches everything that would sell.
+- Fewer side gigs that pay better. Fewer problems in the first two rooms.
+- Eight offices in other cities to buy once you own a data center.
+- Sales can be undone, ending a lease and letting someone go ask first, and rooms show what you would earn there.
 - Two new lights: Autumn Breeze and Snowy Night. F1 to F6 switch the light. New worlds start with changing weather.
 
 ## 0.3.1 (2026-12-23)

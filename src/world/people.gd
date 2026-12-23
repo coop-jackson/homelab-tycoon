@@ -24,7 +24,7 @@ const DUSTY := {"record_player": 0.66, "mini_fridge": 0.85, "arcade": 0.8, "coff
 ## bench: something to tinker with. console: keyboards to stand at.
 ## seats: free tile, points on the way in, the seat, its height, and the direction it faces.
 const PLACES := {
-	"bedroom": {"window": [Vector3(1.25, 1.7, 0)], "power": Vector3(0, 1.4, 1.25),
+	"bedroom": {"bed": {"tile": Vector2i(2, 1), "at": Vector3(3.27, 0, 1.35), "seat": 0.52, "face": -PI / 2, "lie": Vector3(3.62, 0.61, 1.31)}, "window": [Vector3(1.25, 1.7, 0)], "power": Vector3(0, 1.4, 1.25),
 		"seats": [[Vector2i(2, 2), [], Vector3(3.26, 0, 2.25), 0.52, -PI / 2], [Vector2i(3, 3), [], Vector3(3.75, 0, 2.7), 0.52, 0.0]]},
 	"garage": {"window": [Vector3(1.5, 1.7, 0)], "power": Vector3(5.6, 1.35, 0.85), "bench": [Vector3(5.8, 0.93, 0.85), Vector3(6.4, 0.93, 0.85)]},
 	"basement": {"window": [Vector3(0, 1.9, 4.4), Vector3(0, 1.9, 1.8)], "power": Vector3(0, 1.3, 3.1), "bench": [Vector3(8.4, 0.75, 1.75)]},
@@ -54,6 +54,7 @@ var _quiet := 0.0
 var _roll_call := 0.0
 var _stool: Node3D
 var _keys: Node3D
+var _duvet: Node3D                           ## the part of the blanket over someone asleep
 var _stool_at := 0.0                         ## 0 under the desk, 1 pulled out
 
 func setup(p_sim: Sim, p_world: Node) -> void:
@@ -356,6 +357,7 @@ func plan(who: Person, id: String) -> Dictionary:
 		"window": return _with(spot(who, _some_nearby(who, places.window, func(p): return p), Vector2i(0, 1)), id)
 		"pet": return _pet(who)
 		"sit": return _seat(who)
+		"sleep": return _nap(who)
 		"enjoy": return uses.plan(who)
 	return _wander(who, id)
 
@@ -412,6 +414,22 @@ func _seat(who: Person) -> Dictionary:
 		desk.merge({"act": "sit", "face": desk.face + PI * 0.8, "seconds": randf_range(9.0, 16.0)}, true)
 		return desk
 	return {}
+
+## The bed of this room, or {}.
+func bed() -> Dictionary:
+	return PLACES[_room].get("bed", {})
+
+func _nap(who: Person) -> Dictionary:
+	var b := bed()
+	if b.is_empty() or who != you or not usable(who, b.tile) or world._cat.position.distance_to(b.lie) < 0.42:
+		return {}
+	return {"act": "sleep", "tile": b.tile, "at": b.at, "seat": b.seat, "face": b.face, "via": []}
+
+## Draws the blanket over whoever lies in the bed. k: 0 flat, 1 all the way.
+func tuck_in(k: float) -> void:
+	if _duvet == null: return
+	_duvet.visible = k > 0.3
+	_duvet.scale = Vector3(1, clampf((k - 0.3) / 0.7, 0.05, 1.0) * (1.0 + 0.035 * sin(Time.get_ticks_msec() * 0.0017)), 1)
 
 func _pet(who: Person) -> Dictionary:
 	var cat: Node3D = world._cat
@@ -602,8 +620,9 @@ func steps(high: float) -> Node3D:
 
 ## A stool under the first desk, and a keyboard on it.
 func _furnish() -> void:
-	for n in [_stool, _keys]:
+	for n in [_stool, _keys, _duvet]:
 		if n: n.queue_free()
+	_duvet = null
 	var s := Sculpt.new()
 	s.lathe([Vector2(0.0, 0.445), Vector2(0.12, 0.446), Vector2(0.15, 0.462), Vector2(0.15, 0.488), Vector2(0.12, 0.502), Vector2(0.0, 0.5)], kit.color("accent"))
 	for i in 4:
@@ -621,6 +640,14 @@ func _furnish() -> void:
 	_keys = _finish(s)
 	add_child(_keys)
 	_place_stool()
+	if not bed().is_empty():
+		s = Sculpt.new()
+		s.ball(Vector3.ZERO, Vector3(0.36, 0.27, 0.58), kit.color("fabric"))
+		s.ball(Vector3(0, 0.0, -0.44), Vector3(0.31, 0.235, 0.17), kit.color("fabric2"))
+		_duvet = _finish(s)
+		_duvet.position = bed().lie + Vector3(0, -0.1, -0.1)
+		_duvet.visible = false
+		add_child(_duvet)
 
 func _place_stool() -> void:
 	_stool.visible = false

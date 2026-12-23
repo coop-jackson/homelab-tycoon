@@ -472,6 +472,7 @@ func _character(sim: Sim) -> void:
 	await frames(2)
 	live(1.2)
 	check(people.crew.is_empty() and live(5.0), "back in the bedroom, alone")
+	sleep_check()
 
 ## Things players do that the happy path above never does.
 func _edge_cases(sim: Sim) -> void:
@@ -717,6 +718,22 @@ func new_world() -> void:
 	await frames(2)
 	main.start_new_world()
 	await frames(2)
+
+## Goes to bed, gets up for work, and comes out on free floor.
+func sleep_check() -> void:
+	var you: Node = main.world.people.you
+	main.world._cat.position = Vector3(0.5, 0, 3.5)      # Off the bed.
+	var nap: Dictionary = main.world.people.plan(you, "sleep")
+	check(not nap.is_empty(), "there is a bed to sleep in")
+	if nap.is_empty(): return
+	you.start(nap)
+	you.skip_walk()
+	for i in 200: you._process(0.02)
+	check(you._lie >= 1.0 and you.rotation.x < -1.5, "the character lies in the bed")
+	you.start({"act": "idle"})
+	for i in 300: you._process(0.02)
+	check(you._lie <= 0.0 and absf(you.rotation.x) < 0.01 and you.position.y < 0.01, "it gets up again")
+	check(main.world.people.is_open(you.here()), "it stands on free floor after sleeping")
 
 func settings_page() -> void:
 	await press("Settings")

@@ -14,6 +14,7 @@ const GREET_SECONDS := 2.4
 const IDEAS := {
 	"type": [14.0, 30.0, 3.0], "look": [4.0, 7.0, 3.0], "wipe": [6.0, 9.0, 1.6], "stretch": [2.8, 3.2, 0.8], "coffee": [9.0, 15.0, 1.5], "window": [7.0, 12.0, 1.2],
 	"pet": [5.0, 8.0, 1.6], "sit": [14.0, 28.0, 1.4], "tablet": [8.0, 14.0, 1.1], "groove": [4.0, 7.0, 0.5], "idle": [2.0, 5.0, 0.8],
+	"sleep": [10.0, 15.0, 0.12],     ## mostly at night, and only where there is a bed
 	"enjoy": [8.0, 14.0, 1.0]}       ## something with the decor, see decor_use.gd
 const TOOLS := {"fix": "wrench", "wipe": "cloth", "coffee": "mug", "tablet": "tablet", "relax": "tablet",
 	"drink": "soda", "water": "can", "feed": "food", "read": "book", "draw": "marker", "rally": "paddle", "juggle": "paddle"}
@@ -37,6 +38,8 @@ var _t := 0.0                     ## seconds into the current act
 var _pace := 0.0
 var _step := 0.0
 var _greet := 0.0
+var _lie := 0.0                   ## 0 sits at the edge of the bed, 1 lies in it
+var _edge := Vector3.ZERO         ## where it sat before lying down
 var _hop := {}                    ## a quick jump out of the way
 var _ask := 0.0
 var _last := ""                   ## the last idea
@@ -55,6 +58,7 @@ func arrive(at: Vector2i) -> void:
 	visible = at.x >= 0
 	if not visible:
 		return
+	_get_up()
 	tile = at
 	position = people.middle(at)
 	rotation.y = randf_range(-0.3, 1.4)
@@ -97,7 +101,7 @@ func _process(delta: float) -> void:
 		_greet -= delta
 		_pace = 0.0
 	elif not _path.is_empty():
-		if _lift <= 0.0: _walk(delta)
+		if _lift <= 0.0 and _lie <= 0.0: _walk(delta)
 	else:
 		_left -= delta
 		if _left <= 0.0: _next()
@@ -172,6 +176,7 @@ func _wish(id: String) -> float:
 	if id in ["sit", "coffee"] and (hour > 21.0 or hour < 7.0): often *= 1.8
 	if id == "groove" and not sim.incidents.is_empty(): often = 0.0
 	if id == "enjoy": often = people.uses.appeal()
+	if id == "sleep" and people.world.daylight.night > 0.6: often = 9.0
 	return often
 
 ## Begins a plan: go there, then act. Without a place it happens right here.
@@ -214,6 +219,7 @@ func _begin() -> void:
 	elif act == "pet":
 		people.pet_cat()
 		people.say(self, "cat", 0.25)
+	elif act == "sleep": people.say(self, "sleep", 0.7)
 
 ## Furniture moved. Makes sure it stands on free floor and still has a way.
 func floor_changed() -> void:
@@ -231,6 +237,7 @@ func floor_changed() -> void:
 	visible = to.x >= 0       # When the room is full to the last tile, it waits outside.
 	if not visible:
 		return
+	_get_up()
 	_path.clear()
 	_exit.clear()
 	_leaving = 0
@@ -282,6 +289,7 @@ func _step_aside(ahead: Vector3, delta: float) -> void:
 
 ## Arrives at once, for tests and pictures.
 func skip_walk() -> void:
+	_get_up()
 	_exit.clear()
 	_leaving = 0
 	_hop = {}
@@ -338,6 +346,7 @@ func _pose(delta: float) -> void:
 			"window": _pose_window(life)
 			"pet": _pose_pet()
 			"sit": _pose_sit(life, false)
+			"sleep": _pose_sleep(life)
 			"relax": _pose_sit(life, true)
 			"tablet": _pose_tablet(life)
 			"groove":
@@ -378,6 +387,7 @@ func _pose(delta: float) -> void:
 	_climb(steps, delta)
 	var in_dark := want == "dark" and act != "fix"
 	hold("torch" if in_dark else (_tool() if arrived else ""))
+	_lie_down(arrived and act == "sleep", delta)
 	settle(delta, speed)
 
 func _pose_walk() -> void:
@@ -551,6 +561,28 @@ func _pose_sit(life: float, reading: bool) -> void:
 			hands[i] = Vector3(side * 0.2, 0.03, 0.09)
 			turn.x = -0.16
 	if reading: _both_hands(Vector3(0, 0.2, 0.2))
+
+## Hands on the belly, eyes shut. A click only opens them for a moment.
+func _pose_sleep(life: float) -> void:
+	if _lie < 0.35: _pose_sit(life, false)
+	hands[0] = Vector3(0.07, 0.04, 0.12)
+	hands[1] = Vector3(-0.07, 0.02, 0.13)
+	if _lie >= 0.35:
+		gaze = Vector3(0.1, 0, 0.12)
+		turn = Vector3(0.05 + 0.02 * sin(life * 1.3), 0, 0)
+	if _greet <= 0.0: _blink = 0.0
+
+## Swings from the edge of the bed onto the pillow, or back before it can walk again.
+func _lie_down(down: bool, delta: float) -> void:
+	if _lie <= 0.0:
+		if not down or _t < 0.7: return
+		_edge = position
+	_lie = move_toward(_lie, 1.0 if down else 0.0, delta / 0.9)
+	var k := smoothstep(0.0, 1.0, _lie)
+	var bed: Dictionary = people.bed()
+	position = _edge.lerp(bed.lie, k) + Vector3(0, 0.16 * sin(k * PI), 0)
+	rotation = Vector3(-PI / 2 * k, lerp_angle(bed.face, 0.0, k), 0)
+	people.tuck_in(k)
 
 func _pose_tablet(life: float) -> void:
 	_glance(life)
@@ -777,6 +809,13 @@ func _climb(high: float, delta: float) -> void:
 	if not up or _steps.scale.y >= 1.0: _lift = move_toward(_lift, _steps_high if up else 0.0, delta * 1.8)
 	position.y = _lift
 	if not up and _lift <= 0.0: _drop_steps()
+
+func _get_up() -> void:
+	if _lie <= 0.0: return
+	_lie = 0.0
+	position = _edge
+	rotation.x = 0.0
+	people.tuck_in(0.0)
 
 func _drop_steps() -> void:
 	if _steps: _steps.queue_free()
