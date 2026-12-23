@@ -29,6 +29,7 @@
   "neon_sign": ["Hello to you too, sign."],
   "crew": {
     "helper":     ["Point me at something broken!", "I brought snacks.", "I'm learning so much!"],
+    "front_desk": ["One moment, please!", "They signed. I gave them a pen.", "Someone asked if we sell ice cream."],
     "technician": ["Labeled everything. Twice.", "I heard that fan before you did.", "Hand me the small one. No, smaller."],
     "sales":      ["They want more. They always want more!", "It's their birthday. Of course I called.", "Smile! We're in the cloud."],
     "facilities": ["Helmets are free, you know.", "I have a clipboard for that.", "Last one out checks the breaker."],

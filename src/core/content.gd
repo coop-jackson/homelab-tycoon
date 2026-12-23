@@ -1,6 +1,9 @@
 extends RefCounted
 ## Loads the JSON files in data/. Everything the player can buy, sell or break is defined there.
 
+const SITE_PRICE := 15.0e6           ## the first office in another city
+const SITE_GROWTH := 1.7             ## how much more every further one costs
+
 static var _cache := {}
 
 static func table(file: String) -> Variant:
@@ -27,6 +30,7 @@ static func events() -> Dictionary: return table("events")
 static func seasons() -> Dictionary: return table("seasons")
 static func rivals() -> Array: return table("rivals")
 static func goals() -> Array: return table("goals")
+static func sites() -> Dictionary: return table("sites")
 
 ## Everything that stands on the floor. Decor is furniture without room for hardware.
 static func furniture() -> Dictionary:

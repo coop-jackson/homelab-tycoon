@@ -11,6 +11,7 @@ var sim: Sim
 var k: UiKit
 var _event := ""
 var _result := ""
+var _opened := 0         ## a card can pop up under a moving mouse, so the first moment takes no clicks
 var _note := []          ## [icon, title, text] for simple notes
 
 func setup(p_sim: Sim, kit: UiKit) -> void:
@@ -26,6 +27,7 @@ func is_open() -> bool:
 func ask(id: String) -> void:
 	_event = id
 	_result = ""
+	_opened = Time.get_ticks_msec()
 	_draw_card()
 
 func note(icon_name: String, title: String, text: String) -> void:
@@ -109,7 +111,11 @@ func _draw_card() -> void:
 	p.modulate.a = 0.0
 	p.create_tween().tween_property(p, "modulate:a", 1.0, 0.18)
 
+const TOO_SOON := 450
+
 func _choose(i: int) -> void:
+	if Time.get_ticks_msec() - _opened < TOO_SOON:
+		return
 	# The event may have settled itself while the card was open.
 	if sim.story.state.pending != _event:
 		_close()

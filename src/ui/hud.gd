@@ -7,6 +7,7 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Drawer := preload("res://src/ui/drawer.gd")
 const Effects := preload("res://src/ui/effects.gd")
 const Bubbles := preload("res://src/ui/bubbles.gd")
+const Guide := preload("res://src/ui/guide.gd")
 const EventCard := preload("res://src/ui/event_card.gd")
 const Layouts := preload("res://src/ui/layouts.gd")
 
@@ -26,6 +27,8 @@ var speed := 1
 
 var card: EventCard          ## story events and notes; the game waits while it is open
 var drawer_side := 1.0       ## 1 when the side panel opens on the right, -1 on the left
+var bubbles: Bubbles
+var guide: Guide
 var _drawer: Drawer
 var _money: Label
 var _net: Label
@@ -40,6 +43,9 @@ var _meters := {}
 var _goal_box: Control
 var _goal_text: Label
 var _goal_hint: Label
+var _goal_bar: Control
+var _goal_count: Label
+var _goal_quiet: Button    ## switches the pointer off
 var _alerts: VBoxContainer
 var _alert_scroll: ScrollContainer
 var _alerts_dirty := false
@@ -58,7 +64,6 @@ var _badge_layer: Control
 var _popup: Control
 var _money_shown := 0.0
 var _money_last := 0.0
-var _goal_tab := ""        ## dock button that bounces until it is opened, "" for none
 var _drawer_tween: Tween
 var _confirm_away := {"uid": 0, "at": -9999}
 var _tick := 0.0
@@ -119,16 +124,19 @@ func _build() -> void:
 	var effects := Effects.new()
 	add_child(effects)
 	effects.setup(sim, world, k)
-	var bubbles := Bubbles.new()
+	bubbles = Bubbles.new()
 	add_child(bubbles)
 	bubbles.setup(world, k)
 
 	Layouts.build(self, k.design)
 
+	guide = Guide.new()
+	add_child(guide)
 	card = EventCard.new()
 	add_child(card)
 	card.setup(sim, k)
 	card.closed.connect(func(): card_closed.emit())
+	guide.setup(self, k)
 
 	_update_goal()
 	_rebuild_alerts()
@@ -215,6 +223,19 @@ func part_goal() -> Control:
 	v.add_child(_goal_text)
 	_goal_hint = k.label("", -3, "muted", false, true)
 	v.add_child(_goal_hint)
+	var far := k.row(8)
+	v.add_child(far)
+	_goal_bar = k.bar("accent", 5)
+	_goal_bar.warn_at = 9.0
+	_goal_bar.size_flags_horizontal = SIZE_EXPAND_FILL
+	_goal_bar.size_flags_vertical = SIZE_SHRINK_CENTER
+	far.add_child(_goal_bar)
+	_goal_count = k.label("", -3, "muted")
+	far.add_child(_goal_count)
+	_goal_quiet = k.button("", func(): sim.world.guide = false; _update_goal(), "ghost", "x", "Stop pointing at things. The settings bring it back.")
+	_goal_quiet.custom_minimum_size = Vector2(26, 26)
+	_goal_quiet.size_flags_vertical = SIZE_SHRINK_BEGIN
+	r.add_child(_goal_quiet)
 	return _goal_box
 
 func part_alerts(space_below: float) -> Control:
@@ -377,8 +398,6 @@ func toggle_tab(tab: String) -> void:
 func open_tab(tab: String) -> void:
 	var was_open := _open_tab != ""
 	_open_tab = tab
-	if tab == _goal_tab:
-		_goal_tab = ""
 	_drawer.open(tab)
 	if not was_open:
 		_slide_drawer(true)
@@ -471,12 +490,21 @@ func _on_placement(type: String) -> void:
 		else:
 			_place_text.text = "Placing %s. Click a %s" % [item.name, "tile. R rotates, right-click cancels." if Content.is_furniture(type) else "glowing spot. Right-click cancels."]
 			# One thing at a time: the first goals teach placing, buying several comes later.
-			if sim.goal_index > 4:
+			if sim.goal_index > 5:
 				_place_text.text += "\nShift-click buys another for $%s." % Sim.commas(item.price)
+			if sim.inventory.get(type, 0) > 1 and not Content.is_furniture(type):
+				_place_text.text += "\nEnter puts all %d into free spots." % sim.inventory[type]
 
 func buy(type: String, count := 1) -> void:
 	if sim.buy(type, count):
 		world.start_placement(type)
+
+
+## Sells at once, and offers to take it back.
+func sell(type: String, count: int) -> void:
+	var paid := sim.sell(type, count)
+	if paid > 0.0:
+		toast("Sold %s%s for $%s" % ["" if count == 1 else "%d x " % count, Content.item(type).name, Sim.commas(paid)], "good", "Undo", func(): sim.undo_sale())
 
 
 # --- Live numbers ---------------------------------------------------------------------------------
@@ -492,8 +520,6 @@ func _process(delta: float) -> void:
 	# Never rebuild in the middle of a click, or the click would be lost.
 	if _alerts_dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_rebuild_alerts()
-	if _goal_tab != "" and _dock_buttons.has(_goal_tab):
-		_dock_buttons[_goal_tab].button.offset_transform_position.y = -7.0 * maxf(0.0, sin(Time.get_ticks_msec() * 0.006)) * float(fmod(Time.get_ticks_msec() * 0.001, 2.1) < 1.05)
 	_tick += delta
 	if _tick > 0.2:
 		_tick = 0.0
@@ -563,8 +589,7 @@ func _refresh_numbers() -> void:
 	_bubble("services", ["hosting", "storage", "ai"].filter(func(p): return sim.open_specialty(p) > 0).size())
 	_bubble("jobs", sim.gig_offers.size() if sim.jobs.is_empty() else 0)
 	_refresh_buffs()
-	if _goal_text.text != sim.current_goal().get("text", ""):
-		_update_goal()
+	_update_goal()
 
 ## Temporary effects from story events, as small tags with the days left.
 func _refresh_buffs() -> void:
@@ -599,17 +624,16 @@ func _bubble(tab: String, n: int) -> void:
 
 func _update_goal() -> void:
 	var g := sim.current_goal()
-	_goal_box.visible = not g.is_empty() and sim.incidents.size() < 3
-	if not g.is_empty():
-		_goal_text.text = g.text
-		_goal_hint.text = g.hint
-	# The first goals point at a tab. Its button hops until it has been opened once.
-	if _dock_buttons.has(_goal_tab):
-		_dock_buttons[_goal_tab].button.offset_transform_position.y = 0.0
-	_goal_tab = ""
-	for d in DOCK:
-		if not g.is_empty() and sim.goal_index < 6 and d[2].to_lower() in g.hint.to_lower() and _open_tab != d[0]:
-			_goal_tab = d[0]
+	_goal_box.visible = sim.incidents.size() < 3
+	_goal_text.text = g.text
+	_goal_hint.text = g.without if g.has("needs") and sim.owned(g.needs) == 0 else g.hint
+	_goal_quiet.visible = guide != null and guide.on()
+	# A goal that is one single thing needs no bar.
+	var far := sim.goal_progress()
+	_goal_bar.get_parent().visible = far[1] > 1.0
+	_goal_bar.put(far[0], far[1])
+	var dollars: bool = g.stat in ["net_day", "room"] or (far[1] != g.goal and g.get("guide", "").begins_with("buy:"))
+	_goal_count.text = ("$%s of $%s" if dollars else "%s of %s") % [Sim.commas(floorf(far[0])), Sim.commas(far[1])]
 
 func set_speed(value: int) -> void:
 	speed = value
@@ -629,7 +653,7 @@ func _rebuild_alerts() -> void:
 		child.queue_free()
 	for i in sim.incidents:
 		_alerts.add_child(incident_card(i, k, sim.incidents.size() > 1))
-	_goal_box.visible = not sim.current_goal().is_empty() and sim.incidents.size() < 3
+	_goal_box.visible = sim.incidents.size() < 3
 	_update_badge_set()
 	_fit_alerts()
 
@@ -703,7 +727,8 @@ func _update_badges() -> void:
 
 # --- Messages -------------------------------------------------------------------------------------
 
-func toast(text: String, kind := "info") -> void:
+## action and what add a button, like Undo. Those messages stay longer.
+func toast(text: String, kind := "info", action := "", what := Callable()) -> void:
 	if k == null or _toasts == null:
 		return
 	# The same message twice in a row is noise.
@@ -718,6 +743,9 @@ func toast(text: String, kind := "info") -> void:
 	p.add_child(r)
 	r.add_child(k.icon({"info": "chevron-right", "good": "check", "bad": "triangle-alert"}[kind], 17, {"info": "accent", "good": "good", "bad": "bad"}[kind]))
 	r.add_child(k.label(text, -1))
+	if action != "":
+		p.mouse_filter = MOUSE_FILTER_STOP
+		r.add_child(k.button(action, func(): what.call(); p.queue_free(), "accent"))
 	_toasts.add_child(p)
 	while _toasts.get_child_count() > 3:
 		var old := _toasts.get_child(0)
@@ -726,7 +754,7 @@ func toast(text: String, kind := "info") -> void:
 	p.modulate.a = 0.0
 	var t := p.create_tween()
 	t.tween_property(p, "modulate:a", 1.0, 0.15)
-	t.tween_interval(3.2)
+	t.tween_interval(3.2 if action == "" else 7.0)
 	t.tween_property(p, "modulate:a", 0.0, 0.4)
 	t.tween_callback(p.queue_free)
 

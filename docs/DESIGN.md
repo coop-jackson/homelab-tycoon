@@ -88,6 +88,15 @@ focusing pays off, while mixing spreads the risk.
 **Pace.** `tests/pacing_bot.gd` plays every strategy. The mixed one should reach the basement around day 50,
 the office around day 85, the warehouse around day 140 and the data center around day 220.
 
+**How it feels.** `tests/human_bot.gd` plays with 8 to 11 actions per real minute, notices things late and makes
+mistakes. A careful player should reach the garage after 12 to 15 real minutes, the basement after 25, the office after 45,
+the warehouse after 70 and the data center after about 100 minutes, with something new at least every two minutes in the first half hour.
+
+**First steps.** The first goals have a `guide` in `data/goals.json`: `src/ui/guide.gd` points at the next button or spot
+until it is done. It never blocks anything and can be switched off on the goal card. The character explains cores, power,
+heat and so on once per world, when they first matter (`data/tips.json`). Goals done early count when they come up, and
+`also` lists other ways to reach a goal.
+
 **What limits each stage.** Early on it is cash. From the office on it is power: old hardware is cheap to buy
 but draws three times more power for the same work, so the way forward is to replace it. Rent, wages and a
 higher power price take 10 to 20% of the income there, and more right after a move.
@@ -95,7 +104,7 @@ higher power price take 10 to 20% of the income there, and more right after a mo
 **Few clicks at scale.** Buying, selling and launching work in steps of 1, 5 or 10. Ready-made racks arrive
 filled. "Place all" fills every free spot.
 
-**No end.** After the last room, the research lab can be expanded forever, at a rising price, and the last goal
+**No end.** In the data center, offices in eight other cities each add a bonus (`data/sites.json`). After the last room, the research lab can be expanded forever, at a rising price, and the last goal
 repeats with a higher target.
 
 ## Staff
@@ -106,11 +115,15 @@ People are hired once and paid daily. They live in `data/staff.json`.
 |---|---|---|
 | Part-time Helper | Garage | One repair at a time |
 | Technician | Office suite | Two repairs at once, 50% faster |
-| Sales Lead | Office suite | 15% more demand, 10% better lease offers |
+| Front Desk | Basement | Signs every tenant who fits |
+| Sales Lead | Office suite | Launches services that sell, 15% more demand, 10% better lease offers |
 | Facilities Manager | Office suite | Power costs 20% less, prevents forklift mishaps |
 | Night Crew | Warehouse | Four repairs at once, 150% faster |
 
 ## Problems
+
+Fast time slows to normal while a problem waits for an answer (a setting: go on, slow down or pause). A problem nobody
+answers for half a day is picked up by the character, so looking away costs money but never the lab.
 
 Random events with a cause the player can prepare for. A precaution stops most of them, and says so,
 so that the money feels well spent. Larger rooms have more problems, and repairs there cost more

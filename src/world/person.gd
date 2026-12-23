@@ -251,6 +251,7 @@ func _walk(delta: float) -> void:
 	if last: top = minf(top, 0.25 + flat.length() * 4.0)
 	_pace = move_toward(_pace, top, delta * 4.0)
 	position = position.move_toward(goal, delta * _pace)
+	if _leaving == 0 and not last: _step_aside(flat.normalized(), delta)
 	_step = fmod(_step + delta * _pace / (STRIDE / 0.55) * TAU, TAU)
 	if flat.length() > 0.03:
 		rotation.y = lerp_angle(rotation.y, atan2(flat.x, flat.z), 1.0 - exp(-delta * 9.0))
@@ -267,6 +268,17 @@ func _walk(delta: float) -> void:
 	if _path.is_empty():
 		_pace = 0.0
 		_begin()
+
+## A small step to the side when somebody is in the way, as long as there is floor.
+func _step_aside(ahead: Vector3, delta: float) -> void:
+	for p in people.everyone():
+		var off: Vector3 = (p.position - position) * Vector3(1, 0, 1)
+		if p == self or not p.visible or off.length() > 0.5 or off.dot(ahead) < 0.0:
+			continue
+		var side := Vector3(ahead.z, 0, -ahead.x)
+		if off.dot(side) > 0.0: side = -side
+		var to := position + side * delta * 0.7
+		if people._clear(to, to): position = to
 
 ## Arrives at once, for tests and pictures.
 func skip_walk() -> void:

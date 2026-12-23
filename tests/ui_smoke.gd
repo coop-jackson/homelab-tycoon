@@ -4,6 +4,7 @@ extends SceneTree
 
 const Sim := preload("res://src/core/sim.gd")
 const Looks := preload("res://src/core/looks.gd")
+const Content := preload("res://src/core/content.gd")
 var main: Node
 var failed := 0
 var heard := {}              ## sound id -> times played since the last clear
@@ -331,6 +332,7 @@ func _run() -> void:
 	sim.room = 2
 	check(main.hud.card._scaled("Pay $1,200 or $60.") == "Pay $6,000 or $300.", "event prices grow with the room")
 	sim.room = 0
+	await create_timer(0.5).timeout     # The first moment takes no clicks.
 	await press("Open a window")
 	await press("Continue", main.hud.card)
 	check(not main.hud.card.is_open() and sim.story.factor("cooling") < 1.0, "choice applies and the card closes")
@@ -345,6 +347,7 @@ func _run() -> void:
 	await press("Continue")
 	check(main.playing, "continue resumes")
 	await _edge_cases(sim)
+	await _guide()
 	await new_world()
 	await frames(3)
 	hush()
@@ -392,7 +395,7 @@ func _character(sim: Sim) -> void:
 	await click(on_screen(you.position + Vector3(0, 0.95, 0)))
 	check(you._greet > 0.0 and w.selection.uid == 0, "waves when clicked")
 	var bubbles: Array = main.hud.find_children("*", "Label", true, false).filter(func(l): return Array(l.text.split(" ")).size() > 1 and l.get_parent() is PanelContainer and l.get_parent().get_parent().get_script() == preload("res://src/ui/bubbles.gd"))
-	check(bubbles.size() == 1, "and says something: %s" % [bubbles.map(func(l): return l.text)])
+	check(bubbles.size() >= 1, "and says something: %s" % [bubbles.map(func(l): return l.text)])
 	live(3.0)
 
 	# Repairs: goes to the broken device, but nothing waits for it.
@@ -754,3 +757,93 @@ func settings_page() -> void:
 	await press("Settings")
 	await press("Back")
 	check(find_button("Save and quit") != null, "back returns to the menu")
+
+## Follows the arrow from an empty desk to the first lease, in every interface design. Nothing but the arrow is used.
+func _guide() -> void:
+	for design in ["cards", "os", "notebook", "slim"]:
+		await new_world()
+		main.set_design(design)
+		main.set_speed(0)
+		await frames(20)
+		var sim: Sim = main.sim
+		var hud: Node = main.hud
+		sim.story.state.next = 1.0e9
+		var clicks := 0
+		var lost := 0
+		while sim.goal_index < 7 and clicks < 40 and lost < 60:
+			hud.guide._look = 0.0
+			await frames(2)
+			var r: Rect2 = hud.guide.target_rect()
+			if not r.has_area():
+				# Nothing to click: time passes and money comes in.
+				lost += 1
+				sim.money = maxf(sim.money, 600.0)
+				if sim.goal_index >= 6 and sim.lease_offers.is_empty():
+					sim.lease_offers = [Content.leases()[0].duplicate(true).merged({"uid": sim.uid(), "expires": 9999.0, "days_total": 9})]
+					sim.economy_changed.emit()
+				sim.advance(1.0)
+				continue
+			if not root.get_visible_rect().encloses(r.grow(-6.0)):
+				check(false, "the arrow stays on screen: %s %s" % [sim.current_goal().text, r])
+				break
+			await click(r.get_center())
+			clicks += 1
+			sim.advance(0.5)
+			await create_timer(0.25).timeout
+		check(sim.goal_index >= 7, "following the arrow reaches the first lease in %s (%d clicks, goal %d)" % [design, clicks, sim.goal_index])
+		check(sim.tips.has("cores"), "the character explains things along the way")
+	# It can be switched off, and nothing points any more.
+	await new_world()
+	await frames(20)
+	check(main.hud.guide.on() and main.hud._goal_quiet.visible, "the pointer starts switched on")
+	await press("Stop pointing")
+	main.hud.guide._look = 0.0
+	await frames(3)
+	check(main.hud.guide.target == null and not main.hud._goal_quiet.visible, "and can be switched off")
+
+	# Undo, and a second press for what cannot be undone.
+	var sim: Sim = main.sim
+	main.set_design("cards")
+	main.set_speed(0)
+	sim.inventory["nas"] = 2
+	main.hud.open_tab("inventory")
+	await frames(20)
+	await press("Sell $230")
+	check(sim.inventory.nas == 1, "selling works at once")
+	await press("Undo")
+	check(sim.inventory.nas == 2, "and undo brings it back")
+	sim.room = 1
+	sim.staff = {"helper": true}
+	main.hud.open_tab("upgrades")
+	await press("Staff")
+	await press("Let go")
+	check(sim.staff.has("helper"), "letting someone go asks first")
+	await press("Sure?")
+	check(sim.staff.is_empty(), "and then does it")
+	sim.room = 0
+
+	# Fast time slows down until a problem has an answer, unless the player insists.
+	sim.inventory["laptop"] = 1
+	setup_first(sim)
+	main.set_speed(3)
+	var i := sim.start_incident("crash")
+	i.age = 1.0
+	await frames(2)
+	check(main._hold == "slow" and main.hud.speed == 1, "a problem slows fast time down")
+	main.set_speed(3)
+	await frames(2)
+	check(main._hold == "", "picking a speed again overrules it")
+	sim.end_incident(i.uid, true)
+	await frames(2)
+	i = sim.start_incident("crash")
+	i.age = 1.0
+	await frames(2)
+	check(main._hold == "slow", "the next problem slows down again")
+	sim.diy_fix(i.uid)
+	await frames(2)
+	check(main._hold == "" and main.hud.speed == 3, "and an answer brings the speed back")
+	main.set_speed(0)
+	main.hud.close_tab()
+
+func setup_first(sim: Sim) -> void:
+	sim.mount("laptop", sim.furniture[0].uid, 0)

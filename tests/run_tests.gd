@@ -177,6 +177,7 @@ func _init() -> void:
 	_look_tests()
 	_late_game_tests()
 	_edge_tests()
+	_comfort_tests()
 
 	# Ranking.
 	s = fresh()
@@ -696,3 +697,106 @@ func _edge_tests() -> void:
 		s.advance(1.0)
 		if s.jobs.is_empty() and not s.gig_offers.is_empty(): s.take_gig(s.gig_offers[0].uid)
 	check(s.money > 90.0, "gigs alone buy a new laptop within 12 days")
+
+## Things that keep the game fair and light on clicks, found with tests/human_bot.gd.
+func _comfort_tests() -> void:
+	# A problem nobody answers is picked up by the character after half a day.
+	var s := fresh()
+	var lap := setup_laptop(s)
+	var i := s.start_incident("crash", lap)
+	check(not s.needs_you(), "a brand new problem gives employees a moment")
+	s.advance(1.0)
+	check(s.needs_you(), "an unanswered problem waits for the player")
+	s.advance(Sim.SELF_START_HOURS)
+	check(s.on_it(i.uid) and not s.needs_you(), "the character starts on it alone")
+	s.advance(8.0)
+	check(s.find_incident(i.uid).is_empty(), "and finishes it")
+
+	# Selling can be taken back, but only while the money is still there.
+	s = fresh()
+	s.inventory.nas = 3
+	var cash := s.money
+	check(is_equal_approx(s.sell("nas", 5), 690.0) and s.undo_sale(), "a sale can be undone")
+	check(s.inventory.nas == 3 and is_equal_approx(s.money, cash) and not s.undo_sale(), "undo gives everything back, once")
+	s.sell("nas", 3)
+	s.money = 10.0
+	check(not s.undo_sale() and s.money == 10.0, "spent money cannot be given back")
+
+	# Shutting a service down ends its problem. Customers come back only when nothing was broken.
+	s = fresh()
+	setup_laptop(s)
+	s.add_unit("personal_sites")
+	s.customers.personal_sites = 9.0
+	s.remove_unit("personal_sites")
+	s.add_unit("personal_sites")
+	check(s.customers.personal_sites > 8.0, "a slip of the mouse does not lose the customers")
+	s.start_incident("bad_update", "personal_sites")
+	s.remove_unit("personal_sites")
+	check(s.incidents.is_empty(), "a closed service has no bad update")
+	s.add_unit("personal_sites")
+	check(s.customers.personal_sites == 1.0, "closing is not a free repair")
+
+	# An internet line is paid for once.
+	s = fresh()
+	s.money = 180.0
+	check(s.set_internet(1) and s.set_internet(0) and s.set_internet(1) and is_zero_approx(s.money), "switching back and forth costs nothing extra")
+
+	# The forecast for the next room matches what happens.
+	s = busy_lab()
+	s.money = 1.0e6
+	for problem in s.incidents.duplicate(): s.end_incident(problem.uid, true)
+	var forecast := s.net_after_move()
+	s.move_room()
+	check(absf(s.income().net - forecast) < 1.0, "the income after a move is known before (%.1f, %.1f)" % [forecast, s.income().net])
+
+	# People at a desk.
+	s = big_lab(3)
+	s.buy("kit_compute")
+	s.place_furniture("kit_compute", 5, 3, 0)
+	s.lease_offers = [Content.leases()[0].duplicate(true).merged({"uid": 900, "expires": 9999.0, "days_total": 9})]
+	s.hire("front_desk")
+	s.set_paused("front_desk", true)
+	s.advance(7.0)
+	check(s.leases.is_empty(), "the front desk can be told to wait")
+	s.set_paused("front_desk", false)
+	s.advance(7.0)
+	check(s.leases.size() >= 1, "the front desk signs tenants")
+	s.set_internet(3)
+	s.hire("sales")
+	var expect := s.wanted_units("personal_sites")
+	s.advance(7.0)
+	check(expect > 0 and s.units.get("personal_sites", 0) > 0 and s.wanted_units("personal_sites") <= 1, "sales launches what customers ask for")
+	check(s.fits({"cores": 0, "tb": 0, "gpu": 0, "mbps": 0}), "and never promises more than there is")
+
+	# Goals: nothing done is asked again, nothing sold blocks the list.
+	for g in Content.goals():
+		check(g.has_all(["text", "hint", "stat", "goal", "reward"]), "goal is complete: " + g.text)
+	s = fresh()
+	setup_laptop(s)
+	s.mount("usb_drive", s.furniture[0].uid, 1)
+	s.add_unit("personal_sites")
+	s.advance(0.5)
+	check(s.goal_index == 3, "goals that are already done pass at once")
+	s.stats.leases_signed = 1
+	s.advance(0.5)
+	s.stats.leases_signed = 0
+	check(s.goals_met.has("Sign your first lease"), "a goal done early is remembered")
+	s = fresh()
+	s.goal_index = 5
+	s.inventory.nas = 1
+	s.mount("nas", s.furniture[0].uid, 0)
+	s.advance(0.5)
+	check(s.goal_index == 6, "a goal accepts other ways to reach it")
+	check(s.goal_progress() == [0.0, 1.0], "progress counts toward the goal")
+
+	# Sites are the late reason to go on.
+	s = big_lab(5)
+	var bonus := s.path_bonus("ai")
+	var price := s.site_price()
+	check(s.open_site("osaka") and not s.open_site("osaka") and s.site_price() > price, "a city opens once, the next costs more")
+	check(s.path_bonus("ai") > bonus, "a site adds its bonus")
+	var t := Sim.new(1)
+	check(t.from_save(plain(s)) and t.sites.has("osaka") and plain(t) == plain(s), "sites are saved")
+	check(not big_lab(4).open_site("osaka"), "sites wait for the data center")
+	for id in Content.sites():
+		check(["power_cost", "demand", "income_bonus", "lease_pay", "network"].any(func(k): return Content.sites()[id].has(k)), "site has an effect: " + id)

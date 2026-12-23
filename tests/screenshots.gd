@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=study+golden,den+rain tab=shop,services stage=0 menu=0 page=main day=50
 ## act=type,coffee shows the character doing one thing after the other (see IDEAS in person.gd, or fix), who=7 dresses it differently.
 ## near=4.5 follows it from that distance, side=0.6 looks from its front (0) or back (3.1), hud=0 hides the interface.
+## goal=5 cash=300 set the goal on screen and the money, to see what the pointer does.
 ## decor=1 furnishes the room with decor, act=use:arcade shows someone using a piece of it, act=cat:cat_tree puts the cat there.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
@@ -73,6 +74,8 @@ func _run() -> void:
 			for act in args.get("act", "").split(","):
 				if act != "": show_act(main, act)
 				if args.has("near"): follow(main, float(args.near), float(args.get("side", "0.6")))
+				if args.has("goal"): sim.goal_index = int(args.goal)
+				if args.has("cash"): sim.money = float(args.cash)
 				for i in int(args.get("frames", "26")):
 					await process_frame
 				await RenderingServer.frame_post_draw
@@ -203,7 +206,7 @@ static func demo_home(sim: Sim, stage: int) -> void:
 	sim._refresh_offers(false)
 	sim._refresh_offers(false)
 	sim._refresh_offers(false)
-	sim.goal_index = [6, 8, 11][stage - 1]
+	sim.goal_index = [9, 15, 22][stage - 1]
 	for i in 24: sim.history.append(20.0 + i * 9.0 + (i * 37 % 50) - (120.0 if i % 9 == 7 else 0.0))
 	sim.hours = 24.0 * 24.0 + 14.0
 	sim.layout_changed.emit()
@@ -261,7 +264,7 @@ static func demo_site(sim: Sim, stage: int) -> void:
 	for id in sim.customers: sim.customers[id] = sim.service_target(id) * 0.9
 	for i in 6: sim._refresh_offers(false)
 	sim.money = [0, 0, 0, 0, 412600.0, 4871000.0, 61250000.0][stage]
-	sim.goal_index = [0, 0, 0, 0, 14, 18, 21][stage]
+	sim.goal_index = [0, 0, 0, 0, 27, 33, 35][stage]
 	var net: float = sim.income().net
 	for i in 30: sim.history.append(net * (0.4 + i * 0.02 + 0.07 * sin(i * 2.1)))
 	sim.hours = 24.0 * [0, 0, 0, 0, 112, 171, 243][stage] + 15.0

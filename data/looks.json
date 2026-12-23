@@ -124,6 +124,7 @@
 
   "crew": {
     "helper":     {"hat": "cap", "top": "tshirt", "bottom": "shorts", "extra": "none"},
+    "front_desk": {"hat": "none", "top": "shirt", "extra": "scarf", "glasses": "round"},
     "technician": {"top": "dungarees", "extra": "tool_belt"},
     "sales":      {"hat": "none", "top": "shirt", "bottom": "trousers", "extra": "none", "glasses": "square"},
     "facilities": {"hat": "bucket", "top": "jumper", "extra": "scarf"},
