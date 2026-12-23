@@ -130,10 +130,19 @@ func device_incident(device_uid: int) -> Dictionary:
 func device_online(device_uid: int) -> bool:
 	return not lab_down() and device_incident(device_uid).is_empty()
 
+## Devices that are switched off by a problem, as a set. Cheaper than asking one by one.
+func _broken() -> Dictionary:
+	var out := {}
+	for i in incidents:
+		if Content.incidents()[i.type].effect == "device":
+			out[i.target] = true
+	return out
+
 func power_used() -> float:
 	var total := 0.0
+	var broken := _broken()
 	for d in devices.values():
-		if device_incident(d.uid).is_empty():
+		if not broken.has(d.uid):
 			total += Content.hardware()[d.type].watts
 	for f in furniture:
 		total += Content.furniture()[f.type].get("watts", 0.0)
@@ -144,8 +153,11 @@ func power_max() -> float:
 
 func heat() -> float:
 	var total := 0.0
+	if lab_down():
+		return total
+	var broken := _broken()
 	for d in devices.values():
-		if device_online(d.uid):
+		if not broken.has(d.uid):
 			total += Content.hardware()[d.type].watts
 	return total
 
@@ -169,13 +181,15 @@ func protected(kind: String) -> bool:
 ## What the lab can offer right now.
 func capacity() -> Dictionary:
 	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "mbps": float(net_plan().mbps)}
-	for d in devices.values():
-		if device_online(d.uid):
+	var broken := _broken()
+	for d in ([] if lab_down() else devices.values()):
+		if not broken.has(d.uid):
 			var hw: Dictionary = Content.hardware()[d.type]
 			for k in ["cores", "tb", "gpu"]:
 				c[k] += hw[k]
-	c.cores *= throttle()
-	c.gpu *= throttle()
+	var slow := throttle()
+	c.cores *= slow
+	c.gpu *= slow
 	for i in incidents:
 		match Content.incidents()[i.type].effect:
 			"network": c.mbps = 0.0
