@@ -2,7 +2,6 @@ extends RefCounted
 ## Building blocks for every model: beveled boxes, cylinders and style-aware materials.
 
 const SURFACE := preload("res://shaders/surface.gdshader")
-const SURFACE_TOON := preload("res://shaders/surface_toon.gdshader")
 const LED := preload("res://shaders/led.gdshader")
 const SCREEN := preload("res://shaders/screen.gdshader")
 
@@ -19,24 +18,23 @@ func color(key: String) -> Color:
 
 ## kind is a pattern number from pattern.gdshaderinc.
 func surface(a: String, b := "", kind := 0, rough := -1.0, metal := 0.0) -> Material:
-	if kind == 0 and style.id.begins_with("cozy"):
+	if kind == 0:
 		kind = {"wood": 7, "wood2": 7, "fabric": 8, "fabric2": 8}.get(a, 0)
 	var key := "%s|%s|%d|%.2f|%.2f" % [a, b, kind, rough, metal]
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = SURFACE_TOON if style.shading == "toon" else SURFACE
+		m.shader = SURFACE
 		m.set_shader_parameter("color_a", color(a))
 		m.set_shader_parameter("color_b", color(b if b != "" else a))
 		m.set_shader_parameter("kind", kind)
-		if style.shading != "toon":
-			m.set_shader_parameter("roughness", rough if rough >= 0.0 else style.roughness)
-			m.set_shader_parameter("metallic", metal)
-			m.set_shader_parameter("clay", style.get("clay", 0.0))
+		m.set_shader_parameter("roughness", rough if rough >= 0.0 else style.roughness)
+		m.set_shader_parameter("metallic", metal)
+		m.set_shader_parameter("clay", style.get("clay", 0.0))
 		_materials[key] = m
 	return _materials[key]
 
 func metal(a := "metal") -> Material:
-	return surface(a, "", 0, minf(style.roughness, 0.45), 0.55 if style.id != "retro" else 0.0)
+	return surface(a, "", 0, minf(style.roughness, 0.45), 0.55)
 
 func led(key: String, blink := 1) -> Material:
 	var id := "led|%s|%d" % [key, blink]
@@ -82,13 +80,13 @@ func box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, bevel := 0.
 
 func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material, top := -1.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var key := "c%.3f|%.3f|%.3f|%d" % [radius, height, top, 8 if style.id == "retro" else 24]
+	var key := "c%.3f|%.3f|%.3f|%d" % [radius, height, top, 24]
 	if not _meshes.has(key):
 		var c := CylinderMesh.new()
 		c.bottom_radius = radius
 		c.top_radius = top if top >= 0.0 else radius
 		c.height = height
-		c.radial_segments = 8 if style.id == "retro" else 24
+		c.radial_segments = 24
 		c.rings = 1
 		_meshes[key] = c
 	mi.mesh = _meshes[key]
@@ -99,14 +97,13 @@ func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Materi
 
 func ball(parent: Node3D, radius: float, pos: Vector3, mat: Material, squash := Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var low: bool = style.id == "retro"
-	var key := "b%.3f|%s" % [radius, low]
+	var key := "b%.3f" % radius
 	if not _meshes.has(key):
 		var s := SphereMesh.new()
 		s.radius = radius
 		s.height = radius * 2.0
-		s.radial_segments = 8 if low else 24
-		s.rings = 4 if low else 12
+		s.radial_segments = 24
+		s.rings = 12
 		_meshes[key] = s
 	mi.mesh = _meshes[key]
 	mi.position = pos

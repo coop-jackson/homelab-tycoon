@@ -22,12 +22,15 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | B, I, V, L, J, U, T, M | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
 | Space | Pause |
 | 1, 2, 3 | Game speed |
-| F1 to F4 | Mood: Golden Hour, Rainy Evening, Fresh Morning, Clay Toybox |
+| F1 to F4 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon |
 | F5 to F8 | Interface: Floating Cards, Lab OS, Notebook, Slim Bar |
+| H | Hide or show the interface |
 | F11 | Full screen |
+| F12 | Save a picture to your Pictures folder |
 | Esc | Cancel placing, close panel, menu |
 
-The game saves every in-game day and when you quit. The save before that is kept as `save.json.bak`.
+The game saves every in-game day and when you quit. Each world is its own file in
+`%APPDATA%\Godot\app_userdata\Homelab Tycoon\worlds`. Removed worlds move to the `removed` folder there. The save before that is kept as `save.json.bak`.
 A save that cannot be read is kept as `save-damaged-...json` and the backup is loaded instead.
 
 ## Change the game
@@ -54,7 +57,7 @@ Volumes and the music order are in `data/audio.json`.
 
 Music and sound effects: made for this game by `tools/make_audio.py`. No samples or outside recordings.
 
-Fonts: Nunito, Chakra Petch, Bangers, Jersey 15, Patrick Hand (SIL Open Font License). Icons: Lucide (ISC).
+Fonts: Nunito, Patrick Hand (SIL Open Font License). Icons: Lucide (ISC).
 Licence texts are next to the files in `assets/`.
 
 ## Build a standalone game

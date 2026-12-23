@@ -176,6 +176,35 @@ func _init() -> void:
 	_late_game_tests()
 	_edge_tests()
 
+	# Looks.
+	const Styles := preload("res://src/world/styles.gd")
+	for room in Styles.ROOMS:
+		for light in Styles.LIGHTS:
+			var look: Dictionary = Styles.by_id("%s+%s" % [room.id, light.id])
+			check(look.id == "%s+%s" % [room.id, light.id] and look.colors.has_all(Styles.BASE.colors.keys()), "look is complete: " + look.id)
+	for d in 60:
+		check(Styles.weather(d + 1) == Styles.weather(d + 2) or (d + 1) % Styles.SPELL_DAYS == 0, "weather lasts a few days")
+	# Worlds: names become file names, removed worlds are kept aside.
+	const Worlds := preload("res://src/core/worlds.gd")
+	var count := Worlds.list().size()
+	var paths := []
+	for name in ["Zz test: Über Rack!", "Zz test: Über Rack!", "???"]:
+		s = fresh()
+		s.world.name = name
+		s.world.room = "loft"
+		paths.append(Worlds.new_path(name))
+		check(s.save_file(paths[-1]), "world saves as " + paths[-1])
+	check(paths[0] != paths[1] and paths.all(func(p): return p.begins_with(Worlds.FOLDER) and p.ends_with(".json")), "every world gets its own file")
+	check(Worlds.list().size() == count + 3 and Worlds.list().any(func(w): return w.name == "Zz test: Über Rack!" and w.room == "Bedroom" and w.day == 1), "worlds are listed with their name")
+	var back := Sim.new(1)
+	check(back.load_file(paths[0]) and back.world.room == "loft" and back.world.design == "cards", "the look is saved with the world")
+	for path in paths:
+		Worlds.remove(path)
+	check(Worlds.list().size() == count, "removed worlds leave the list")
+	for file in DirAccess.get_files_at(Worlds.REMOVED):
+		if file.begins_with("zz-test") or file.begins_with("world-"):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(Worlds.REMOVED + file))
+
 	# Specialties.
 	const KNOWN := ["need_cores", "need_tb", "need_gpu", "need_mbps", "demand", "income", "growth", "power", "lease_days", "lease_rate", "lease_reputation"]
 	for path in Content.specialties():

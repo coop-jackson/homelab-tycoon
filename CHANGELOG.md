@@ -1,12 +1,19 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.3.0)
 
-- The weather can change by itself every few days ("Let the weather change" in the menu).
+- Office suite, warehouse and data center, each with its own interior.
+- New hardware for large sites, a staff team, five new problems, research upgrades, buying in bulk.
+- Specialties: pick one of two bonuses at levels 2, 4 and 6 of every income path.
+- New world screen: name your lab, choose the room design, light and interface. The choice is saved with the world.
+- Several saved worlds, with a list to load or remove them. The old save is kept as the first world.
+- The bedroom is decorated differently in every room design.
+- The weather can change by itself every few days.
 - Rain can be heard during Rainy Evening.
 - Picture quality settings: Fast, Balanced, Beautiful.
 - The cat walks around, naps in favorite places, sits on the machine it turns off, and can be petted.
 - Play.bat prepares files again after every update.
+- The neon, comic and pixel drafts were removed.
 
 ## 0.2.0 (2026-12-23)
 

@@ -27,7 +27,6 @@ var view: SubViewport
 var camera: Camera3D
 var _env: WorldEnvironment
 var _sun: DirectionalLight3D
-var _ink: MeshInstance3D
 var _ground: MeshInstance3D
 var _room_root: Node3D
 var _lab_root: Node3D
@@ -98,18 +97,8 @@ func setup(p_sim: Sim) -> void:
 	_sun.directional_shadow_max_distance = 40.0
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.light_angular_distance = 1.2
+	_sun.shadow_blur = 1.6
 	view.add_child(_sun)
-	_ink = MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1, 1)
-	_ink.mesh = q
-	_ink.extra_cull_margin = 16384.0
-	var im := ShaderMaterial.new()
-	im.shader = preload("res://shaders/ink.gdshader")
-	im.render_priority = 100
-	_ink.material_override = im
-	_ink.position = Vector3(0, 0, -1)
-	camera.add_child(_ink)
 	_lab_root = Node3D.new()
 	view.add_child(_lab_root)
 	_overlay = Node3D.new()
@@ -130,16 +119,14 @@ func _fit_window() -> void:
 	var logical := get_viewport_rect().size
 	pixel_scale = maxf(0.1, get_tree().root.get_stretch_transform().get_scale().x)
 	scale = Vector2.ONE / pixel_scale
-	if not style.is_empty():
-		stretch_shrink = maxi(1, roundi(style.shrink * pixel_scale)) if style.shrink > 1 else 1
 	size = logical * pixel_scale
 
 ## Between interface positions and positions inside the 3D picture.
 func to_view(screen: Vector2) -> Vector2:
-	return screen * pixel_scale / stretch_shrink
+	return screen * pixel_scale
 
 func to_screen(at: Vector2) -> Vector2:
-	return at * stretch_shrink / pixel_scale
+	return at / pixel_scale
 
 func _flat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -152,15 +139,15 @@ func apply_style(id: String) -> void:
 	style = Styles.by_id(id)
 	kit = Kit.new(style)
 	_fit_window()
-	view.msaa_3d = Viewport.MSAA_DISABLED if style.shrink > 1 else Viewport.MSAA_4X
-	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if style.shading == "toon" else Viewport.SCREEN_SPACE_AA_DISABLED
+	view.msaa_3d = Viewport.MSAA_4X
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(style.bg_bottom)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(style.ambient)
 	e.ambient_light_energy = style.ambient_energy
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR if style.shading == "toon" or style.id == "retro" else Environment.TONE_MAPPER_FILMIC
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = style.exposure
 	if style.ssao > 0.0:
 		e.ssao_enabled = true
@@ -169,32 +156,15 @@ func apply_style(id: String) -> void:
 	if style.glow > 0.0:
 		e.glow_enabled = true
 		e.glow_intensity = style.glow
-		e.glow_bloom = 0.05 if style.id == "neon" else 0.0
 		e.glow_hdr_threshold = 1.05
 		e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	if style.id == "neon":
-		e.ssr_enabled = true
-		e.ssr_max_steps = 48
-	if style.fog > 0.0:
-		e.volumetric_fog_enabled = true
-		e.volumetric_fog_density = style.fog
-		e.volumetric_fog_albedo = Color(style.ambient)
-		e.volumetric_fog_length = 30.0
 	Atmosphere.tune(e, style)
 	Atmosphere.limit(e, view, quality)
 	_env.environment = e
 	camera.attributes = Atmosphere.lens(style) if quality == "high" else null
 	_sun.light_color = Color(style.sun)
 	_sun.light_energy = style.sun_energy
-	_sun.shadow_blur = 0.0 if style.shading == "toon" else 1.6
-	_sun.light_angular_distance = 0.0 if style.shading == "toon" or style.id == "retro" else 1.2
-	_ink.visible = style.shading == "toon"
-	if style.id == "retro":
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/retro.gdshader")
-		material = m
-	else:
-		material = Atmosphere.finish(style)
+	material = Atmosphere.finish(style)
 	for uid in _nodes:
 		_nodes[uid].node.free()
 	_nodes.clear()
@@ -286,21 +256,13 @@ func _build_room(room: Dictionary) -> void:
 	for i in built.lamps.size():
 		var lamp := OmniLight3D.new()
 		lamp.position = built.lamps[i]
-		lamp.light_color = Color(style.lamp if i % 2 == 0 or style.id != "neon" else style.colors.accent2)
+		lamp.light_color = Color(style.lamp)
 		lamp.light_energy = style.lamp_energy
 		lamp.omni_range = 5.5
 		lamp.omni_attenuation = 1.4
 		# Every lamp with shadows draws the whole room again, so only the first two have them.
-		lamp.shadow_enabled = i < 2 and style.shading != "toon" and style.id != "retro"
+		lamp.shadow_enabled = i < 2
 		_room_root.add_child(lamp)
-	if style.id == "neon":
-		# A second color from the opposite corner.
-		var fill := OmniLight3D.new()
-		fill.position = Vector3(w - 0.6, 1.9, d - 0.6)
-		fill.light_color = Color(style.colors.accent2)
-		fill.light_energy = 2.6
-		fill.omni_range = 7.0
-		_room_root.add_child(fill)
 	_ground = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(90, 90)
@@ -311,7 +273,6 @@ func _build_room(room: Dictionary) -> void:
 	gm.set_shader_parameter("inner", Color(style.bg_top))
 	gm.set_shader_parameter("outer", Color(style.bg_bottom))
 	gm.set_shader_parameter("room_size", Vector2(w, d))
-	gm.set_shader_parameter("dots", 1.0 if style.shading == "toon" else 0.0)
 	_ground.material_override = gm
 	gm.set_shader_parameter("rain", 1.0 if style.get("rain", false) else 0.0)
 	_room_root.add_child(_ground)

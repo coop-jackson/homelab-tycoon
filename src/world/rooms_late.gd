@@ -483,7 +483,7 @@ static func _datacenter(k: Kit, root: Node3D, walls: Dictionary, w: float, d: fl
 	_frame(k, z, -7.1, 1.45, 0.46, 0.6, k.surface("accent"))
 	k.text(z, "KEEP CALM", Vector3(-7.1, 1.85, 0.034), 0.072, k.surface("plastic"))
 	k.text(z, "AND CHECK", Vector3(-7.1, 1.75, 0.034), 0.072, k.surface("plastic"))
-	k.text(z, "THE CABLE", Vector3(-7.1, 1.6500000000000001, 0.034), 0.072, k.surface("plastic"))
+	k.text(z, "THE CABLE", Vector3(-7.1, 1.65, 0.034), 0.072, k.surface("plastic"))
 	Rooms._fairy_lights(k, z, -8.8, -4.1, 2.4, 3)
 	Rooms._fairy_lights(k, z, 4.1, 8.8, 2.4, 3)
 	# Light lines in the floor mark the cold aisles.

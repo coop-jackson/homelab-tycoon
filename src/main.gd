@@ -10,22 +10,24 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
 const Designs := preload("res://src/ui/designs.gd")
 const Audio := preload("res://src/audio.gd")
+const Worlds := preload("res://src/core/worlds.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]
 
 var sim: Sim
 var world: World
+var world_path := ""         ## file of the open world, "" when there is none yet
 var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
-var settings := {"style": "cozy", "design": "cards", "quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
+var settings := {"quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
 var _last_day := 1
-var _mood_shown := ""
+var _look_shown := ""
 var _away_checked := false
 
 func _ready() -> void:
@@ -41,30 +43,20 @@ func _ready() -> void:
 	thumbs = Thumbs.new()
 	add_child(thumbs)
 	menu = Menu.new()
-	menu.continue_pressed.connect(resume)
-	menu.new_pressed.connect(new_game)
-	menu.quit_pressed.connect(quit)
-	menu.style_picked.connect(set_style)
-	menu.design_picked.connect(set_design)
-	menu.quality_picked.connect(set_quality)
-	menu.volume_changed.connect(set_volume)
-	menu.settings = settings
+	menu.host = self
 	add_child(menu)
 	_restore_window()
-	start_session(Sim.new(), true)
+	if persist: Worlds.adopt_old_save()
+	_open_latest()
 	show_title()
 
 ## Builds the view and interface for a sim. The menu stays on top.
-func start_session(p_sim: Sim, load_save: bool) -> void:
+func start_session(p_sim: Sim) -> void:
 	if world:
 		world.queue_free()
 		hud.queue_free()
 	sim = p_sim
-	var loaded := load_save and persist and sim.load_file()
-	menu.has_save = loaded
-	menu.note = sim.load_note
-	if not loaded:
-		sim.new_game()
+	speed = 1
 	_last_day = sim.day()
 	world = World.new()
 	add_child(world)
@@ -74,58 +66,139 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 	add_child(hud)
 	move_child(hud, 1)
 	hud.setup(sim, world, thumbs)
-	speed = 1
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
 	audio.attach(sim, hud)
 	world.cat_petted.connect(func(_at): audio.play("purr"))
-	set_style(settings.style)
+	apply_look()
 	if sim.story.state.pending != "":
 		hud.card.ask(sim.story.state.pending)
 
+
+# --- Worlds ---------------------------------------------------------------------------------------
+
+func worlds() -> Array:
+	return Worlds.list() if persist else []
+
+func has_world() -> bool:
+	return world_path != ""
+
+## Loads the world played last, or shows an empty first room.
+func _open_latest() -> void:
+	var list := worlds()
+	world_path = ""
+	menu.note = ""
+	if not list.is_empty() and _load(list[0].path):
+		return
+	var fresh := Sim.new()
+	fresh.new_game()
+	start_session(fresh)
+
+func _load(path: String) -> bool:
+	var loaded := Sim.new()
+	var ok := loaded.load_file(path)
+	menu.note = loaded.load_note
+	if ok:
+		world_path = path
+		_away_checked = false
+		start_session(loaded)
+	return ok
+
+func open_world(path: String) -> void:
+	if _load(path):
+		menu.page = "main"
+		resume()
+	else:
+		menu.open("main")
+
+func remove_world(path: String) -> void:
+	Worlds.remove(path)
+	if path == world_path:
+		_open_latest()
+	show_title()
+	if has_world(): menu.open("worlds")
+
+## Shows a fresh first room behind the page where the player names it and picks its look.
+func begin_new_world() -> void:
+	var fresh := Sim.new()
+	fresh.new_game()
+	start_session(fresh)
+	show_title()
+	menu.open("new")
+
+func cancel_new_world() -> void:
+	_open_latest()
+	show_title()
+
+func start_new_world() -> void:
+	if sim.world.name == "": sim.world.name = Menu.NAMES[0]
+	world_path = Worlds.new_path(sim.world.name) if persist else "test"
+	_away_checked = true
+	save()
+	menu.page = "main"
+	resume()
+
+func exit_to_title() -> void:
+	save()
+	show_title()
+
+
+# --- Look -----------------------------------------------------------------------------------------
+
+## The look on screen, as an id for styles.gd. "auto" follows the weather of the current day.
+func look() -> String:
+	return "%s+%s" % [sim.world.room, Styles.weather(sim.day()) if sim.world.light == "auto" else str(sim.world.light)]
+
+func set_look(id: String) -> void:
+	sim.world.room = id.get_slice("+", 0)
+	sim.world.light = id.get_slice("+", 1)
+	apply_look()
+
+## Picking a room also picks the light that suits it, unless the weather is changing anyway.
+func set_room(id: String) -> void:
+	sim.world.room = id
+	if sim.world.light != "auto": sim.world.light = Styles.entry(Styles.ROOMS, id).light
+	apply_look()
+
+func set_light(id: String) -> void:
+	sim.world.light = id
+	apply_look()
+
 ## The interface design only affects the interface, so the room is not rebuilt.
 func set_design(id: String) -> void:
-	settings.design = id
-	UiKit.design = id
-	var style := Styles.by_id(mood())
-	hud.apply_style(style)
-	menu.build(UiKit.new(style))
-	if playing: world.side_shift = hud.view_shift()
-	_store_settings()
-
-## The mood on screen. "auto" follows the weather of the current day.
-func mood() -> String:
-	return Styles.weather(sim.day()) if settings.style == "auto" else str(settings.style)
+	sim.world.design = id
+	_apply_interface()
 
 func set_quality(id: String) -> void:
 	settings.quality = id
-	set_style(settings.style)
-
-func set_style(id: String) -> void:
-	settings.style = id
-	UiKit.design = settings.design
-	_mood_shown = mood()
-	var style := Styles.by_id(_mood_shown)
-	world.quality = settings.quality
-	world.apply_style(_mood_shown)
-	audio.raining = style.get("rain", false)
-	thumbs.apply_style(style)
-	hud.apply_style(style)
-	menu.style_id = id
-	menu.build(UiKit.new(style))
+	apply_look()
 	_store_settings()
+
+func apply_look() -> void:
+	_look_shown = look()
+	world.quality = settings.quality
+	world.apply_style(_look_shown)
+	audio.raining = world.style.get("rain", false)
+	thumbs.apply_style(world.style)
+	_apply_interface()
+
+func _apply_interface() -> void:
+	UiKit.design = sim.world.design
+	hud.apply_style(world.style)
+	menu.build(UiKit.new(world.style))
+	if playing: world.side_shift = hud.view_shift()
 
 ## A short fade hides the moment the room is rebuilt in a new light.
 func _change_weather() -> void:
-	_mood_shown = mood()
+	_look_shown = look()
 	var cover := ColorRect.new()
-	cover.color = Color(Styles.by_id(_mood_shown).bg_bottom, 0.0)
+	cover.color = Color(Styles.by_id(_look_shown).bg_bottom, 0.0)
 	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cover)
 	var t := create_tween()
 	t.tween_property(cover, "color:a", 1.0, 0.45)
-	t.tween_callback(func(): set_style(settings.style))
+	t.tween_callback(apply_look)
 	t.tween_interval(0.1)
 	t.tween_property(cover, "color:a", 0.0, 0.7)
 	t.tween_callback(cover.queue_free)
@@ -139,7 +212,7 @@ func set_volume(channel: String, value: float, done: bool) -> void:
 			audio.play("cash")      # so you can hear what you picked
 
 func save() -> void:
-	if persist and not sim.save_file():
+	if persist and world_path != "" and not sim.save_file(world_path):
 		hud.toast("Could not write the save file. Is the disk full?", "bad")
 
 func _store_settings() -> void:
@@ -157,7 +230,7 @@ func show_title() -> void:
 	playing = false
 	world.controls = false
 	menu.is_title = true
-	menu.build(UiKit.new(Styles.by_id(mood())))
+	menu.open("main")
 	menu.visible = true
 	hud.visible = false
 	world.side_shift = -2.2
@@ -168,9 +241,8 @@ func show_menu() -> void:
 	world.cancel_placement()
 	save()
 	menu.is_title = false
-	menu.has_save = true
 	menu.note = ""
-	menu.build(UiKit.new(Styles.by_id(mood())))
+	menu.open("main")
 	menu.visible = true
 	audio.play("ui_open")
 
@@ -186,11 +258,6 @@ func resume() -> void:
 		if earned > 0.0 and not hud.card.is_open():
 			hud.card.note("clock", "Welcome back", "Your lab kept running at half pace while you were away and earned $%s." % Sim.commas(earned))
 			audio.play("cash")
-
-func new_game() -> void:
-	_away_checked = true
-	start_session(Sim.new(), false)
-	resume()
 
 func quit() -> void:
 	if not menu.is_title or playing:
@@ -213,7 +280,7 @@ func _process(delta: float) -> void:
 		if sim.day() != _last_day:
 			_last_day = sim.day()
 			save()
-			if mood() != _mood_shown and world.mode == "": _change_weather()
+			if look() != _look_shown and world.mode == "": _change_weather()
 	elif menu.visible and menu.is_title:
 		world.yaw_target += delta * 0.06
 
@@ -222,25 +289,41 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_F1, KEY_F2, KEY_F3, KEY_F4:
-			set_style(Styles.MOODS[event.keycode - KEY_F1].id)
+			set_light(Styles.LIGHTS[event.keycode - KEY_F1].id)
 		KEY_F5, KEY_F6, KEY_F7, KEY_F8:
 			set_design(Designs.LIST[event.keycode - KEY_F5].id)
 		KEY_F11:
 			set_fullscreen(not settings.get("fullscreen", false))
 		KEY_ESCAPE:
 			if not playing:
-				if menu.visible and menu.in_settings: menu.show_settings(false)
-				elif menu.visible and not menu.is_title: resume()
+				if menu.visible and not menu.back() and not menu.is_title: resume()
 			elif hud.card.is_open(): pass
+			elif not hud.visible: hud.visible = true
 			elif world.mode != "": world.cancel_placement()
 			elif hud.tab_open(): hud.close_tab()
 			else: show_menu()
+		KEY_H when playing:
+			hud.visible = not hud.visible
+		KEY_F12:
+			_take_picture()
 		KEY_SPACE when playing:
 			set_speed(0 if speed > 0 else 1)
 		KEY_1, KEY_2, KEY_3 when playing:
 			set_speed(event.keycode - KEY_0)
 		_ when playing and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
 			hud.shortcut(event.keycode)
+
+
+## Saves what is on screen to the player's Pictures folder.
+func _take_picture() -> void:
+	if not persist:
+		return
+	var image := get_viewport().get_texture().get_image()
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	if folder == "": folder = OS.get_user_data_dir()
+	var name := "Homelab Tycoon %s.png" % Time.get_datetime_string_from_system().replace("T", " ").replace(":", "-")
+	if image.save_png(folder.path_join(name)) == OK:
+		hud.toast("Picture saved in your Pictures folder", "good")
 
 
 # --- Window ---------------------------------------------------------------------------------------
