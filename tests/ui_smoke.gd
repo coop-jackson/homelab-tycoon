@@ -42,6 +42,10 @@ func key(code: Key) -> void:
 		root.push_input(e, true)
 	await frames(2)
 
+## The middle of the first piece of furniture, in room coordinates.
+func sim_spot(sim: Sim) -> Vector3:
+	return main.world._nodes[sim.furniture[0].uid].node.global_position + Vector3(0, 0.5, 0)
+
 func find_button(text: String, node: Node = null, skip := 0) -> Button:
 	var hits := []
 	_collect(node if node else root, text, hits)
@@ -243,6 +247,16 @@ func _run() -> void:
 	check(cat.pose == "sit" and cat.position.y > 0.5, "the cat sits on the machine it turned off")
 	sim.end_incident(trouble.uid, true)
 	await _character(sim)
+	for big in [1.15, 0.9, 1.0]:
+		main.set_interface_size(big)
+		await frames(6)
+		var room_there: Rect2 = main.get_viewport().get_visible_rect()
+		check(absf(room_there.size.x - 1600.0 / big) < 2.0, "interface size %s changes the space" % big)
+		await press("Shop")
+		check(room_there.encloses(main.hud._drawer.get_global_rect()), "the panel fits at size %s" % big)
+		await press("Shop")
+		var spot: Vector2 = on_screen(sim_spot(sim))
+		check(w.pick(spot).uid != 0, "picking works at size %s" % big)
 	for q in ["low", "medium", "high"]:
 		main.set_quality(q)
 		await frames(3)
