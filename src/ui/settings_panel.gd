@@ -5,12 +5,15 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 
 signal volume_changed(channel: String, value: float, done: bool)   ## done: the slider was let go
 signal quality_picked(id: String)
+signal problem_picked(id: String)
+signal guide_picked(on: bool)
 signal back_pressed
 
 const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum and rain"]]
 const QUALITY := [["low", "Fast"], ["medium", "Balanced"], ["high", "Beautiful"]]
+const PROBLEM := [["go", "Go on"], ["slow", "Slow down"], ["pause", "Pause"]]
 
-func setup(k: UiKit, settings: Dictionary) -> void:
+func setup(k: UiKit, settings: Dictionary, guide: bool) -> void:
 	add_theme_constant_override("separation", 10)
 	add_child(k.label("Sound", 1, "text", true))
 	for ch in CHANNELS:
@@ -38,6 +41,19 @@ func setup(k: UiKit, settings: Dictionary) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_child(b)
 	add_child(k.label("Pick Fast if the game stutters. F11 switches full screen.", -3, "muted", false, true))
+	add_child(k.label("When something breaks", 1, "text", true))
+	var react := k.row(8)
+	add_child(react)
+	for q in PROBLEM:
+		var b := k.button(q[1], func(): problem_picked.emit(q[0]), "accent" if settings.on_problem == q[0] else "normal")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		react.add_child(b)
+	var hint := k.row(8)
+	add_child(hint)
+	hint.add_child(k.label("Point at the next step", 1, "text", true))
+	hint.add_child(k.gap())
+	for on in [true, false]:
+		hint.add_child(k.button("On" if on else "Off", func(): guide_picked.emit(on), "accent" if guide == on else "normal"))
 	var space := Control.new()
 	space.custom_minimum_size.y = 4
 	add_child(space)

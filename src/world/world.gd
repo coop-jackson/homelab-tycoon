@@ -408,6 +408,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_Q: yaw_target -= PI / 4
 			KEY_E: yaw_target += PI / 4
+			KEY_ENTER, KEY_KP_ENTER:
+				if mode == "device": _fill_spots()
 			KEY_R:
 				if mode == "furniture" or mode == "move":
 					place_rot = (place_rot + 1) % 4
@@ -515,6 +517,14 @@ func _after_place(again: bool) -> void:
 		start_placement(t)
 	else:
 		cancel_placement()
+
+
+## Puts everything of the held type into the first free spots.
+func _fill_spots() -> void:
+	var type := place_type
+	sim.install_all(type)
+	if sim.inventory.get(type, 0) > 0: sim.message.emit("%d still in the inventory. %s." % [sim.inventory[type], sim.place_problem(type)], "bad")
+	cancel_placement()
 
 
 # --- Placement ------------------------------------------------------------------------------------

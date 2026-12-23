@@ -17,7 +17,8 @@ func setup(p_world: Node, kit: UiKit) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	world.person_said.connect(open)
 
-func open(text: String, who: Node3D) -> void:
+## more: extra seconds, for lines worth reading.
+func open(text: String, who: Node3D, more := 0.0) -> void:
 	for b in _open:
 		if b.who == who: b.left = 0.0
 	var box := PanelContainer.new()
@@ -26,7 +27,9 @@ func open(text: String, who: Node3D) -> void:
 	style.content_margin_right = 13
 	box.add_theme_stylebox_override("panel", style)
 	box.mouse_filter = MOUSE_FILTER_IGNORE
-	box.add_child(k.label(text, -1, "text", true))
+	var line := k.label(text, -1, "text", true, text.length() > 46)
+	if text.length() > 46: line.custom_minimum_size.x = 330
+	box.add_child(line)
 	box.draw.connect(_draw_tail.bind(box, style.bg_color))
 	add_child(box)
 	box.reset_size()
@@ -36,7 +39,7 @@ func open(text: String, who: Node3D) -> void:
 	var t := box.create_tween().set_parallel()
 	t.tween_property(box, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(box, "modulate:a", 1.0, 0.12)
-	_open.append({"who": who, "box": box, "left": SECONDS + text.length() * PER_LETTER})
+	_open.append({"who": who, "box": box, "left": SECONDS + text.length() * PER_LETTER + more})
 	_process(0.0)
 
 static func _draw_tail(box: Control, color: Color) -> void:

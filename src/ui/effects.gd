@@ -5,6 +5,7 @@ extends Control
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
+const Drawer := preload("res://src/ui/drawer.gd")
 
 const POP_SECONDS := 2.6
 
@@ -68,7 +69,7 @@ func _update_tag() -> void:
 		var f := sim.find_furniture(on.uid)
 		if f.is_empty(): return
 		var info: Dictionary = Content.furniture()[f.type]
-		text = [info.name, "%d of %d slots free" % [f.slots.count(0), f.slots.size()] if not f.slots.is_empty() else "+%d W cooling" % info.get("cooling", 0), "muted"]
+		text = [info.name, "%d of %d slots free" % [f.slots.count(0), f.slots.size()] if not f.slots.is_empty() else "+%s cooling" % Drawer.with_unit(info.cooling, "W") if info.has("cooling") else info.blurb, "muted"]
 	_tag_name.text = text[0]
 	_tag_state.text = text[1]
 	_tag_state.add_theme_color_override("font_color", k.c(text[2]))

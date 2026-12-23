@@ -19,6 +19,8 @@ var body: VBoxContainer
 var title: Label
 var _title_icon: TextureRect
 var scroll: ScrollContainer
+var marks := {}            ## buttons the guide can point at, like "buy:mini_pc" or "filter:Rooms"
+var _sure := {"id": "", "at": 0}     ## the button that waits for a second press
 var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
 var _clock := 0.0
@@ -96,6 +98,7 @@ func _process(delta: float) -> void:
 func rebuild() -> void:
 	_dirty = false
 	_live.clear()
+	marks.clear()
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
@@ -175,7 +178,7 @@ func _stat_chips(type: String) -> HFlowContainer:
 		for key in totals: totals[key] += Content.hardware()[part][key]
 	for key in totals:
 		if totals[key] > 0: flow.add_child(k.chip(PATH_NEED[key], needs_text(key, totals[key])))
-	if i.get("gpu", 0) > 0: flow.add_child(k.chip("gpu", "%d GPU" % i.gpu))
+	if i.get("gpu", 0) > 0: flow.add_child(k.chip("gpu", needs_text("gpu", i.gpu)))
 	if i.get("cooling", 0) > 0: flow.add_child(k.chip("thermometer", "+%s cooling" % with_unit(i.cooling, "W")))
 	if i.get("slots", 0) > 0 and Content.is_furniture(type): flow.add_child(k.chip("package", "%d slots" % i.slots))
 	if Sim.item_watts(type) > 0: flow.add_child(k.chip("zap", with_unit(Sim.item_watts(type), "W")))
@@ -190,6 +193,19 @@ func _afford(b: Button, price: float) -> void:
 
 func _warning(text: String) -> HBoxContainer:
 	return k.chip("triangle-alert", text, "bad")
+
+## A button that asks once more, for things that cannot be taken back. Survives a rebuild of the panel.
+func _twice(text: String, id: String, action: Callable, tip: String) -> Button:
+	var asked: bool = _sure.id == id and Time.get_ticks_msec() - _sure.at < 5000
+	var b := k.button("Sure?" if asked else text, Callable(), "danger" if asked else "ghost", "", tip)
+	b.pressed.connect(func():
+		if _sure.id == id and Time.get_ticks_msec() - _sure.at < 5000:
+			_sure.id = ""
+			action.call()
+		else:
+			_sure = {"id": id, "at": Time.get_ticks_msec()}
+			mark_dirty())
+	return b
 
 func _need_chips(need: Dictionary) -> HFlowContainer:
 	var flow := HFlowContainer.new()
@@ -215,7 +231,8 @@ func _tab_shop() -> void:
 		"racks": ["Racks", ["shelf", "mini_rack", "open_rack", "full_rack", "desk", "kit_compute", "kit_storage", "kit_gpu"]],
 		"support": ["Support", ["firewall", "ups_small", "ups_rack", "switch", "generator", "fan", "portable_ac", "rack_ac", "row_ac", "chiller", "quantum"]]}
 	for id in groups:
-		tabs.add_child(k.button(groups[id][0], func(): shop_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == shop_filter else "normal"))
+		marks["filter:" + id] = k.button(groups[id][0], func(): shop_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == shop_filter else "normal")
+		tabs.add_child(marks["filter:" + id])
 	_bulk_switch()
 	# Gear for the current room comes first, so nobody scrolls past laptops in a data center.
 	var types: Array = groups[shop_filter][1].duplicate()
@@ -245,6 +262,7 @@ func _tab_shop() -> void:
 			var many := 1 if item.get("unique", false) else bulk
 			var b := k.button(("" if many == 1 else "%d for " % many) + "$" + Sim.commas(item.price * many), func(): hud.buy(type, many), "accent")
 			_afford(b, item.price * many)
+			marks["buy:" + type] = b
 			bottom.add_child(b)
 			var problem := sim.place_problem(type)
 			if problem != "":
@@ -283,12 +301,13 @@ func _tab_inventory() -> void:
 		info.add_child(_stat_chips(type))
 		var acts := k.row()
 		v.add_child(acts)
-		acts.add_child(k.button("Place", func(): hud.world.start_placement(type), "accent", "move"))
+		marks["place:" + type] = k.button("Place", func(): hud.world.start_placement(type), "accent", "move")
+		acts.add_child(marks["place:" + type])
 		if sim.inventory[type] > 1 and not Content.is_furniture(type):
 			acts.add_child(k.button("Place all", func(): _place_all(type), "normal", "", "Fills the first free spots"))
 		acts.add_child(k.gap())
 		var many := mini(bulk, sim.inventory[type])
-		acts.add_child(k.button("Sell %s$%s" % ["" if many == 1 else "%d for " % many, Sim.commas(item.price * 0.5 * many)], func(): sim.sell(type, many)))
+		acts.add_child(k.button("Sell %s$%s" % ["" if many == 1 else "%d for " % many, Sim.commas(item.price * 0.5 * many)], func(): hud.sell(type, many)))
 
 func _place_all(type: String) -> void:
 	var sim := _sim()
@@ -411,6 +430,14 @@ func _tab_services() -> void:
 			foot.add_child(minus)
 			foot.add_child(count)
 			foot.add_child(plus)
+			marks["launch:" + id] = plus
+			# One click for what the next few clicks would do anyway.
+			var more := k.button("", func(): sim.add_units(id, sim.wanted_units(id)), "normal", "", "As many as find customers right now and still fit")
+			v.add_child(more)
+			_live.append(func():
+				var wanted: int = sim.wanted_units(id)
+				more.visible = wanted > bulk and sim.units.has(id)
+				more.text = "Launch %d, all of them would sell" % wanted)
 			_live.append(func():
 				var n: int = sim.units.get(id, 0)
 				count.text = str(n)
@@ -456,7 +483,7 @@ func _tab_leasing() -> void:
 				(why.get_child(1) as Label).text = sim.slowdown(l)
 				why.visible = sim.slowdown(l) != "")
 			foot.add_child(k.gap())
-			foot.add_child(k.button("End early", func(): sim.cancel_lease(l.uid), "ghost", "", "Costs 4 reputation"))
+			foot.add_child(_twice("End early", "lease%d" % l.uid, func(): sim.cancel_lease(l.uid), "Costs 4 reputation"))
 	_heading("Offers", "New tenants ask every few hours. A better reputation brings more.")
 	if sim.lease_offers.is_empty():
 		_empty("clock", "No offers right now. Check back later today.")
@@ -473,6 +500,7 @@ func _tab_leasing() -> void:
 		v.add_child(foot)
 		var sign := k.button("Sign", func(): sim.sign_lease(o.uid), "accent", "handshake")
 		foot.add_child(sign)
+		if not marks.has("lease") and sim.fits(o): marks["lease"] = sign
 		foot.add_child(k.button("Decline", func(): sim.decline_lease(o.uid), "ghost"))
 		foot.add_child(k.gap())
 		var wait := k.label("", -3, "muted")
@@ -541,6 +569,7 @@ func _tab_jobs() -> void:
 		var b := k.button("Take it for $%s" % Sim.commas(g.pay), func(): sim.take_gig(g.uid), "accent")
 		b.disabled = sim.jobs.size() >= Sim.MAX_JOBS
 		if b.disabled: b.tooltip_text = "Your to-do list is full"
+		if not marks.has("gig"): marks["gig"] = b
 		foot.add_child(b)
 
 
@@ -550,13 +579,24 @@ func _tab_upgrades() -> void:
 	var tabs := HFlowContainer.new()
 	tabs.add_theme_constant_override("h_separation", 6)
 	body.add_child(tabs)
-	for id in ["Rooms", "Internet", "Staff", "Improve"]:
-		tabs.add_child(k.button(id, func(): upgrade_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == upgrade_filter else "normal"))
+	var parts := ["Rooms", "Internet", "Staff", "Improve"]
+	if _sim().room_data().tier >= 6: parts.append("Sites")
+	for id in parts:
+		marks["filter:" + id] = k.button(id, func(): upgrade_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == upgrade_filter else "normal")
+		tabs.add_child(marks["filter:" + id])
 	match upgrade_filter:
 		"Rooms": _upgrade_rooms()
 		"Internet": _upgrade_internet()
 		"Staff": _upgrade_staff()
 		"Improve": _upgrade_lab()
+		"Sites": _upgrade_sites()
+
+func _upgrade_sites() -> void:
+	var sim := _sim()
+	body.add_child(k.label("Small offices in other cities. Each one is good at something, and the next one costs more.", -2, "muted", false, true))
+	for id in Content.sites():
+		var site: Dictionary = Content.sites()[id]
+		_offer(site.merged({"tier": 6, "blurb": site.text + " " + site.blurb}, true), sim.sites.has(id), sim.site_price(), "$", func(): sim.open_site(id))
 
 func _upgrade_rooms() -> void:
 	var sim := _sim()
@@ -582,9 +622,17 @@ func _upgrade_rooms() -> void:
 		flow.add_child(k.chip("thermometer", with_unit(n.cooling, "W") + " cooling"))
 		flow.add_child(k.chip("dollar-sign", "%s/day rent" % Sim.commas(n.rent)))
 		if n.power_price != sim.room_data().power_price:
-			flow.add_child(k.chip("zap", "Power costs $%d a day per kW" % n.power_price))
+			flow.add_child(k.chip("zap", "Power costs $%s a day per kW" % Sim.commas(n.power_price)))
+		if not sim.units.is_empty() or not sim.leases.is_empty():
+			var after := k.label("", -2, "text", true, true)
+			v.add_child(after)
+			_live.append(func():
+				var net := sim.net_after_move()
+				after.text = "Your lab would earn about $%s a day there." % Sim.commas(net) if net >= 0.0 else "Your lab would lose about $%s a day there. Earn a little more first." % Sim.commas(-net)
+				after.add_theme_color_override("font_color", k.c("good" if net >= 0.0 else "bad")))
 		var b := k.button("Move in for $%s" % Sim.commas(n.price), func(): sim.move_room(), "accent")
 		_afford(b, n.price)
+		marks["room"] = b
 		v.add_child(b)
 
 func _upgrade_internet() -> void:
@@ -608,8 +656,9 @@ func _upgrade_internet() -> void:
 			foot.add_child(k.chip("lock", "Needs the " + Content.rooms()[int(p.tier) - 1].name.to_lower()))
 		else:
 			var up := i > sim.internet
-			var b := k.button("Upgrade for $%s" % Sim.commas(p.setup) if up else "Switch back", func(): sim.set_internet(i), "accent" if up else "normal")
-			if up: _afford(b, p.setup)
+			var b := k.button("Switch back" if not up else "Upgrade for $%s" % Sim.commas(sim.plan_price(i)) if sim.plan_price(i) > 0.0 else "Switch for free", func(): sim.set_internet(i), "accent" if up else "normal")
+			if up: _afford(b, sim.plan_price(i))
+			marks["plan:%d" % i] = b
 			foot.add_child(b)
 
 func _upgrade_staff() -> void:
@@ -617,7 +666,10 @@ func _upgrade_staff() -> void:
 	body.add_child(k.label("They work around the clock and get paid every day.", -2, "muted", false, true))
 	for id in Content.staff():
 		var who: Dictionary = Content.staff()[id]
-		_offer(who, sim.staff.has(id), who.price, "Hire for $", func(): sim.hire(id), func(): sim.dismiss(id))
+		var foot := _offer(who, sim.staff.has(id), who.price, "Hire for $", func(): sim.hire(id), func(): sim.dismiss(id))
+		if sim.staff.has(id) and (who.has("signs") or who.has("launches")):
+			var paused: bool = sim.staff_paused.has(id)
+			foot.add_child(k.button("Back to work" if paused else "Take a break", func(): sim.set_paused(id, not paused), "accent" if paused else "normal", "", "Decide yourself for a while" if not paused else "Lets them decide again"))
 
 func _upgrade_lab() -> void:
 	var sim := _sim()
@@ -626,7 +678,7 @@ func _upgrade_lab() -> void:
 		_offer(u, sim.upgrades.has(id) and not u.has("repeat"), sim.upgrade_price(id), "$", func(): sim.buy_upgrade(id), Callable(), sim.upgrade_level(id) if u.has("repeat") else 0)
 
 ## A card for something that is bought once: an employee or an improvement.
-func _offer(info: Dictionary, have: bool, price: float, verb: String, buy: Callable, let_go := Callable(), level := 0) -> void:
+func _offer(info: Dictionary, have: bool, price: float, verb: String, buy: Callable, let_go := Callable(), level := 0) -> HBoxContainer:
 	var v := _card()
 	var head := k.row()
 	v.add_child(head)
@@ -643,13 +695,14 @@ func _offer(info: Dictionary, have: bool, price: float, verb: String, buy: Calla
 	if have:
 		foot.add_child(k.chip("check", "Owned" if let_go.is_null() else "On the team", "good"))
 		if not let_go.is_null():
-			foot.add_child(k.button("Let go", let_go, "ghost"))
+			foot.add_child(_twice("Let go", info.name, let_go, "Hiring again costs the full price"))
 	elif info.tier > _sim().room_data().tier:
 		foot.add_child(k.chip("lock", "Needs the " + Content.rooms()[int(info.tier) - 1].name.to_lower()))
 	else:
 		var b := k.button(verb + Sim.commas(price), buy, "accent")
 		_afford(b, price)
 		foot.add_child(b)
+	return foot
 
 
 # --- Awards and finances --------------------------------------------------------------------------

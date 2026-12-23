@@ -14,6 +14,8 @@ const Photographer := preload("res://src/photographer.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]
+const TEMPO := [1.0, 1.0, 1.4, 2.0]    ## fast play leaves more days between story events, so they do not pile up in real time
+const AWAY_AFTER := 40.0               ## seconds without mouse or keys after which an open card no longer stops the lab
 
 var sim: Sim
 var world: World
@@ -23,13 +25,16 @@ var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
 var photographer: Photographer
-var settings := {"quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
+var settings := {"quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7, "on_problem": "slow"}    ## on_problem: go, slow or pause
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
 var _last_day := 1
 var _look_shown := ""
 var _away_checked := false
+var _hold := ""              ## "slow" or "pause" while a problem waits for the player
+var _go_on := false          ## the player picked a speed anyway
+var _still := 0.0            ## seconds since the last input
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -60,7 +65,10 @@ func start_session(p_sim: Sim) -> void:
 		world.queue_free()
 		hud.queue_free()
 	sim = p_sim
+	sim.story.patient = true
 	speed = 1
+	_hold = ""
+	_go_on = false
 	_last_day = sim.day()
 	world = World.new()
 	add_child(world)
@@ -232,7 +240,34 @@ func _store_settings() -> void:
 
 func set_speed(value: int) -> void:
 	speed = value
+	sim.tempo = TEMPO[value]
+	_go_on = sim.needs_you()
+	_hold = ""
 	hud.set_speed(value)
+
+func set_on_problem(id: String) -> void:
+	settings.on_problem = id
+	menu.build(menu.k)
+	_store_settings()
+
+func set_guide(on: bool) -> void:
+	sim.world.guide = on
+	menu.build(menu.k)
+
+## Fast time would turn every problem into a lost day, so it waits for an answer. The settings can change that.
+func _check_hold() -> void:
+	var need := sim.needs_you()
+	if not need: _go_on = false
+	var now := ""
+	if need and not _go_on and speed > 0:
+		if settings.on_problem == "pause": now = "pause"
+		elif settings.on_problem == "slow" and speed > 1: now = "slow"
+	if now != _hold:
+		_hold = now
+		hud.set_speed({"": speed, "slow": 1, "pause": 0}[now])
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse or event is InputEventKey: _still = 0.0
 
 func show_title() -> void:
 	playing = false
@@ -282,9 +317,11 @@ func _notification(what: int) -> void:
 		quit()
 
 func _process(delta: float) -> void:
-	if playing and speed > 0 and not hud.card.is_open():
+	_still += delta
+	if playing: _check_hold()
+	if playing and speed > 0 and (not hud.card.is_open() or _still > AWAY_AFTER):
 		# A long hitch must not skip hours of game time.
-		sim.advance(minf(delta, 0.1) * HOURS_PER_SECOND[speed])
+		sim.advance(minf(delta, 0.1) * HOURS_PER_SECOND[{"": speed, "slow": 1, "pause": 0}[_hold]])
 		if sim.day() != _last_day:
 			_last_day = sim.day()
 			save()
@@ -313,7 +350,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F12:
 			_take_picture()
 		KEY_SPACE when playing:
-			set_speed(0 if speed > 0 else 1)
+			set_speed(speed if _hold == "pause" else 0 if speed > 0 else 1)
 		KEY_1, KEY_2, KEY_3 when playing:
 			set_speed(event.keycode - KEY_0)
 		_ when playing and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):

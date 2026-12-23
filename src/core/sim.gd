@@ -31,7 +31,7 @@ var rng := RandomNumberGenerator.new()
 
 var money := 60.0
 ## What this world is called and how it looks. The ids are explained in styles.gd and designs.gd.
-var world := {"name": "My homelab", "room": "study", "light": "auto", "design": "cards"}
+var world := {"name": "My homelab", "room": "study", "light": "auto", "design": "cards", "guide": true}
 var character := Looks.default_look()     ## what the player's character looks like, see looks.gd
 var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
@@ -1272,11 +1272,14 @@ func goal_done(g: Dictionary, net: float) -> bool:
 		return true
 	return g.has("also") and g.also.keys().any(func(k): return stat(k) >= g.also[k])
 
-## [how far, how much is needed] for the goal on screen. Goals about a room count the money for it.
+## [how far, how much is needed] for the goal on screen. Goals about buying something count the money for it.
 func goal_progress() -> Array:
 	var g := current_goal()
 	if g.stat == "room" and not next_room().is_empty():
 		return [clampf(money, 0.0, next_room().price), float(next_room().price)]
+	var buy: String = g.get("guide", "").trim_prefix("buy:")
+	if g.get("guide", "").begins_with("buy:") and owned(buy) == 0 and money < Content.item(buy).price:
+		return [maxf(0.0, money), float(Content.item(buy).price)]
 	return [clampf(income().net if g.stat == "net_day" else stat(g.stat), 0.0, g.goal), float(g.goal)]
 
 ## What a rival lab earns per day by now. They grow slowly, so standing still means falling behind.

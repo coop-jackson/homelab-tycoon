@@ -103,7 +103,9 @@ func _page_main(v: Control) -> void:
 func _page_settings(v: Control) -> void:
 	_title(v, "Settings")
 	var panel := SettingsPanel.new()
-	panel.setup(k, host.settings)
+	panel.setup(k, host.settings, host.sim.world.get("guide", true))
+	panel.problem_picked.connect(host.set_on_problem)
+	panel.guide_picked.connect(host.set_guide)
 	panel.volume_changed.connect(host.set_volume)
 	panel.quality_picked.connect(host.set_quality)
 	panel.back_pressed.connect(back)
