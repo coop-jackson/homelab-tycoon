@@ -188,7 +188,14 @@ func _run() -> void:
 	sim.end_incident(sim.incidents[0].uid, true)
 	await frames(3)
 	check(heard.has("power_up") and not heard.has("fixed"), "the lab comes back")
-	for id in ["neon", "comic", "retro", "cozy"]:
+	for id in ["os", "notebook", "slim", "cards"]:
+		main.set_design(id)
+		await frames(4)
+		await press("Services")
+		check(main.hud._open_tab == "services" and main.hud._drawer.is_visible_in_tree(), "tabs open in design: " + id)
+		await press("Services")
+		check(not main.hud.tab_open(), "tabs close in design: " + id)
+	for id in ["cozy_rain", "cozy_morning", "cozy_clay", "cozy"]:
 		main.set_style(id)
 		await frames(4)
 	check(main.world._nodes.size() == sim.furniture.size() + sim.devices.size(), "style switch rebuilds the lab")
@@ -200,7 +207,7 @@ func _run() -> void:
 	await frames(3)
 	check(main.hud.card.is_open(), "story event opens a card")
 	check_sound("story", "a story event is heard")
-	main.set_style("neon")
+	main.set_style("cozy_rain")
 	await frames(3)
 	check(main.hud.card.is_open(), "event card survives a style change")
 	sim.room = 2
@@ -369,7 +376,7 @@ func _edge_cases(sim: Sim) -> void:
 	# The placement help survives an art style switch.
 	sim.inventory["fan"] = 1
 	w.start_placement("fan")
-	main.set_style("neon")
+	main.set_style("cozy_rain")
 	await frames(3)
 	check(hud._place_bar.visible, "placement help stays after a style switch")
 	w.cancel_placement()
@@ -385,7 +392,7 @@ func _edge_cases(sim: Sim) -> void:
 	# Four problems still fit on the screen, in every style.
 	sim.incidents.clear()
 	for t in ["crash", "isp", "attack", "bad_update"]: sim.start_incident(t)
-	for id in ["cozy", "neon", "comic", "retro"]:
+	for id in ["cozy", "cozy_rain", "cozy_morning", "cozy_clay"]:
 		main.set_style(id)
 		await frames(8)
 		var last: Control = hud._alerts.get_child(-1)
@@ -414,7 +421,7 @@ func _edge_cases(sim: Sim) -> void:
 	await frames(10)
 	var before := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	for n in 3:
-		for id in ["neon", "comic", "retro", "cozy"]:
+		for id in ["cozy_rain", "cozy_morning", "cozy_clay", "cozy"]:
 			main.set_style(id)
 			await frames(2)
 	await frames(10)
@@ -447,7 +454,7 @@ func settings_page() -> void:
 		check(AudioServer.is_bus_mute(bus), "%s slider can switch it off" % id)
 	var window := Rect2(Vector2.ZERO, main.menu.size)
 	for in_settings in [true, false]:
-		for id in ["neon", "comic", "retro", "cozy"]:
+		for id in ["cozy_rain", "cozy_morning", "cozy_clay", "cozy"]:
 			main.menu.show_settings(in_settings)
 			main.set_style(id)
 			await frames(3)

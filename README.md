@@ -22,7 +22,8 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | B, I, V, L, J, U, T, M | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
 | Space | Pause |
 | 1, 2, 3 | Game speed |
-| F1 to F4 | Switch art style draft |
+| F1 to F4 | Mood: Golden Hour, Rainy Evening, Fresh Morning, Clay Toybox |
+| F5 to F8 | Interface: Floating Cards, Lab OS, Notebook, Slim Bar |
 | F11 | Full screen |
 | Esc | Cancel placing, close panel, menu |
 
@@ -53,7 +54,7 @@ Volumes and the music order are in `data/audio.json`.
 
 Music and sound effects: made for this game by `tools/make_audio.py`. No samples or outside recordings.
 
-Fonts: Nunito, Chakra Petch, Bangers, Jersey 15 (SIL Open Font License). Icons: Lucide (ISC).
+Fonts: Nunito, Chakra Petch, Bangers, Jersey 15, Patrick Hand (SIL Open Font License). Icons: Lucide (ISC).
 Licence texts are next to the files in `assets/`.
 
 ## Build a standalone game
