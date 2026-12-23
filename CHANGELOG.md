@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-23)
+
+- Every later room now follows the design you picked for the world: Warm Study, Rainy Den, Fresh Loft and Clay Toybox
+  each have their own walls, floors, signs and things on the walls, up to the data center.
+
 ## 0.4.0 (2026-12-23)
 
 - Four seasons with their own weather, ground, decoration, story events and one small effect each.

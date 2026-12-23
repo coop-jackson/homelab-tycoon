@@ -6,6 +6,7 @@ extends RefCounted
 const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
 const Rooms := preload("res://src/world/rooms.gd")
+const Styled := preload("res://src/world/rooms_styled.gd")
 
 ## Returns where the lamps hang.
 static func decorate(k: Kit, root: Node3D, walls: Dictionary, room: Dictionary) -> Array:
@@ -248,7 +249,7 @@ static func _warehouse(k: Kit, root: Node3D, walls: Dictionary, w: float, d: flo
 	# Painted lower band on every wall.
 	for id in walls:
 		var long: float = w if id.begins_with("z") else d
-		k.box(walls[id], Vector3(long, 1.05, 0.02), Vector3(0, 0.0, 0.008), k.surface("accent2"), 0.0)
+		k.box(walls[id], Vector3(long, 1.05, 0.02), Vector3(0, 0.0, 0.008), k.surface(Styled.of(k, "warehouse").get("band", "accent2")), 0.0)
 		k.box(walls[id], Vector3(long, 0.05, 0.03), Vector3(0, 1.05, 0.012), k.surface("yellow"), 0.0)
 	# Steel beams between the wall sheets.
 	for i in 5:
@@ -456,13 +457,14 @@ static func _forklift(k: Kit, root: Node3D, pos: Vector3) -> void:
 # --- Data center ----------------------------------------------------------------------------------
 
 static func _datacenter(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float) -> Array:
+	var glow: String = Styled.of(k, "datacenter").get("glow", "led_busy")
 	var z := walls.z0 as Node3D
 	var x0 := walls.x0 as Node3D
 	# Cold light strips on the walls, wood in between, so it still feels like yours.
 	for id in walls:
 		var long: float = w if id.begins_with("z") else d
 		k.box(walls[id], Vector3(long, 0.4, 0.03), Vector3(0, 0.08, 0.012), k.surface("wood"), 0.01)
-		k.quad(walls[id], Vector2(long, 0.025), Vector3(0, 0.52, 0.018), k.led("led_busy", 0))
+		k.quad(walls[id], Vector2(long, 0.025), Vector3(0, 0.52, 0.018), k.led(glow, 0))
 		var count := int(long / 3.0)
 		for i in count + 1:
 			var x := -long / 2 + 0.1 + i * (long - 0.2) / count
@@ -470,13 +472,13 @@ static func _datacenter(k: Kit, root: Node3D, walls: Dictionary, w: float, d: fl
 			if (id == "z0" and (absf(x) < 4.0 or absf(x - 5.9) < 0.2)) or (id == "x0" and absf(x + 1.8) < 0.2):
 				continue
 			k.box(walls[id], Vector3(0.14, 2.55, 0.05), Vector3(x, 0.55, 0.02), k.surface("dark"), 0.012)
-			k.quad(walls[id], Vector2(0.03, 2.4), Vector3(x, 1.82, 0.048), k.led("led_busy", 0))
+			k.quad(walls[id], Vector2(0.03, 2.4), Vector3(x, 1.82, 0.048), k.led(glow, 0))
 	_status_wall(k, z)
 	_console(k, root)
 	_cable_tray(k, z, w, [-6.5, 3.95, 8.2])
 	_cable_tray(k, x0, d, [-4.2, 2.3, 4.5])
 	_first_laptop(k, x0, 3.35)
-	k.text(x0, "THIS IS THE CLOUD", Vector3(-1.75, 2.36, 0.05), 0.32, k.led("led_busy", 0))
+	k.text(x0, "THIS IS THE CLOUD", Vector3(-1.75, 2.36, 0.05), 0.32, k.led(glow, 0))
 	_air_lock(k, x0, -2.6)
 	_shelf_of_history(k, z, 6.0)
 	# Reading corner on the left, for long updates.
@@ -489,12 +491,12 @@ static func _datacenter(k: Kit, root: Node3D, walls: Dictionary, w: float, d: fl
 	Rooms._fairy_lights(k, z, 4.1, 8.8, 2.4, 3)
 	# Light lines in the floor mark the cold aisles.
 	for at in [2.0, 5.0, 8.0]:
-		k.box(root, Vector3(w - 0.4, 0.005, 0.035), Vector3(w / 2, 0, at), k.led("led_busy", 0), 0.0)
+		k.box(root, Vector3(w - 0.4, 0.005, 0.035), Vector3(w / 2, 0, at), k.led(glow, 0), 0.0)
 	# Soft cold light from above, next to the warm lamps.
 	for at in [Vector3(4.5, 2.9, 5.5), Vector3(13.5, 2.9, 5.5)]:
 		var cold := OmniLight3D.new()
 		cold.position = at
-		cold.light_color = k.color("led_busy")
+		cold.light_color = k.color(glow)
 		cold.light_energy = 0.7 * k.style.lamp_energy
 		cold.omni_range = 8.0
 		cold.omni_attenuation = 1.2

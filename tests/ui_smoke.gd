@@ -473,6 +473,7 @@ func _character(sim: Sim) -> void:
 	live(1.2)
 	check(people.crew.is_empty() and live(5.0), "back in the bedroom, alone")
 	sleep_check()
+	every_room()
 
 ## Things players do that the happy path above never does.
 func _edge_cases(sim: Sim) -> void:
@@ -718,6 +719,20 @@ func new_world() -> void:
 	await frames(2)
 	main.start_new_world()
 	await frames(2)
+
+## Every room can be built in every design, with its own colors.
+func every_room() -> void:
+	var seen := {}
+	for design in main.Styles.ROOMS:
+		var kit: RefCounted = main.world.Kit.new(main.Styles.by_id(design.id + "+golden"))
+		for room in preload("res://src/core/content.gd").rooms():
+			var built: Dictionary = main.world.Rooms.build(kit, room)
+			var parts: int = built.root.find_children("*", "MeshInstance3D", true, false).size()
+			check(parts >= 5 and built.walls.size() == 4, "%s in the design %s has walls and things (%d)" % [room.name, design.name, parts])
+			var styled: Dictionary = main.world.Rooms.Styled.of(kit, room.id)
+			seen["%s %s" % [room.id, styled.get("wall", design.id if room.id == "bedroom" else "plain")]] = true
+			built.root.free()
+	check(seen.size() == 24, "no two designs share a look")
 
 ## Goes to bed, gets up for work, and comes out on free floor.
 func sleep_check() -> void:

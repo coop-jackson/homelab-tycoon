@@ -212,6 +212,6 @@ Two things keep large labs fast. The rules keep totals over all hardware and cou
 | 0.1 | Foundation: full loop, three rooms, four art drafts | Done |
 | 0.2 | Cozy style, interface designs, sound, story events | Done |
 | 0.3 | Office, warehouse, data center, staff, specialties, character, worlds and room designs | Done |
-| 0.4 | Balance after real play, guided first steps, more story chains, rivals | Next |
-| 0.5 | Seasons, room designs for later rooms, more character clothes and activities | Planned |
+| 0.4 | Seasons, nights, decor, photo album, guided first steps, more story chains, faster start | Done |
+| 0.5 | Room designs for all rooms, more character clothes and activities, balance after real play | Next |
 | 0.9 | Final balance, controller support, standalone Windows version | Planned |

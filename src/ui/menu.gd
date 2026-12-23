@@ -268,7 +268,7 @@ func _look_choices(v: Control) -> void:
 	you.expand_icon = true
 	you.add_theme_constant_override("icon_max_width", 20)
 	v.add_child(you)
-	v.add_child(_choices("Room design", Styles.ROOMS, w.room, "", host.set_room))
+	v.add_child(_choices("Room design, for every room you move into", Styles.ROOMS, w.room, "", host.set_room))
 	var lights: Array = Styles.LIGHTS + [{"id": "auto", "name": "Changing weather", "text": "A new light every few days, to fit the season"}]
 	v.add_child(_choices("Light", lights, w.light, "F1 to F6", host.set_light))
 	v.add_child(_choices("Interface", Designs.LIST, w.design, "", host.set_design))

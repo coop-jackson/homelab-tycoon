@@ -66,6 +66,7 @@ func _run() -> void:
 				main.world.focus_target = main.world.focus
 				main.world.dist = at[2]
 				main.world.dist_target = at[2]
+			if args.has("empty"): main.world._lab_root.visible = false     # empty=1 shows the bare room.
 			if args.has("who"):
 				main.world.apply_look(Looks.random_look(int(args.who)))
 			# hour=22 shows the evening or the night.

@@ -3,6 +3,7 @@ extends RefCounted
 
 const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
+const Styled := preload("res://src/world/rooms_styled.gd")
 const WALL_H := 2.6
 const T := 0.14
 
@@ -18,6 +19,7 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		"warehouse": {"wall": ["fabric2", "wall2", 21], "floor": ["concrete", "concrete2", 2], "height": 3.7},
 		"datacenter": {"wall": ["dark", "darker", 8], "floor": ["plastic", "metal", 22], "height": 3.2},
 	}[room.id]
+	look.merge(Styled.of(k, room.id), true)      # The room design may change walls and floor.
 	var high: float = look.get("height", WALL_H)
 	var floor_mat := k.surface(look.floor[0], look.floor[1], look.floor[2])
 	k.box(root, Vector3(w + T * 2, 0.3, d + T * 2), Vector3(w / 2, -0.32, d / 2), k.surface("trim"), 0.02)
@@ -63,6 +65,7 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		_:
 			# The three business rooms have their own file. It uses the helpers in this one.
 			lamps = load("res://src/world/rooms_late.gd").decorate(k, root, by_id, room)
+	Styled.decorate(k, root, by_id, room.id, w, d)
 	# Walls must not block the sun, which shines in from the open side.
 	for wall in walls:
 		_no_shadow(wall.node)
@@ -322,18 +325,7 @@ static func _decor_toybox(k: Kit, root: Node3D, back: Node3D, side: Node3D) -> v
 			for turn in 2:
 				var star := k.box(side, Vector3(0.13, 0.13, 0.03), Vector3(x, y - 0.065, 0.12), k.surface("yellow"), 0.008)
 				star.rotation.z = turn * PI / 4
-	# Rainbow.
-	var bands := ["fabric", "accent", "yellow", "leaf", "accent2"]
-	for b in bands.size():
-		var r := 0.58 - b * 0.075
-		for n in 15:
-			var a := PI * (n + 0.5) / 15.0
-			var piece := k.box(side, Vector3(0.075, PI * r / 15.0 + 0.012, 0.03), Vector3.ZERO, k.surface(bands[b]), 0.006)
-			piece.position = Vector3(0.78 + cos(a) * r, 0.98 + sin(a) * r, 0.02)
-			piece.rotation.z = a
-	for s in [-1, 1]:
-		for c in [[-0.09, 0.0, 0.09], [0.0, 0.04, 0.12], [0.1, 0.0, 0.085]]:
-			k.ball(side, c[2], Vector3(0.78 + s * 0.44 + c[0], 0.96 + c[1], 0.05), k.surface("plastic"), Vector3(1, 0.8, 0.45))
+	Styled._rainbow(k, side, 0.78, 0.98)
 
 static func _poster(k: Kit, wall: Node3D, pos: Vector3, w: float, h: float) -> void:
 	k.box(wall, Vector3(w, h, 0.02), pos, k.surface("dark"), 0.006)
@@ -374,7 +366,9 @@ static func _garage(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float)
 		k.box(z, Vector3(0.035, 0.34 + 0.08 * (i % 3), 0.03), Vector3(1.85 + i * 0.2, 1.4, 0.045), k.surface(["accent", "yellow", "accent2"][i % 3]), 0.008)
 		k.box(z, Vector3(0.09, 0.08, 0.03), Vector3(1.85 + i * 0.2, 1.72 + 0.08 * (i % 3), 0.045), k.metal(), 0.008)
 	_window(k, z, -2.0, 1.45, 1.1, 0.6)
-	_sign(k, z, "UPTIME", Vector3(0.2, 2.24, 0.05), 0.3, "led_busy")
+	var words: Array = Styled.of(k, "garage").get("sign", ["UPTIME", "led_busy"])
+	if words.size() > 2: k.box(z, Vector3(words[2], 0.4, 0.04), Vector3(-0.05, 2.04, 0.02), k.surface("dark"), 0.03)     # Light walls need a dark board behind it.
+	_sign(k, z, words[0], Vector3(-0.05, 2.24, 0.05), 0.3, words[1])
 	# Garage door on the side wall.
 	var x0 := walls.x0 as Node3D
 	k.box(x0, Vector3(3.1, 2.3, 0.05), Vector3(-0.2, 0, 0.0), k.surface("trim"), 0.012)
@@ -412,7 +406,9 @@ static func _basement(k: Kit, root: Node3D, walls: Dictionary, w: float, d: floa
 			var ring := k.cyl(z, p[1] + 0.012, 0.05, Vector3.ZERO, k.metal("metal2"))
 			ring.position = Vector3(-w / 2 + 0.9 + i * 1.8, p[0], 0.1)
 			ring.rotation.z = PI / 2
-	_sign(k, z, "NO DOWNTIME BELOW", Vector3(0.3, 2.18, 0.05), 0.24, "rgb")
+	var words: Array = Styled.of(k, "basement").get("sign", ["NO DOWNTIME BELOW", "rgb"])
+	if words.size() > 2: k.box(z, Vector3(words[2], 0.32, 0.04), Vector3(0.3, 2.02, 0.02), k.surface("dark"), 0.03)
+	_sign(k, z, words[0], Vector3(0.3, 2.18, 0.05), 0.24, words[1])
 	for x in [2.0, 6.0]:
 		_strip_light(k, z, Vector3(x - w / 2, 1.95, 0.16))
 	var x0 := walls.x0 as Node3D
