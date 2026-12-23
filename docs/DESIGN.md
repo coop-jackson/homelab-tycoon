@@ -229,6 +229,28 @@ so that the money feels well spent. Larger rooms have more problems, and repairs
 
 Overview camera. WASD pans, Q and E rotate, the mouse wheel zooms, M opens the city map. Everything else is point and click.
 
+**Gamepad.** The left stick moves a pointer through the room, and the camera follows near the edge. In panels, menus and on the
+map a frame jumps from button to button instead. The frame, the pointer and the small pictures of buttons only show after a
+gamepad was used, and go away when the mouse moves or a key is pressed. The first press only shows where the frame is.
+
+| Button | In the room | While placing | In panels and menus |
+|---|---|---|---|
+| Left stick | Pointer and camera | Moves it freely | Next button, scrolls lists |
+| Right stick | Spin and tilt | Spin and tilt | Spin and tilt beside a panel, scrolls menus, turns the character |
+| LT, RT | Zoom | Zoom | Previous and next part of a panel, like Racks in the shop |
+| LB, RB | Open the last panel | Rotate | Previous and next panel, on the map the next place |
+| D-pad | Up and down: game speed. Left and right: the buttons around the room, problems first | One tile, one spot, or 10 cm on a wall | Next button, sliders left and right |
+| A | Select, click | Put down | Press |
+| B | Deselect | Cancel | Back, close |
+| X | Put away what is selected | Fill all free spots | Put away, on the page of a selected thing |
+| Y | Pick up and move | Put down and buy another | Data sheet in the shop, Move on the page of a selected thing |
+| L3, R3 | Pause, look at the selection | The same | The same |
+| Menu | Menu | Menu | Back, or continue the game |
+| View | City map | City map | City map, closes it too |
+
+X puts away because the keyboard uses X for that and the buttons in the panels say so. A machine that was picked up with Y goes
+back to its old place when the move is cancelled. A single soft vibration marks that something was put down (a setting).
+
 ## People
 
 Someone the player dresses up lives in the lab, and employees join from the office on. They walk, type,

@@ -10,12 +10,12 @@ const Pieces := preload("res://src/world/pieces.gd")
 const SurfacePage := preload("res://src/ui/surface_page.gd")
 const FULL := "No free floor space"
 const FLAT := preload("res://shaders/art_flat.gdshader")
-const PARTS := {"furniture": "Furniture", "paintings": "Paintings", "rugs": "Rugs", "walls": "Walls", "floors": "Floors", "unique": "Unique"}
+const PARTS := {"furniture": "Furniture", "paintings": "Art", "rugs": "Rugs", "walls": "Walls", "floors": "Floors", "unique": "Unique"}
 
 static func build(drawer: Control) -> void:
 	var k: RefCounted = drawer.k
 	var tabs := HFlowContainer.new()
-	tabs.add_theme_constant_override("h_separation", 4)
+	tabs.add_theme_constant_override("h_separation", 1)
 	drawer.body.add_child(tabs)
 	for id in PARTS:
 		var b: Button = k.button(PARTS[id], func(): drawer.decor_filter = id; drawer.scroll.scroll_vertical = 0; drawer.rebuild(), "accent" if id == drawer.decor_filter else "ghost")

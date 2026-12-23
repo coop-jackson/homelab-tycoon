@@ -438,6 +438,7 @@ func _run() -> void:
 	await frames(3)
 	check_sound("error", "the new game is heard")
 	await _late_rooms(main.sim)
+	await _gamepad()
 	main.queue_free()
 	# The sound server needs a moment to let go of the files.
 	await create_timer(0.3).timeout
@@ -512,7 +513,7 @@ func _art(sim: Sim) -> void:
 	await frames(20)
 	await press("Shop")
 	if main.hud._drawer.shop_filter != "decor": await press("Decor")
-	await press("Paintings")
+	await press("Art")
 	await press("$60")
 	check(w.mode == "furniture" and w.place_type.begins_with("art:"), "buying a painting puts it into the hand")
 	main.hud.close_tab()
@@ -1344,3 +1345,209 @@ func _guide() -> void:
 
 func setup_first(sim: Sim) -> void:
 	sim.mount("laptop", sim.furniture[0].uid, 0)
+
+
+# --- Gamepad --------------------------------------------------------------------------------------
+
+func pad(button: JoyButton, device := 0) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		e.device = device
+		root.push_input(e, true)
+		await frames(1)
+	await frames(5)
+
+func stick(axis: JoyAxis, value: float, device := 0) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	e.device = device
+	root.push_input(e, true)
+	await frames(1)
+
+func framed() -> String:
+	return main.pad.spot.get("name", "")
+
+## Moves the frame until it is on a button whose text starts like this.
+func pad_to(text: String, way: JoyButton) -> bool:
+	for n in 40:
+		if framed().begins_with(text): return true
+		await pad(way)
+	check(false, "the frame reaches: " + text)
+	return false
+
+## A new game from the title to the settings, without mouse and keyboard.
+func _gamepad() -> void:
+	var p: Control = main.pad
+	main.exit_to_title()
+	await frames(3)
+	check(not p.on and not p.visible, "nothing of the gamepad shows before it is used")
+	await stick(JOY_AXIS_LEFT_X, 0.3)
+	check(not p.on, "a worn stick does not hide the mouse")
+	await stick(JOY_AXIS_LEFT_X, 0.0)
+	await pad(JOY_BUTTON_A)
+	check(p.on and p.visible and main.menu.page == "main" and framed() != "", "the first press shows the frame: " + framed())
+	await pad_to("New world", JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	check(main.menu.page == "new", "A opens the new world")
+	await pad_to("Notebook", JOY_BUTTON_DPAD_DOWN)
+	await pad_to("Slim Bar", JOY_BUTTON_DPAD_RIGHT)
+	await pad(JOY_BUTTON_A)
+	check(main.sim.world.design == "slim" and framed() == "Slim Bar", "the frame stays when the page is built again")
+	await pad(JOY_BUTTON_DPAD_LEFT)
+	await pad_to("Floating Cards", JOY_BUTTON_DPAD_UP)
+	await pad(JOY_BUTTON_A)
+	await pad_to("Back", JOY_BUTTON_DPAD_DOWN)
+	await pad_to("Move in", JOY_BUTTON_DPAD_RIGHT)
+	await pad(JOY_BUTTON_A)
+	check(main.playing, "A moves in")
+	var sim: Sim = main.sim
+	var w: Node = main.world
+	sim.rng.seed = 7
+	main.set_speed(1)
+	await pad(JOY_BUTTON_DPAD_UP)
+	check(main.speed == 2, "the D-pad makes time go faster")
+	await pad(JOY_BUTTON_LEFT_STICK)
+	check(main.speed == 0, "L3 pauses")
+
+	# The shop, the laptop on the desk, and a shelf.
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(main.hud._open_tab == "shop" and framed() == "Place", "RB opens the shop, the frame is on " + framed())
+	await pad(JOY_BUTTON_A)
+	check(w.mode == "device" and w._hover_slot >= 0, "A picks up the laptop and a free spot is lit")
+	hush()
+	await pad(JOY_BUTTON_A)
+	check(sim.devices.size() == 1 and w.mode == "", "A puts it down")
+	check(heard.has("place_device"), "and the hand feels it")
+	sim.money = 900.0
+	for n in 8: if main.hud._drawer.shop_filter != "racks": await pull(JOY_AXIS_TRIGGER_RIGHT)
+	check(p.where == "panel:shop:racks", "RT goes through the parts of the shop")
+	await pad_to("$95", JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	check(w.mode == "furniture" and w._ghost.visible and w._ghost_ok, "the shelf appears where it fits")
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(w.place_rot == 1, "RB turns it")
+	await pad(JOY_BUTTON_LEFT_SHOULDER)
+	check(w.place_rot == 0, "LB turns it back")
+	var before: Vector2i = w._ghost_tile
+	for way in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT]: await pad(way)
+	check(w._ghost_tile != before, "the D-pad moves it by tiles")
+	for n in 6:
+		if not w._ghost_ok: await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	check(sim.furniture.size() == 2 and w.mode == "", "A places the shelf")
+	check(framed() == "$95", "the frame is back on the button in the shop: " + framed())
+
+	# The pointer in the room: select, move, change your mind, look around.
+	await pad(JOY_BUTTON_B)
+	check(not main.hud.tab_open() and not p.ui, "B closes the shop")
+	await create_timer(0.8).timeout
+	var shelf: int = sim.furniture[-1].uid
+	p.at = on_screen(w._nodes[shelf].node.global_position + Vector3(0, 0.6, 0))
+	p._anchor = null
+	await frames(4)
+	check(w.hovered.uid == shelf, "the pointer finds the shelf")
+	await pad(JOY_BUTTON_A)
+	check(w.selection.uid == shelf and main.hud._open_tab == "inspect", "A selects it")
+	await pad(JOY_BUTTON_Y)
+	check(w.mode == "move", "Y picks it up")
+	await pad(JOY_BUTTON_B)
+	check(w.mode == "" and sim.furniture.size() == 2, "B puts it back")
+	var lap: int = sim.devices.keys()[0]
+	w.select("device", lap)
+	await frames(6)
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	check(p.ui and p.spot.node is Button, "the D-pad goes into the page of a machine")
+	await pad(JOY_BUTTON_Y)
+	check(w.mode == "device" and sim.devices.is_empty(), "Y lifts the laptop")
+	await pad(JOY_BUTTON_B)
+	check(sim.devices.size() == 1, "B puts it back on the desk")
+	await pad(JOY_BUTTON_B)
+	var yaw: float = w.yaw_target
+	var far: float = w.dist_target
+	var here: Vector2 = p.at
+	await stick(JOY_AXIS_RIGHT_X, 1.0)
+	await stick(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await frames(6)
+	check(w.yaw_target > yaw and w.dist_target < far, "the right stick spins, the trigger zooms")
+	await stick(JOY_AXIS_RIGHT_X, 0.0)
+	await stick(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await stick(JOY_AXIS_LEFT_X, 0.12, 1)
+	await stick(JOY_AXIS_LEFT_X, 1.0)
+	await frames(6)
+	check(p.at.x > here.x or w.focus_target.distance_to(w.focus) > 0.01, "the left stick moves the pointer, and a second gamepad does not disturb it")
+	await stick(JOY_AXIS_LEFT_X, 0.0)
+	here = p.at
+	p._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(not main.hud.tab_open(), "no effect while another window has the focus")
+	p._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+
+	# A problem, the city map, the menu and a setting.
+	sim.start_incident("crash", sim.devices.keys()[0])
+	await frames(6)
+	await pad(JOY_BUTTON_DPAD_LEFT)
+	check(p.ui and main.hud._alerts.is_ancestor_of(p.spot.node), "the D-pad goes to the problem first")
+	await pad_to("Pay $", JOY_BUTTON_DPAD_RIGHT)
+	await pad(JOY_BUTTON_A)
+	check(sim.incidents.is_empty() and not p.ui, "A pays for it, and the pointer is back")
+	await pad(JOY_BUTTON_BACK)
+	check(main.moving.map != null and p.where == "map" and p.spot.node == main.moving.map._pins[main.moving.map.suggested()], "Back opens the map on the next place")
+	await pad(JOY_BUTTON_A)
+	check(main.moving.map.picked != "", "A opens the card of a place")
+	await pad(JOY_BUTTON_B)
+	check(main.moving.map != null and main.moving.map.picked == "", "B closes the card first")
+	await pad(JOY_BUTTON_B)
+	check(main.moving.map == null and main.playing, "and then the map")
+	await create_timer(0.3).timeout
+	await pad(JOY_BUTTON_START)
+	check(main.menu.visible and framed() == "Continue", "Start opens the menu on Continue")
+	await pad_to("Album", JOY_BUTTON_DPAD_DOWN)
+	await pad_to("Settings", JOY_BUTTON_DPAD_RIGHT)
+	await pad(JOY_BUTTON_A)
+	check(main.menu.page == "settings" and framed() == "music", "the settings start with the music")
+	var loud: float = main.settings.volume_music
+	await pad(JOY_BUTTON_DPAD_RIGHT)
+	check(main.settings.volume_music > loud, "right makes it louder")
+	await pad(JOY_BUTTON_DPAD_LEFT)
+	check(is_equal_approx(main.settings.volume_music, loud), "left makes it quieter")
+	for n in 12:
+		if not (p.spot.node is Button and main.menu.find_child("music", true, false) and p.spot.node.get_parent().get_child(0) is Label and p.spot.node.get_parent().get_child(0).text == "Vibration"): await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad_to("Off", JOY_BUTTON_DPAD_RIGHT)
+	await pad(JOY_BUTTON_A)
+	check(main.settings.rumble == false and framed() == "Off", "vibration can be switched off")
+	main.set_rumble(true)
+	await frames(6)
+	await pad(JOY_BUTTON_B)
+	check(main.menu.page == "main" and framed() == "Settings", "B goes back to where you came from")
+	await pad(JOY_BUTTON_START)
+	check(main.playing, "Start continues the game")
+
+	# A story card, and back to the mouse.
+	sim.story._ask("heat_wave")
+	await frames(6)
+	await pad(JOY_BUTTON_A)
+	check(main.hud.card._result == "", "a card takes no press in its first moment")
+	await create_timer(0.5).timeout
+	await pad(JOY_BUTTON_A)
+	check(main.hud.card._result != "" and framed() == "Continue", "A picks an answer")
+	await pad(JOY_BUTTON_A)
+	check(not main.hud.card.is_open(), "and closes the card")
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(p.visible and p.ui, "the frame shows again")
+	await move_mouse(Vector2(600, 400), Vector2(660, 430))
+	check(not p.on and not p.visible, "it is gone as soon as the mouse moves")
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	check(p.on, "and comes back with the gamepad")
+	await key(KEY_SPACE)
+	check(not p.on, "a key sends it away too")
+	main.hud.close_tab()
+	await frames(3)
+
+func pull(axis: JoyAxis) -> void:
+	await stick(axis, 1.0)
+	await frames(2)
+	await stick(axis, 0.0)
+	await frames(5)

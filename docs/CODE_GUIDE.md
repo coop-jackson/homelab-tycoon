@@ -168,6 +168,9 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `confetti.gd` | Paper in the air |
 | `character_editor.gd` | Dressing the character |
 | `settings_panel.gd` | Sound and picture settings |
+| `gamepad.gd` | Playing with a gamepad: the pointer in the room, the frame that jumps between buttons, what every button does |
+| `pad_view.gd` | What can be seen of it: frame, pointer, small pictures of its buttons, explanations |
+| `pad_art.gd` | Draws the buttons, and the picture of the gamepad in the settings |
 | `map_view.gd` | The world map with your offices in other cities |
 | `thumbs.gd` | Draws the small pictures in the Shop |
 
@@ -273,6 +276,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | change what a button does | search its text in `src/ui/drawer.gd` or `src/ui/hud.gd` |
 | change the camera | the section "Camera" in `src/world/world.gd` |
 | change what happens under the mouse | `_look_under_mouse()` in `src/world/world.gd` for the room, `_step_spring()` in `src/ui/city_map.gd` for the map |
+| change what a button of the gamepad does | `_down()` in `src/ui/gamepad.gd`, and its words in `src/ui/pad_art.gd` |
 | change colors of the interface | `src/world/styles.gd` and `src/ui/designs.gd` |
 | see what is saved | the section "Saving" in `src/core/sim.gd` |
 

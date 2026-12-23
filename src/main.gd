@@ -13,6 +13,7 @@ const Audio := preload("res://src/audio.gd")
 const Worlds := preload("res://src/core/worlds.gd")
 const Photographer := preload("res://src/photographer.gd")
 const Moving := preload("res://src/ui/moving.gd")
+const Gamepad := preload("res://src/ui/gamepad.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.5, 1.0, 2.5]      ## a day takes 48, 24 or 10 seconds
@@ -31,7 +32,8 @@ var thumbs: Thumbs
 var audio: Audio
 var photographer: Photographer
 var moving: Moving           ## the city map, the ride to a new place and the welcome there
-var settings := {"quality": "high", "size": 1.0, "nights": true, "awards": [], "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7, "on_problem": "slow"}    ## on_problem: go, slow or pause
+var pad: Gamepad             ## playing with a gamepad
+var settings := {"quality": "high", "size": 1.0, "nights": true, "awards": [], "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7, "on_problem": "slow", "rumble": true}    ## on_problem: go, slow or pause
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
@@ -64,6 +66,9 @@ func _ready() -> void:
 	menu = Menu.new()
 	menu.host = self
 	add_child(menu)
+	pad = Gamepad.new()
+	pad.host = self
+	add_child(pad)
 	_restore_window()
 	get_window().content_scale_factor = clampf(float(settings.size), 0.9, 1.15)
 	if persist: Worlds.adopt_old_save()
@@ -233,6 +238,13 @@ func set_nights(on: bool) -> void:
 	settings.nights = on
 	world.daylight.on = on
 	_store_settings()
+	menu.build.call_deferred(menu.k)
+
+## Vibration of the gamepad.
+func set_rumble(on: bool) -> void:
+	settings.rumble = on
+	_store_settings()
+	pad.tick()
 	menu.build.call_deferred(menu.k)
 
 func apply_look() -> void:

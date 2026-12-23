@@ -10,6 +10,7 @@ signal guide_picked(on: bool)
 signal trouble_picked(id: String)
 signal size_picked(value: float)
 signal nights_picked(on: bool)
+signal rumble_picked(on: bool)
 signal back_pressed
 
 const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum and rain"]]
@@ -37,7 +38,8 @@ func _choice(k: UiKit, text: String, options: Array, now: Variant, picked: Signa
 			st.content_margin_right = 6
 		r.add_child(b)
 
-func setup(k: UiKit, settings: Dictionary, guide: bool, trouble: String) -> void:
+## gamepad: one is connected, so its setting shows.
+func setup(k: UiKit, settings: Dictionary, guide: bool, trouble: String, gamepad := false) -> void:
 	add_theme_constant_override("separation", 10)
 	add_child(k.label("Sound", 1, "text", true))
 	for ch in CHANNELS:
@@ -61,6 +63,7 @@ func setup(k: UiKit, settings: Dictionary, guide: bool, trouble: String) -> void
 	_choice(k, "Things break", TROUBLE, trouble, trouble_picked, "How often something goes wrong in this world")
 	_choice(k, "When they do", PROBLEM, settings.on_problem, problem_picked, "What fast time does while a problem waits for you")
 	_choice(k, "Show the next step", [[true, "On"], [false, "Off"]], guide, guide_picked, "An arrow for the first goals")
+	if gamepad: _choice(k, "Vibration", [[true, "On"], [false, "Off"]], settings.rumble, rumble_picked, "A soft tap in the gamepad when something is put down")
 	add_child(k.label("Picture", 1, "text", true))
 	_choice(k, "Quality", QUALITY, settings.quality, quality_picked, "Pick Fast if the game stutters. F11 switches full screen.")
 	_choice(k, "Nights", [[true, "On"], [false, "Always day"]], settings.nights, nights_picked, "The light follows the clock")
