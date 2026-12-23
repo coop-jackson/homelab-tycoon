@@ -160,6 +160,7 @@ func _build() -> void:
 	_buffs.add_theme_constant_override("v_separation", 6)
 	_buffs.mouse_filter = MOUSE_FILTER_IGNORE
 	_buff_key = ""
+	_buffs.visible = false
 	left.add_child(_buffs)
 
 	_goal_box = k.panel("panel", 13)
