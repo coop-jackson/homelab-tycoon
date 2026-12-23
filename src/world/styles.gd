@@ -6,7 +6,7 @@ const LIST := [
 		"id": "cozy", "name": "Cozy Diorama", "text": "Soft edges, warm lamp light, a room you would like to live in.",
 		"shading": "pbr", "bevel": 1.0, "shrink": 1, "roughness": 0.8, "led": 2.2,
 		"bg_top": "#6f9a98", "bg_bottom": "#4d7478", "base": "#3f6166",
-		"sun": "#ffd9a8", "sun_energy": 1.25, "ambient": "#a9c4d6", "ambient_energy": 0.55, "lamp": "#ffb066", "lamp_energy": 2.4,
+		"sun": "#ffd9a8", "sun_energy": 1.25, "ambient": "#a9c4d6", "ambient_energy": 0.55, "lamp": "#ffb066", "lamp_energy": 1.6,
 		"glow": 0.5, "ssao": 2.0, "fog": 0.0, "exposure": 1.0,
 		"colors": {
 			"wall": "#e6d3b3", "wall2": "#ddc7a2", "trim": "#f6ecd9", "floor": "#b9824f", "floor2": "#9c6a3e", "concrete": "#a8a196", "concrete2": "#8f897f",

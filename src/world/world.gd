@@ -66,8 +66,9 @@ func setup(p_sim: Sim) -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view = SubViewport.new()
+	view.size = Vector2i(size)
 	view.own_world_3d = true
 	view.msaa_3d = Viewport.MSAA_4X
 	view.positional_shadow_atlas_size = 2048
@@ -299,7 +300,7 @@ func snap_camera() -> void:
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	camera.position = focus + dir * dist
 	camera.look_at(focus)
-	camera.h_offset = side_shift * dist * 0.14
+	camera.h_offset = side_shift * dist * 0.05
 	for w in _walls:
 		w.node.visible = w.normal.dot(Vector3(dir.x, 0, dir.z)) > -0.05
 
