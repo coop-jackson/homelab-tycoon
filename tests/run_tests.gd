@@ -738,6 +738,7 @@ func _comfort_tests() -> void:
 	s.set_paused("front_desk", false)
 	s.advance(7.0)
 	check(s.leases.size() >= 1, "the front desk signs tenants")
+	s.set_internet(3)
 	s.hire("sales")
 	var expect := s.wanted_units("personal_sites")
 	s.advance(7.0)
