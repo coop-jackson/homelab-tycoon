@@ -465,24 +465,25 @@ static func _datacenter(k: Kit, root: Node3D, walls: Dictionary, w: float, d: fl
 		var count := int(long / 3.0)
 		for i in count + 1:
 			var x := -long / 2 + 0.1 + i * (long - 0.2) / count
-			if id == "z0" and absf(x) < 4.0:
-				continue     # The status wall is here.
+			# Leave out the ones that would run through the screens, the shelf or the cloud sign.
+			if (id == "z0" and (absf(x) < 4.0 or absf(x - 5.9) < 0.2)) or (id == "x0" and absf(x + 1.8) < 0.2):
+				continue
 			k.box(walls[id], Vector3(0.14, 2.55, 0.05), Vector3(x, 0.55, 0.02), k.surface("dark"), 0.012)
 			k.quad(walls[id], Vector2(0.03, 2.4), Vector3(x, 1.82, 0.048), k.led("led_busy", 0))
 	_status_wall(k, z)
 	_console(k, root)
-	_cable_tray(k, z, w)
-	_cable_tray(k, x0, d)
-	_first_laptop(k, x0, 2.1)
-	k.text(x0, "THIS IS THE CLOUD", Vector3(-1.9, 2.3, 0.05), 0.3, k.led("led_busy", 0))
+	_cable_tray(k, z, w, [-6.5, 3.95, 8.2])
+	_cable_tray(k, x0, d, [-4.2, 2.3, 4.5])
+	_first_laptop(k, x0, 3.35)
+	k.text(x0, "THIS IS THE CLOUD", Vector3(-1.75, 2.36, 0.05), 0.32, k.led("led_busy", 0))
 	_air_lock(k, x0, -2.6)
 	_shelf_of_history(k, z, 6.0)
 	# Reading corner on the left, for long updates.
-	_frame(k, z, -7.1, 1.5, 0.7, 0.5, k.screen(20, "sky2", "sky"))
-	_frame(k, z, -6.1, 1.45, 0.42, 0.56, k.surface("accent"))
-	k.text(z, "KEEP CALM", Vector3(-6.1, 1.82, 0.034), 0.065, k.surface("plastic"))
-	k.text(z, "AND CHECK", Vector3(-6.1, 1.72, 0.034), 0.065, k.surface("plastic"))
-	k.text(z, "THE CABLE", Vector3(-6.1, 1.62, 0.034), 0.065, k.surface("plastic"))
+	_frame(k, z, -8.0, 1.5, 0.75, 0.55, k.screen(20, "sky2", "sky"))
+	_frame(k, z, -7.1, 1.45, 0.46, 0.6, k.surface("accent"))
+	k.text(z, "KEEP CALM", Vector3(-7.1, 1.85, 0.034), 0.072, k.surface("plastic"))
+	k.text(z, "AND CHECK", Vector3(-7.1, 1.75, 0.034), 0.072, k.surface("plastic"))
+	k.text(z, "THE CABLE", Vector3(-7.1, 1.6500000000000001, 0.034), 0.072, k.surface("plastic"))
 	Rooms._fairy_lights(k, z, -8.8, -4.1, 2.4, 3)
 	Rooms._fairy_lights(k, z, 4.1, 8.8, 2.4, 3)
 	# Light lines in the floor mark the cold aisles.
@@ -509,7 +510,7 @@ static func _status_wall(k: Kit, wall: Node3D) -> void:
 		k.quad(wall, Vector2(1.76, 0.67), Vector3(x, 2.075, 0.064), k.screen(1, "screen_bg", "screen_ink" if side < 0 else "led_busy"))
 		k.quad(wall, Vector2(0.85, 0.67), Vector3(x - 0.455, 1.365, 0.064), k.screen(0))
 		k.quad(wall, Vector2(0.85, 0.67), Vector3(x + 0.455, 1.365, 0.064), k.screen(1, "screen_bg", "yellow"))
-	k.text(wall, "99.9% UPTIME, 0.1% CAT", Vector3(0, 2.64, 0.05), 0.17, k.led("yellow", 0))
+	k.text(wall, "99.9% UPTIME, 0.1% CAT", Vector3(0, 2.66, 0.05), 0.24, k.led("yellow", 0))
 
 ## Operator desk on tiles (7,0) to (10,0).
 static func _console(k: Kit, root: Node3D) -> void:
@@ -537,21 +538,21 @@ static func _console(k: Kit, root: Node3D) -> void:
 	k.cyl(n, 0.012, 0.36, Vector3(-1.5, 0.76, -0.12), k.metal("metal2"))
 	_shade(k, n, Vector3(-1.46, 1.08, -0.08), 0.1, "accent2")
 
-static func _cable_tray(k: Kit, wall: Node3D, long: float) -> void:
+static func _cable_tray(k: Kit, wall: Node3D, long: float, drops: Array) -> void:
 	var steel := k.metal("metal")
-	for off in [0.12, 0.44]:
-		k.box(wall, Vector3(long - 0.1, 0.05, 0.02), Vector3(0, 2.94, off), steel, 0.0)
+	for off in [0.08, 0.34]:
+		k.box(wall, Vector3(long - 0.1, 0.05, 0.02), Vector3(0, 3.04, off), steel, 0.0)
 	for i in int(long / 0.4):
-		k.box(wall, Vector3(0.03, 0.015, 0.32), Vector3(-long / 2 + 0.3 + i * 0.4, 2.94, 0.28), steel, 0.0)
+		k.box(wall, Vector3(0.03, 0.015, 0.26), Vector3(-long / 2 + 0.3 + i * 0.4, 3.04, 0.21), steel, 0.0)
 	var keys := ["yellow", "accent", "fabric2", "accent2", "leaf"]
 	for i in keys.size():
 		var cable := k.cyl(wall, 0.024, long - 0.12, Vector3.ZERO, k.surface(keys[i]))
-		cable.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 2.982, 0.17 + i * 0.055))
+		cable.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 3.082, 0.115 + i * 0.05))
 	# Bundles that drop down the wall.
-	for i in 3:
-		var x := -long * 0.36 + i * long * 0.36 + (0.0 if i != 1 else long * 0.215)
+	for i in drops.size():
+		var x: float = drops[i]
 		for j in 3:
-			k.cyl(wall, 0.018, 2.42, Vector3(x + j * 0.04, 0.53, 0.075), k.surface(keys[(i + j) % keys.size()]))
+			k.cyl(wall, 0.018, 2.52, Vector3(x + j * 0.04, 0.53, 0.075), k.surface(keys[(i + j) % keys.size()]))
 		k.box(wall, Vector3(0.16, 0.03, 0.05), Vector3(x + 0.04, 1.3, 0.075), k.surface("dark"), 0.0)
 		k.box(wall, Vector3(0.16, 0.03, 0.05), Vector3(x + 0.04, 2.0, 0.075), k.surface("dark"), 0.0)
 

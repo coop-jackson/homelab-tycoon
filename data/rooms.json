@@ -19,7 +19,7 @@
    "power_price": 250, "money_scale": 200, "max_problems": 6, "problem_rate": 1.05,
    "blurb": "Room for whole rack rows, and a forklift you should not race. Unlocks liquid cooling.",
    "blocked": [[11, 0], [12, 0], [13, 0], [0, 6], [0, 7], [1, 6], [1, 7]]},
-  {"id": "datacenter", "name": "Data Center", "size": [18, 11], "price": 24000000, "rent": 100000, "power": 230000, "cooling": 90000, "tier": 6,
+  {"id": "datacenter", "name": "Data Center", "size": [18, 11], "price": 28000000, "rent": 100000, "power": 230000, "cooling": 90000, "tier": 6,
    "power_price": 400, "money_scale": 700, "max_problems": 8, "problem_rate": 1.3,
    "blurb": "Raised floor, cold aisles, and a wall of screens. The spare laptop would be proud.",
    "blocked": [[7, 0], [8, 0], [9, 0], [10, 0]]}
