@@ -85,12 +85,18 @@ func _business_tests() -> void:
 			s.buy(type)
 			var was: Dictionary = s.bench.hw(type)
 			var bill: float = s.money
-			check(s.bench.buy(type, part) and not s.bench.buy(type, part) and is_equal_approx(bill - s.money, Content.table("parts").models[type].parts[part][0]), "fitted once: %s %s" % [type, part])
+			check(s.bench.buy(type, part) and is_equal_approx(bill - s.money, Content.table("parts").models[type].parts[part][0]), "fitted: %s %s" % [type, part])
 			var now: Dictionary = s.bench.hw(type)
 			for key in kinds[part].effect:
 				if was.get(key, 0) and kinds[part].effect[key] > 1.0 and not (type == "laptop" and part == "ssd" and key == "cores"): check(now[key] > was[key], "%s of %s goes up with %s" % [key, type, part])
 			if kinds[part].effect.get("watts", 1.0) < 1.0: check(now.watts < was.watts, "%s draws less" % type)
 			check(s.bench.sheet(type).any(func(r): return r[2]), "the sheet shows it")
+			# Later stages cost more and help a little less, and then there is nothing better.
+			for n in range(1, s.bench.most(type, part)):
+				var step: float = s.bench.price(type, part)
+				var old_hw: Dictionary = s.bench.hw(type)
+				check(step > Content.table("parts").models[type].parts[part][0] * 3.0 and s.bench.buy(type, part) and str(s.bench.hw(type)) != str(old_hw), "stage %d of %s %s" % [n + 1, type, part])
+			check(s.bench.has(type, part) and not s.bench.buy(type, part), "nothing better than the best: %s %s" % [type, part])
 			check(Content.hardware()[type] == fresh().bench.hw(type), "the list in the data stays as it was")
 	s = fresh()
 	var lap := setup_laptop(s)
@@ -268,7 +274,7 @@ func _init() -> void:
 	for id in Content.events():
 		var event: Dictionary = Content.events()[id]
 		check(FileAccess.file_exists("res://assets/icons/%s.svg" % event.icon), "event icon exists: " + id)
-		check(event.when.has("chain") or event.when.get("min_day", 0) > 0 or event.when.get("min_tier", 0) > 1 or event.when.has("rooms") or event.when.has("season"), "event has a start: " + id)
+		check(event.when.has("chain") or event.when.get("min_day", 0) > 0 or event.when.get("min_tier", 0) > 1 or event.when.has("rooms") or event.when.has("season") or event.when.has("min_own_watts"), "event has a start: " + id)
 		for n in event.choices.size():
 			s = fresh()
 			setup_laptop(s)

@@ -39,6 +39,8 @@ static func add_parts(drawer: Control, type: String) -> void:
 		head.add_child(k.icon(kind.icon, 18, "accent"))
 		head.add_child(k.label(kind.name, 0, "text", true))
 		head.add_child(k.gap())
+		var stage := sim.bench.stage(type, part)
+		if sim.bench.most(type, part) > 1 and not sim.bench.has(type, part): head.add_child(k.label("%d of %d" % [stage, sim.bench.most(type, part)], -2, "accent" if stage > 0 else "muted", true))
 		if sim.bench.has(type, part):
 			head.add_child(k.chip("check", "Fitted", "good"))
 			v.add_child(k.label(kind.text, -3, "muted", false, true))
@@ -48,5 +50,11 @@ static func add_parts(drawer: Control, type: String) -> void:
 		drawer._afford(b, price)
 		drawer.marks["part:%s:%s" % [type, part]] = b
 		head.add_child(b)
-		v.add_child(k.label("%s: %s" % [kind.row, parts[part][1]], -2, "text", false, true))
-		v.add_child(k.label(kind.text, -3, "muted", false, true))
+		v.add_child(k.label("%s: %s" % [kind.row, parts[part][stage + 1]], -2, "text", false, true))
+		v.add_child(k.label(kind.text if stage == 0 else "Another step: %s." % effect_text(sim, part, stage), -3, "muted", false, true))
+
+## "+20% cores, +6% power" for a later stage.
+static func effect_text(sim: Sim, part: String, stage: int) -> String:
+	var names := {"cores": "cores", "tb": "storage", "gpu": "GPUs", "watts": "power", "heat": "heat", "net_boost": "effect on your internet plan"}
+	var effect: Dictionary = sim.bench.kind(part).effect
+	return ", ".join(effect.keys().map(func(key): return "%+d%% %s" % [roundi((effect[key] - 1.0) * 100.0 * Sim.Bench.STAGE_EFFECT[stage]), names[key]]))

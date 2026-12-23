@@ -82,7 +82,7 @@ var next_uid := 1
 var away_seconds := 0.0                   ## real time since the loaded save was written
 var story := Story.new(self)
 var own_power := {}                       ## id from data/power.json -> how many
-var fitted := {}                          ## "mini_pc:ram" -> true, better parts per model
+var fitted := {}                          ## "mini_pc:ram" -> stage, better parts per model
 var loan := {}                            ## {left, daily, sum}, empty without one
 var pricing := {"hosting": 1, "storage": 1, "ai": 1}     ## 0 low, 1 fair, 2 high, see PRICES
 var reviews := []                         ## newest first: {who, text, stars, path, day}
@@ -1355,7 +1355,7 @@ func stat(key: String) -> float:
 		"own_watts": return energy.weather_power() + energy.steady_power()
 		"own_share": return energy.share() if energy.weather_power() + energy.steady_power() > 0.0 else 0.0
 		"power_share": return power_used() / maxf(1.0, power_max())
-		"parts": return fitted.size()
+		"parts": return fitted.values().reduce(func(sum, v): return sum + int(v), 0)
 		"stars": return critics.average() if reviews.size() >= Reviews.KEEP else 0.0
 		"rack_servers": return sums().rack_servers
 		"owned_mini_pc": return sums().types.get("mini_pc", 0)

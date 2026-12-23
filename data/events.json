@@ -181,11 +181,11 @@
       {"text": "Make it official and sponsor it: $80", "effects": {"money": -80, "reputation": 5}, "result": "The local news covers the final. You lose in the first round."},
       {"text": "Shut it down", "effects": {"job": {"label": "Safety training", "hours": 5}}, "result": "Everyone learns about safety. The trophy vanishes."},
       {"text": "Pretend not to know", "effects": {"gamble": {"chance": 0.5, "win": {"reputation": 2}, "win_text": "A champion is crowned. Nothing else is broken.", "lose": {"incident": "crash"}, "lose_text": "The final had a sudden and expensive ending."}}, "result": ""}]},
-  "solar_offer": {"title": "Sunny roof", "icon": "zap", "text": "A company wants to cover your roof with solar panels. They have a very shiny brochure.",
+  "solar_offer": {"title": "The sunny field", "icon": "zap", "text": "A farmer outside town has a solar field, and more sun than cows to use it. He would like to share.",
     "when": {"min_tier": 5}, "choices": [
-      {"text": "Pay $300 for the panels", "effects": {"money": -300, "buff": {"kind": "power", "mult": 0.65, "days": 20}}, "result": "Power costs 35% less for 20 days, until autumn arrives."},
-      {"text": "Let them rent the roof", "effects": {"buff": {"kind": "cash", "amount": 12, "days": 15}}, "result": "A small rent arrives every day for 15 days."},
-      {"text": "Keep the roof for the pigeons", "effects": {"reputation": 1}, "result": "The pigeons do not say thank you."}]},
+      {"text": "Buy his sun for $300", "effects": {"money": -300, "buff": {"kind": "power", "mult": 0.65, "days": 20}}, "result": "Power costs 35% less for 20 days. He also sends eggs."},
+      {"text": "Rent him a corner of your lot for the rest", "effects": {"buff": {"kind": "cash", "amount": 12, "days": 15}}, "result": "A small rent arrives every day for 15 days, in very old envelopes."},
+      {"text": "Tell him to share it with the cows", "effects": {"reputation": 1}, "result": "The cows now have a radio."}]},
   "undersea_cable": {"title": "A cable under the sea", "icon": "wifi", "text": "A group of companies is laying a new cable across the ocean. There is room for one more name on it.",
     "when": {"min_tier": 5, "min_reputation": 60}, "choices": [
       {"text": "Join for $500", "effects": {"money": -500, "buff": {"kind": "network", "mult": 1.5, "days": 25}, "reputation": 4}, "result": "Your network is 50% faster for 25 days. A shark is told to leave it alone."},
@@ -296,5 +296,102 @@
     "when": {"chain": true}, "choices": [
       {"text": "Open the doors, at a fair price", "effects": {"job": {"label": "Host a giant for one night", "hours": 10}, "money_scaled": 4, "reputation": 12}, "result": "For one night, a part of the internet lives with you. In the morning they send flowers, and a better letter."},
       {"text": "Name your price", "effects": {"money_scaled": 9, "reputation": -5}, "result": "They pay without a word. The voice remembers yours."},
-      {"text": "\"Have you tried turning it off and on again?\"", "effects": {"reputation": 7}, "result": "A long silence. Then, somewhere far away, a very large switch. It works."}]}
+      {"text": "\"Have you tried turning it off and on again?\"", "effects": {"reputation": 7}, "result": "A long silence. Then, somewhere far away, a very large switch. It works."}]},
+  "street_outage": {
+    "title": "The street goes dark", "icon": "zap", "text": "A transformer down the road gave up with a loud bang. Every window is black, except yours. Someone knocks with a candle.",
+    "when": {"min_own_watts": 200, "max_tier": 3}, "choices": [
+      {"text": "Run a cable to the neighbors", "effects": {"job": {"label": "Power up the street", "hours": 3}, "reputation": 9}, "result": "Six houses, one extension cord. The fridge of number 14 will never forget you."},
+      {"text": "Open the door for everyone with an empty phone", "effects": {"guests": {"kind": "friend", "count": 3}, "reputation": 5}, "result": "They charge their phones, meet the cat and ask what all of this is. Two of them even listen to the answer."},
+      {"text": "Enjoy the stars", "effects": {"reputation": 1}, "result": "You have not seen this many since you were eight."}]},
+  "panel_pigeons": {
+    "title": "Heated seats", "icon": "sun", "text": "Eleven pigeons have found out that solar panels are warm. They are sitting in rows, like an audience.",
+    "when": {"min_own_watts": 60, "min_day": 8}, "choices": [
+      {"text": "Buy a plastic owl for $20", "effects": {"money": -20, "reputation": 2}, "result": "The pigeons love the owl. One of them is trying to feed it."},
+      {"text": "Send the cat", "effects": {"reputation": 1}, "result": "The cat looks at the pigeons. The pigeons look at the cat. Both sides agree that nothing happened."},
+      {"text": "Clean the panels every week", "effects": {"job": {"label": "Wipe the solar panels", "hours": 2}, "buff": {"kind": "power", "mult": 0.85, "days": 14}}, "result": "Power costs 15% less for 14 days. Your arms are stronger, too."}]},
+  "green_tour": {
+    "title": "How does it run on leftovers?", "icon": "leaf", "text": "A magazine about green ideas heard that you make your own power. They would like to see it, touch it, and if possible smell it.",
+    "when": {"min_own_watts": 5000, "min_tier": 4}, "choices": [
+      {"text": "Show them everything", "effects": {"guests": {"kind": "film", "count": 3}, "job": {"label": "Tour with the magazine", "hours": 4}, "reputation": 8, "buff": {"kind": "demand", "path": "all", "mult": 1.15, "days": 10}}, "result": "Four pages and a poster. Demand is up 15% for 10 days."},
+      {"text": "Sell them the pictures", "effects": {"money_scaled": 0.6, "reputation": 2}, "result": "The best one shows a battery at sunset. It is oddly moving."},
+      {"text": "Send them the manual", "effects": {}, "result": "They print the manual. It becomes their most read issue."}]},
+  "street_party": {
+    "title": "Street party", "icon": "gift", "text": "The whole street is putting tables outside. They have cake, lamps and a singer. What they do not have is a socket.",
+    "when": {"season": "summer", "rooms": ["bedroom", "garage"]}, "choices": [
+      {"text": "Lend them yours", "effects": {"guests": {"kind": "party", "count": 3}, "buff": {"kind": "power", "mult": 1.4, "days": 2}, "reputation": 8}, "result": "The lamps glow until two in the morning. Power costs 40% more for 2 days, and it was worth every cent."},
+      {"text": "Be the DJ for $40", "effects": {"job": {"label": "Play music for the street", "hours": 5}, "money": 40, "reputation": 5}, "result": "You play nine songs. Seven of them are the hum of a server, slowed down. People dance anyway."},
+      {"text": "Close the window", "effects": {"reputation": -2}, "result": "The singer is very good, even through the glass."}]},
+  "train_art": {
+    "title": "A moving picture", "icon": "paintbrush", "text": "The night train had a new coat of paint this morning. It shows your cat, twelve meters wide, asleep on a router.",
+    "when": {"rooms": ["warehouse"], "min_day": 30}, "choices": [
+      {"text": "Find the artist and say thank you", "effects": {"reputation": 7}, "result": "She is seventeen and has been your customer for two years. She paints the back of the hall next."},
+      {"text": "Order a whole train for $150", "effects": {"money": -150, "buff": {"kind": "demand", "path": "all", "mult": 1.25, "days": 9}}, "result": "Nine cars, nine cats. Demand is up 25% for 9 days, all along the line."},
+      {"text": "Tell the railway", "effects": {"money": 25, "reputation": -3}, "result": "They send a voucher for the dining car. The painting comes off. Mostly."}]},
+  "cow_visit": {
+    "title": "A visitor with four legs", "icon": "leaf", "text": "There is a cow in front of the reception. She came through the fence, past the camera and around the queue.",
+    "when": {"rooms": ["datacenter"]}, "choices": [
+      {"text": "Lead her home with an apple", "effects": {"job": {"label": "Walk a cow home", "hours": 2}, "reputation": 4}, "result": "It takes two hours and four apples. She stops at every wind turbine to look."},
+      {"text": "Give her the tour", "effects": {"reputation": 6}, "result": "She liked the chillers. Your visitor book now has a hoof print in it."},
+      {"text": "Call the farmer", "effects": {"money": 20, "reputation": 1}, "result": "He pays for the fence with cheese and says her name is Router. That was a coincidence, he says."}]},
+  "window_cleaner": {
+    "title": "Someone waves from outside", "icon": "house", "text": "You are on the twenty-third floor. The window cleaner holds a note against the glass: \"Is that wifi yours?\"",
+    "when": {"rooms": ["office"]}, "choices": [
+      {"text": "Hold up the password", "effects": {"reputation": 3}, "result": "He does your windows twice this month. He also draws a small heart in the foam."},
+      {"text": "Open the window and pass him a coffee", "effects": {"job": {"label": "Coffee on the ledge", "hours": 1}, "reputation": 5}, "result": "He knows everyone in this building, floor by floor. By evening, so do you."},
+      {"text": "Close the blinds", "effects": {"reputation": -1}, "result": "He cleans around the hint."}]},
+  "stuck_elevator": {
+    "title": "Between two floors", "icon": "clock", "text": "Your biggest customer is stuck in the elevator, one floor below you. They are calm. They have started to sing.",
+    "when": {"rooms": ["office"], "min_reputation": 40}, "choices": [
+      {"text": "Keep them company through the door", "effects": {"job": {"label": "Talk to an elevator", "hours": 3}, "reputation": 4, "money_scaled": 0.5}, "result": "After three hours they know you better than anyone in town. They sign for another year, through the gap."},
+      {"text": "Pay for the emergency service, $60", "effects": {"money": -60, "reputation": 3}, "result": "Eleven minutes. The technician says it was a sock."},
+      {"text": "Take the stairs, look busy", "effects": {"gamble": {"chance": 0.5, "win": {}, "win_text": "Nobody saw you. The singing gets better.", "lose": {"reputation": -6}, "lose_text": "They saw your shoes."}}, "result": ""}]},
+  "trade_fair": {
+    "title": "The big fair", "icon": "flag", "text": "Everyone who has ever owned a rack will be there. The booths come in three sizes, and one of them has a waterfall.",
+    "when": {"min_tier": 5, "min_day": 45}, "choices": [
+      {"text": "The one with the waterfall, $900", "effects": {"money": -900, "buff": {"kind": "demand", "path": "all", "mult": 1.3, "days": 12}, "reputation": 4}, "result": "Nobody remembers what you sell, but everybody remembers the waterfall. Demand is up 30% for 12 days."},
+      {"text": "A small one with cat pictures, $150", "effects": {"money": -150, "buff": {"kind": "demand", "path": "all", "mult": 1.12, "days": 12}, "reputation": 5}, "result": "There is a line around the corner. Demand is up 12% for 12 days."},
+      {"text": "Go as a visitor and collect pens", "effects": {"job": {"label": "Collect pens at the fair", "hours": 5}, "reputation": 2}, "result": "Sixty-one pens. Two of them work."}]},
+  "chip_shortage": {
+    "title": "Chips are rare", "icon": "cpu", "text": "A factory on the other side of the world has hiccups. New servers are sold out everywhere, and suddenly yours are very interesting.",
+    "when": {"min_tier": 4, "min_day": 35}, "choices": [
+      {"text": "Ask for more while it lasts", "effects": {"buff": {"kind": "income", "path": "all", "mult": 1.22, "days": 9}, "reputation": -7}, "result": "Everything pays 22% more for 9 days. People pay, and they remember."},
+      {"text": "Same price as always", "effects": {"buff": {"kind": "demand", "path": "all", "mult": 1.15, "days": 9}, "reputation": 9}, "result": "Word gets around. Demand is up 15% for 9 days, and your inbox is full of hearts."}]},
+  "world_final": {
+    "title": "The final", "icon": "trophy", "text": "Tonight is the final, and the station that shows it has lost its servers to a bucket of water. Forty million people are looking for the remote.",
+    "when": {"min_tier": 5, "min_path": {"hosting": 4}, "min_reputation": 50}, "choices": [
+      {"text": "Show it to them", "effects": {"job": {"label": "Stream the final", "hours": 8}, "gamble": {"chance": 0.8, "win": {"money_scaled": 2.5, "reputation": 9}, "win_text": "Not one stutter in ninety minutes. You did not see a single goal, but forty million people did.", "lose": {"money_scaled": 0.8, "reputation": -7}, "lose_text": "Perfect, up to minute 88. You do not want to know what happened in minute 88."}}, "result": ""},
+      {"text": "Lend them half of it", "effects": {"job": {"label": "Help out the TV station", "hours": 4}, "money_scaled": 0.8, "reputation": 3}, "result": "It is a little blurry, but the right team wins. Ask anyone."},
+      {"text": "Watch it on the radio", "effects": {}, "result": "The old way. You can hear the whole city groan at once."}]},
+  "museum_calls": {
+    "title": "The museum calls", "icon": "star", "text": "They are planning an exhibition called \"How it all began\". They would like to borrow a certain laptop with a cracked lid.",
+    "when": {"min_tier": 6, "min_day": 90, "once": true}, "choices": [
+      {"text": "Lend it to them", "effects": {"reputation": 12}, "result": "It sits behind glass, under a small lamp. It is still running somebody's website."},
+      {"text": "Build them an exact copy", "effects": {"job": {"label": "Crack a lid the right way", "hours": 6}, "reputation": 7}, "result": "It takes nine lids. The museum never notices, and you never tell."},
+      {"text": "Sorry, it is still in use", "effects": {"reputation": 5}, "result": "They write that sentence on the wall instead. It becomes the most photographed part of the exhibition."}]},
+  "bank_visit": {
+    "title": "The man from the bank", "icon": "handshake", "text": "He does not want his money back. He only wants to see it. He has never met money that hums.",
+    "when": {"loan": true, "min_day": 6, "once": true}, "choices": [
+      {"text": "Show him where it went", "effects": {"guests": {"kind": "client", "count": 1}, "job": {"label": "Tour for the bank", "hours": 2}, "reputation": 5}, "result": "He nods at every machine and writes down its name. Then he asks if they have birthdays."},
+      {"text": "Show him the cat", "effects": {"guests": {"kind": "client", "count": 1}, "reputation": 3}, "result": "He files the cat under \"other assets\"."}]},
+  "long_review": {
+    "title": "A very long review", "icon": "star", "text": "Someone wrote nine pages about you. Most of it is about their divorce, a boat, and a dog named Colonel. But it is five stars.",
+    "when": {"min_stars": 4, "min_day": 14}, "choices": [
+      {"text": "Write back", "effects": {"job": {"label": "Answer nine pages", "hours": 2}, "reputation": 6}, "result": "You ask about Colonel. Colonel is fine."},
+      {"text": "Print the best line on a flyer, $25", "effects": {"money": -25, "buff": {"kind": "demand", "path": "all", "mult": 1.12, "days": 7}}, "result": "\"Unlike Richard, it was always there for me.\" Demand is up 12% for 7 days."},
+      {"text": "Read it again, slowly", "effects": {"reputation": 1}, "result": "The part with the boat gets better every time."}]},
+  "probe_1": {
+    "title": "A call from very far away", "icon": "moon", "text": "The space agency is on the phone. Their probe reaches a small, icy moon next week, and the pictures need a place to stay.",
+    "when": {"min_tier": 5, "min_day": 50, "once": true}, "choices": [
+      {"text": "For a moon? For free", "effects": {"reputation": 8, "then": {"event": "probe_2", "days": 16}}, "result": "They send you a sticker with a mission patch. You put it on the rack that will hold a moon."},
+      {"text": "At the usual price for moons", "effects": {"money_scaled": 1, "reputation": 2, "then": {"event": "probe_2", "days": 16}}, "result": "The form has a field for \"distance to customer\". You write 1.4 billion kilometers."}]},
+  "probe_2": {
+    "title": "Silence", "icon": "moon", "text": "The probe has not answered for six days. The team thinks the last good set of commands is somewhere in your backups. They are trying to sound calm.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Look through every backup yourself", "effects": {"job": {"label": "Search for a lost command", "hours": 9}, "reputation": 5, "then": {"event": "probe_3", "days": 12}}, "result": "Tape 41, file 1,208. It is eleven letters long. You read it to them over the phone, twice."},
+      {"text": "Ask everyone you know to help", "effects": {"gamble": {"chance": 0.75, "win": {"reputation": 10}, "win_text": "Four hundred strangers look through your backups in one night. A bus driver from Lisbon finds it.", "lose": {"reputation": 3}, "lose_text": "Four hundred strangers find eleven wrong commands and one cookie recipe. The team finds the right one in a coat pocket."}, "then": {"event": "probe_3", "days": 12}}, "result": ""}]},
+  "probe_3": {
+    "title": "One bright pixel", "icon": "sparkles", "text": "It is awake. The first new picture shows the icy moon, and far behind it a small blue dot. Someone has drawn a circle around one bright pixel: that is your town, at night, with all your windows lit.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Print it as large as the wall allows", "effects": {"reputation": 14, "buff": {"kind": "demand", "path": "all", "mult": 1.2, "days": 10}}, "result": "Everyone who sees it stands still for a moment. Demand is up 20% for 10 days, but that is not why you look at it."},
+      {"text": "Sell postcards of the pixel", "effects": {"money_scaled": 3, "reputation": 6}, "result": "Eighty thousand people buy a picture of themselves, seen from very far away."}]}
 }

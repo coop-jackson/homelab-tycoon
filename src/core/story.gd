@@ -90,6 +90,8 @@ func allowed(id: String) -> bool:
 		return false
 	if s.stat("gpus") < w.get("min_gpus", 0) or s.power_used() < w.get("min_watts", 0) or s.capacity().cores < w.get("min_cores", 0):
 		return false
+	if s.stat("own_watts") < w.get("min_own_watts", 0) or (w.has("loan") and s.loan.is_empty()) or s.critics.average() < w.get("min_stars", 0):
+		return false
 	for path in w.get("min_path", {}):
 		if s.path_level(path) < w.min_path[path]:
 			return false

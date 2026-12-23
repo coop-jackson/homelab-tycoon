@@ -2,8 +2,8 @@ extends RefCounted
 ## Loans. One at a time, three sizes, paid back in equal parts every day. The bank looks at what the lab earned lately.
 
 const DAYS := 20
-## How many days of income, and what the money costs on top.
-const SIZES := [{"name": "Small loan", "days": 4.0, "cost": 0.08}, {"name": "Medium loan", "days": 9.0, "cost": 0.14}, {"name": "Large loan", "days": 16.0, "cost": 0.22}]
+## How many days of income, and what the money costs on top. Even the large one takes less than half of the income back.
+const SIZES := [{"name": "Small loan", "days": 2.5, "cost": 0.08}, {"name": "Medium loan", "days": 4.5, "cost": 0.14}, {"name": "Large loan", "days": 7.0, "cost": 0.22}]
 
 var sim: RefCounted:
 	get: return _owner.get_ref()

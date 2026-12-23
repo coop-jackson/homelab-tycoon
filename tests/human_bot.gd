@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays like a person: slowly, noticing things late, sometimes choosing badly. Reports in REAL minutes.
 ## Run: godot --headless --path . -s tests/human_bot.gd
 ## Optional: -- who=careful,greedy,storage,ai,leasing,chaotic,idle  minutes=90 seeds=3 apm=8 slow=1 log=1
+## extras=0 leaves out own power, better parts, prices and loans, to see what they change.
 ## apm: actions per real minute (0 keeps what suits the personality). slow=0 plays without the automatic slowdown.
 ##
 ## The rules themselves are in sim.gd. pacing_bot.gd shows how fast the game can be played, this one how it feels.
@@ -35,6 +36,7 @@ var seeds := 2
 var apm := 0.0
 var slow := true
 var logging := false
+var extras := true
 
 # One game.
 var s: Sim
@@ -69,6 +71,7 @@ func _init() -> void:
 			"apm": apm = float(kv[1])
 			"slow": slow = kv[1] == "1"
 			"log": logging = kv[1] == "1"
+			"extras": extras = kv[1] == "1"
 	for id in who:
 		print("\n=== %s ===" % id)
 		for n in seeds: play(id, n + 1)
@@ -348,19 +351,22 @@ func plans(cash: float) -> Array:
 			for n in ([10, 5] if s.room >= 2 else []):
 				if many == 1 and each * n <= lack[key].amount * 1.2 and Content.item(type).price * n <= cash * 0.7: many = n
 			out.append(gear_plan(type, many, minf(each * many, lack[key].amount) * value))
+	if extras:
+		for key in ["cores", "tb", "gpu"]:
+			if lack.has(key): out.append_array(part_plans(key, lack[key]))
 	out = out.filter(func(p): return not p.is_empty())
 	out.sort_custom(func(a, b): return a.price / maxf(a.pays, 0.01) < b.price / maxf(b.pays, 0.01))
 	return out
 
 func amount(type: String, key: String) -> float:
-	var total: float = Content.item(type).get(key, 0.0)
-	for part in Content.item(type).get("contains", []): total += Content.hardware()[part][key]
+	var total: float = Content.item(type).get(key, 0.0) if Content.is_furniture(type) else s.bench.hw(type).get(key, 0.0)
+	for part in Content.item(type).get("contains", []): total += s.bench.hw(part)[key]
 	return total
 
 ## Hardware with everything it needs to run: a place to put it, and cooling for those who think of it.
 func gear_plan(type: String, many: int, pays: float) -> Dictionary:
 	var item := Content.item(type)
-	var watts := Sim.item_watts(type)
+	var watts := s.watts_of(type)
 	while many > 1 and s.power_used(true) + watts * many > s.power_max() * 0.86: many -= 1
 	var price: float = item.price * many
 	var extra := []
@@ -386,12 +392,71 @@ func gear_plan(type: String, many: int, pays: float) -> Dictionary:
 			if s.buy(t): put(t)
 		if s.buy(type, many): put(type)}
 
+## Better parts for what is already there, when more of something would sell.
+func part_plans(key: String, want: Dictionary) -> Array:
+	var out := []
+	for type in s.sums().types:
+		for part in s.bench.model(type).get("parts", {}):
+			if s.bench.has(type, part) or not s.bench.kind(part).effect.has(key): continue
+			var more: float = (s.bench._with(s.bench.hw(type), part, s.bench.stage(type, part))[key] - s.bench.hw(type)[key]) * s.sums().types[type]
+			if more <= 0.0: continue
+			out.append({"what": "part %s %s" % [type, part], "price": s.bench.price(type, part), "pays": minf(more, want.amount) * want.value, "cost": 2.0, "do": func(): s.bench.buy(type, part)})
+	return out
+
+## The cheapest way to more power, once the limit is close.
+func power_plan(cash: float) -> Dictionary:
+	if s.power_used(true) < s.power_max() * 0.7: return {}
+	var best := {}
+	var least := INF
+	for id in s.energy.sources():
+		var src: Dictionary = s.energy.sources()[id]
+		if not s.energy.unlocked(id) or s.energy.count(id) >= s.energy.most(id) or src.price > cash: continue
+		var before: float = s.energy.added()
+		s.own_power[id] = s.energy.count(id) + 1
+		var gain: float = s.energy.added() - before
+		if s.own_power[id] == 1: s.own_power.erase(id)
+		else: s.own_power[id] -= 1
+		if gain > 1.0 and src.price / gain < least:
+			least = src.price / gain
+			best = {"what": "power " + id, "price": src.price, "cost": 1.0, "do": func(): choice("power", true); s.energy.buy(id)}
+	return best
+
+## Full lab: ask for more. Idle machines: ask for less.
+func price_change() -> Dictionary:
+	for path in ["hosting", "storage", "ai"]:
+		if s.path_level(path) < 2 or looked.get("price" + path, -999.0) > clock - 150.0: continue
+		var wants_it := 0.0
+		var have := 0.0
+		for id in Content.services():
+			if Content.services()[id].path != path or not s.service_unlocked(id): continue
+			wants_it += s.market(id) * Content.services()[id].price
+			have += s.units.get(id, 0) * s.need(id).cap * Content.services()[id].price
+		wants_it /= Sim.PRICES[s.pricing[path]].demand
+		if have <= 0.0: continue
+		var best := 1
+		if wants_it * 0.65 > have * 1.05: best = 2
+		elif wants_it < have * 0.8: best = 0
+		if best != int(s.pricing[path]):
+			return {"what": "price " + path, "cost": 1.5, "do": func(): looked["price" + path] = clock; choice("price", true); s.set_pricing(path, best)}
+	return {}
+
 func next_purchase() -> Dictionary:
 	var cash: float = s.money * (1.0 - me.spare)
+	if extras:
+		var change := price_change()
+		if not change.is_empty(): return change
+		var next := s.next_room()
+		# People in a hurry borrow the last part of the price of a new room.
+		if me.get("rush", false) and not next.is_empty() and s.bank.ready() and not s.bank.open() and s.money < next.price:
+			for size in 3:
+				if s.money + s.bank.amount(size) >= next.price:
+					return {"what": "loan", "cost": 2.0, "do": func(): choice("loan", true); s.bank.take(size)}
+		var more := power_plan(cash)
+		if not more.is_empty() and s.rng.randf() < 0.6: return more
 	# Hot already? Everybody notices the red number sooner or later.
 	if s.throttle() < (1.0 if me.get("cooling", true) else 0.8):
 		for ac in COOLING:
-			if s.item_unlocked(ac) and s.money >= Content.item(ac).price and has_floor(ac) and s.power_used(true) + Sim.item_watts(ac) < s.power_max():
+			if s.item_unlocked(ac) and s.money >= Content.item(ac).price and has_floor(ac) and s.power_used(true) + s.watts_of(ac) < s.power_max():
 				return {"what": "cool with " + ac, "cost": 2.0, "do": func(): if s.buy(ac): put(ac)}
 	var n := s.next_room()
 	var list := plans(cash)
@@ -421,7 +486,11 @@ func next_purchase() -> Dictionary:
 			choice("buy", real)
 			(pick.do as Callable).call()}
 	extra = little_extras(cash * 0.4)
-	return extra if not extra.is_empty() else replace_old(cash)
+	if not extra.is_empty(): return extra
+	if s.room_data().tier >= 6 and s.site_price() < cash * 0.6 and s.sites.size() < Content.sites().size():
+		var city: String = Content.sites().keys().filter(func(id): return not s.sites.has(id))[0]
+		return {"what": "site " + city, "cost": 2.0, "do": func(): choice("site", true); s.open_site(city); note("site " + city)}
+	return replace_old(cash)
 
 ## Improvements, people and precautions that cost less than this.
 func little_extras(cash: float) -> Dictionary:
@@ -452,7 +521,7 @@ func replace_old(cash: float) -> Dictionary:
 			if d == 0 or had.has(d): continue
 			had[d] = true
 			value += Content.hardware()[s.devices[d].type].price * (100.0 if Content.hardware()[s.devices[d].type].gpu > 0 and s.room < 4 else 1.0)
-			watts += Content.hardware()[s.devices[d].type].watts
+			watts += s.bench.hw(s.devices[d].type).watts
 		if value / maxf(watts, 1.0) < least:
 			least = value / maxf(watts, 1.0)
 			worst = f
@@ -466,7 +535,7 @@ func replace_old(cash: float) -> Dictionary:
 # --- Placing --------------------------------------------------------------------------------------
 
 func can_put(type: String) -> bool:
-	if s.power_used(true) + Sim.item_watts(type) > s.power_max(): return false
+	if s.power_used(true) + s.watts_of(type) > s.power_max(): return false
 	return has_floor(type) if Content.is_furniture(type) else has_home(type)
 
 func has_home(type: String) -> bool:
