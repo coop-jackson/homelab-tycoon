@@ -39,9 +39,9 @@ func apply_style(style: Dictionary) -> void:
 	e.background_color = Color(0, 0, 0, 0)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color.WHITE
-	e.ambient_light_energy = 0.75 if style.id == "neon" else 0.5
+	e.ambient_light_energy = 0.5
 	_env.environment = e
-	_light.light_energy = 1.6 if style.id == "neon" else 1.1
+	_light.light_energy = 1.1
 	_run += 1
 	_queue.clear()
 	for type in Content.hardware().keys() + Content.furniture().keys():

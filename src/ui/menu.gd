@@ -1,118 +1,222 @@
 extends Control
-## Title screen and pause menu, including the art style picker.
+## Title screen, pause menu, list of worlds, new world and look pages. host is main.gd.
 
+const Sim := preload("res://src/core/sim.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
 const Designs := preload("res://src/ui/designs.gd")
 const SettingsPanel := preload("res://src/ui/settings_panel.gd")
 
-signal continue_pressed
-signal new_pressed
-signal quit_pressed
-signal style_picked(id: String)
-signal design_picked(id: String)
-signal quality_picked(id: String)
-signal volume_changed(channel: String, value: float, done: bool)
+const NAMES := ["My homelab", "Closet Cloud", "Basement Bytes", "Rack and Roll", "The Server Den", "Blinking Lights", "Uptime Manor", "Packet Palace"]
 
+var host: Node
 var k: UiKit
 var is_title := true
-var has_save := false
-var style_id := "cozy"
+var page := "main"         ## main, worlds, new, look or settings
 var note := ""             ## something the player should know, like a damaged save
-var settings: Dictionary       ## shared with main.gd
-var in_settings := false       ## the settings page is open
-var _confirm := false
+var _remove_path := ""     ## world whose trash button was pressed once
 
-func _init() -> void:
-	visibility_changed.connect(func(): if not visible: in_settings = false)
-
-func show_settings(on: bool) -> void:
-	in_settings = on
+func open(p_page: String) -> void:
+	page = p_page
+	_remove_path = ""
 	build(k)
+
+## Escape and Back buttons. Returns false when there is nothing to go back to.
+func back() -> bool:
+	if page == "main":
+		return false
+	if page == "new":
+		host.cancel_new_world()
+	else:
+		open("main")
+	return true
 
 func build(kit: UiKit) -> void:
 	k = kit
-	_confirm = false
 	theme = k.theme
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	for child in get_children():
 		child.queue_free()
 	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.0 if is_title else 0.4)
+	# The room stays clear while its look is being chosen.
+	shade.color = Color(0, 0, 0, 0.0 if is_title or page == "look" else 0.4)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(shade)
-
 	var p := k.panel("panel", 28)
 	p.anchor_top = 0.5
 	p.anchor_bottom = 0.5
 	p.grow_vertical = GROW_DIRECTION_BOTH
 	p.offset_left = 70
-	p.custom_minimum_size.x = 430
+	p.custom_minimum_size.x = 440
 	add_child(p)
 	var v := k.col(12)
 	p.add_child(v)
-	v.add_child(k.label("Homelab Tycoon", 23, "text", true))
-	v.add_child(k.label("From a spare laptop to a data center." if is_title else "Paused", 0, "muted"))
+	call("_page_" + page, v)
+
+func _title(v: Control, text: String, below := "") -> void:
+	v.add_child(k.label(text, 23 if page == "main" else 14, "text", true))
+	if below != "":
+		v.add_child(k.label(below, 0, "muted", false, true))
+
+func _page_main(v: Control) -> void:
+	_title(v, "Homelab Tycoon", "From a spare laptop to a data center." if is_title else str(host.sim.world.name) + ", paused")
 	v.add_child(_space(4))
 	if note != "":
 		var warn := k.row(8)
 		warn.add_child(k.icon("triangle-alert", 20, "bad"))
 		warn.add_child(k.label(note, -2, "bad", false, true))
 		v.add_child(warn)
-	if in_settings:
-		var page := SettingsPanel.new()
-		page.setup(k, settings)
-		page.volume_changed.connect(volume_changed.emit)
-		page.quality_picked.connect(quality_picked.emit)
-		page.back_pressed.connect(show_settings.bind(false))
-		v.add_child(page)
-		return
-	if not is_title or has_save:
-		v.add_child(_big("Continue", func(): continue_pressed.emit(), "accent"))
-	var fresh := _big("New game", Callable(), "normal" if has_save or not is_title else "accent")
-	fresh.pressed.connect(func():
-		if has_save and not _confirm:
-			_confirm = true
-			fresh.text = "This replaces your save. Click again to start."
-		else:
-			new_pressed.emit())
-	v.add_child(fresh)
-	var pair := k.row(12)
-	v.add_child(pair)
-	for b in [_big("Settings", show_settings.bind(true), "normal"), _big("Save and quit" if not is_title else "Quit", func(): quit_pressed.emit(), "normal")]:
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		pair.add_child(b)
-	v.add_child(_space(6))
-	v.add_child(_choices("Mood", Styles.MOODS, style_id, 1, style_picked))
-	var auto := k.button("Let the weather change", func(): style_picked.emit("auto"), "normal", "", "A new mood every few days")
-	auto.custom_minimum_size.y = 42
-	if style_id == "auto": _mark_current(auto)
-	v.add_child(auto)
-	v.add_child(_choices("Interface", Designs.LIST, UiKit.design, 5, design_picked))
 	if not is_title:
+		v.add_child(_big("Continue", host.resume, "accent"))
+		v.add_child(_big("Room and look", open.bind("look")))
+		v.add_child(_big("Settings", open.bind("settings")))
+		var pair := k.row(12)
+		v.add_child(pair)
+		for b in [_big("Save and exit", host.exit_to_title), _big("Save and quit", host.quit)]:
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
+			pair.add_child(b)
 		v.add_child(_space(2))
 		v.add_child(k.label("WASD pan, Q and E rotate, wheel zooms, middle mouse looks around. Space pauses, 1 to 3 set speed.", -4, "muted", false, true))
+		return
+	if host.has_world():
+		v.add_child(_big("Continue %s" % host.sim.world.name, host.resume, "accent"))
+	v.add_child(_big("New world", host.begin_new_world, "normal" if host.has_world() else "accent"))
+	if host.has_world():
+		v.add_child(_big("Load world", open.bind("worlds")))
+	var pair := k.row(12)
+	v.add_child(pair)
+	for b in [_big("Settings", open.bind("settings")), _big("Quit", host.quit)]:
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		pair.add_child(b)
 
-## Two by two buttons for one kind of look. The descriptions are tooltips.
-func _choices(title: String, list: Array, current: String, first_key: int, picked: Signal) -> Control:
-	var v := k.col(8)
-	v.add_child(k.label(title, 1, "text", true))
+func _page_settings(v: Control) -> void:
+	_title(v, "Settings")
+	var panel := SettingsPanel.new()
+	panel.setup(k, host.settings)
+	panel.volume_changed.connect(host.set_volume)
+	panel.quality_picked.connect(host.set_quality)
+	panel.back_pressed.connect(back)
+	v.add_child(panel)
+
+
+# --- Worlds ---------------------------------------------------------------------------------------
+
+func _page_worlds(v: Control) -> void:
+	_title(v, "Your worlds")
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var list := k.col(8)
+	scroll.add_child(list)
+	var worlds: Array = host.worlds()
+	for w in worlds:
+		var p := k.panel("panel2", 11, 10)
+		list.add_child(p)
+		var r := k.row(8)
+		p.add_child(r)
+		var info := k.col(0)
+		r.add_child(info)
+		info.add_child(k.label(w.name, 1, "text", true))
+		info.add_child(k.label("%s, day %d, $%s" % [w.room, w.day, Sim.commas(w.money)] if w.readable else "This save is damaged", -2, "muted" if w.readable else "bad"))
+		var sure: bool = _remove_path == w.path
+		var trash := k.button("Remove?" if sure else "", func(): _remove(w.path), "danger" if sure else "ghost", "trash-2", "Click again to remove this world" if sure else "Remove this world")
+		trash.size_flags_vertical = SIZE_SHRINK_CENTER
+		r.add_child(trash)
+		var play := k.button("Play", func(): host.open_world(w.path), "accent")
+		play.size_flags_vertical = SIZE_SHRINK_CENTER
+		r.add_child(play)
+	scroll.custom_minimum_size.y = minf(520.0, worlds.size() * 76.0)
+	v.add_child(_big("Back", back))
+
+func _remove(path: String) -> void:
+	if _remove_path != path:
+		_remove_path = path
+		build(k)
+	else:
+		_remove_path = ""
+		host.remove_world(path)
+
+
+# --- New world and look ---------------------------------------------------------------------------
+
+func _page_new(v: Control) -> void:
+	_title(v, "New world")
+	v.add_child(k.label("Name your lab", -2, "muted"))
+	var r := k.row(8)
+	v.add_child(r)
+	var edit := k.line_edit(host.sim.world.name)
+	edit.max_length = 28
+	edit.text_changed.connect(func(text: String): host.sim.world.name = text.strip_edges())
+	edit.text_submitted.connect(func(_t): host.start_new_world())
+	r.add_child(edit)
+	r.add_child(k.button("", func(): _random_name(edit), "normal", "rotate-cw", "Another name"))
+	_look_choices(v)
+	v.add_child(_space(2))
+	var pair := k.row(12)
+	v.add_child(pair)
+	var cancel := _big("Back", back)
+	pair.add_child(cancel)
+	var go := _big("Move in", host.start_new_world, "accent")
+	go.size_flags_horizontal = SIZE_EXPAND_FILL
+	pair.add_child(go)
+
+func _random_name(edit: LineEdit) -> void:
+	var others := NAMES.filter(func(n): return n != edit.text)
+	edit.text = others.pick_random()
+	host.sim.world.name = edit.text
+
+func _page_look(v: Control) -> void:
+	_title(v, "Room and look")
+	_look_choices(v)
+	v.add_child(_big("Back", back, "accent"))
+
+func _look_choices(v: Control) -> void:
+	var w: Dictionary = host.sim.world
+	v.add_child(_choices("Room design", Styles.ROOMS, w.room, "", host.set_room))
+	var lights: Array = Styles.LIGHTS + [{"id": "auto", "name": "Changing weather", "text": "A new light every few days"}]
+	v.add_child(_choices("Light", lights, w.light, "F1 to F4", host.set_light))
+	v.add_child(_choices("Interface", Designs.LIST, w.design, "F5 to F8", host.set_design))
+
+## Two buttons per row for one kind of look. The descriptions are tooltips.
+func _choices(title: String, list: Array, current: String, keys: String, picked: Callable) -> Control:
+	var v := k.col(7)
+	var head := k.row()
+	v.add_child(head)
+	head.add_child(k.label(title, 1, "text", true))
+	head.add_child(k.gap())
+	head.add_child(k.label(keys, -3, "muted"))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 7)
 	v.add_child(grid)
-	for i in list.size():
-		var item: Dictionary = list[i]
-		var b := k.button(item.name, func(): picked.emit(item.id), "normal", "", "%s (F%d)" % [item.text, first_key + i])
+	for item in list:
+		var b := k.button(item.name, func(): picked.call(item.id), "normal", "", item.text)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 42
+		b.custom_minimum_size.y = 40
+		if item.has("decor"):
+			b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			b.add_child(_swatches(item))
 		if item.id == current:
 			_mark_current(b)
 		grid.add_child(b)
 	return v
+
+func _swatches(room: Dictionary) -> Control:
+	var colors: Dictionary = Styles.by_id(room.id + "+golden").colors
+	var r := k.row(0)
+	r.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
+	r.offset_left = 11
+	r.offset_top = -11
+	for key in ["wall", "floor", "fabric", "accent"]:
+		var c := ColorRect.new()
+		c.color = Color(colors[key])
+		c.custom_minimum_size = Vector2(11, 22)
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+		r.add_child(c)
+	return r
 
 func _mark_current(b: Button) -> void:
 	for state in ["normal", "hover", "pressed"]:
@@ -126,7 +230,7 @@ func _space(h: int) -> Control:
 	s.custom_minimum_size.y = h
 	return s
 
-func _big(text: String, action: Callable, kind: String) -> Button:
+func _big(text: String, action: Callable, kind := "normal") -> Button:
 	var b := k.button(text, action, kind)
 	b.custom_minimum_size.y = 46
 	return b

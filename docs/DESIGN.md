@@ -89,20 +89,21 @@ Everything else is point and click.
 
 ## Art direction
 
-Chosen: **Cozy Diorama**. Soft beveled shapes, warm light, a room that feels lived in. The other three
-drafts from version 0.1 are kept in `docs/art-styles/`.
+**Cozy Diorama**: soft beveled shapes, warm light, a room that feels lived in. The other three drafts
+from version 0.1 are kept as pictures in `docs/art-styles/` and as code at the Git tag `v0.2.0`.
 
-Being compared now, and switchable while playing:
+A new world starts with three choices, saved with that world and changeable later in the menu:
 
-| Moods (F1 to F4) | Interfaces (F5 to F8) |
-|---|---|
-| Golden Hour | Floating Cards |
-| Rainy Evening | Lab OS |
-| Fresh Morning | Notebook |
-| Clay Toybox | Slim Bar |
+| Room design | Light | Interface |
+|---|---|---|
+| Warm Study | Golden Hour | Floating Cards |
+| Rainy Den | Rainy Evening | Lab OS |
+| Fresh Loft | Fresh Morning | Notebook |
+| Clay Toybox | Rosy Afternoon | Slim Bar |
+| | Changing weather | |
 
-Moods are defined in `src/world/styles.gd`, weather and light in `src/world/atmosphere.gd`.
-Interfaces are defined in `src/ui/designs.gd` and arranged in `src/ui/layouts.gd`.
+Room designs and lights are defined in `src/world/styles.gd`, bedroom decoration in `src/world/rooms.gd`,
+weather in `src/world/atmosphere.gd`, interfaces in `src/ui/designs.gd` and `src/ui/layouts.gd`.
 
 ## Architecture
 

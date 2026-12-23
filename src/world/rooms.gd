@@ -83,7 +83,7 @@ static func _no_shadow(n: Node) -> void:
 		_no_shadow(c)
 
 static func _window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: float) -> void:
-	k.quad(wall, Vector2(w, h), Vector3(x, y + h / 2, 0.012), k.screen(k.style.get("window", 2), "sky2", "sky", 1.15 if k.style.id != "neon" else 0.9))
+	k.quad(wall, Vector2(w, h), Vector3(x, y + h / 2, 0.012), k.screen(k.style.get("window", 2), "sky2", "sky", 1.15))
 	var trim := k.surface("trim")
 	for side in [-1, 1]:
 		k.box(wall, Vector3(0.07, h + 0.14, 0.06), Vector3(x + side * (w / 2 + 0.03), y - 0.07, 0.02), trim, 0.012)
@@ -142,30 +142,139 @@ static func _bedroom(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float
 	for x in [-0.4, 0.4]:
 		var pillow := k.box(bed, Vector3(0.62, 0.15, 0.4), Vector3(x, 0.46, -0.98), k.surface("fabric2"), 0.07)
 		pillow.rotation.x = 0.22
-	# Rug.
-	var rug := k.box(root, Vector3(2.0, 0.012, 1.3), Vector3(1.55, 0.0, 2.35), k.surface("fabric2", "accent", 5), 0.004)
-	rug.rotation.y = 0.0
-	# Back wall: window above the desk, pictures and a shelf above the bed. Wall x = room x - w/2.
+	# Window above the desk. On this wall x = room x - w/2.
 	_window(k, walls.z0, -1.25, 1.3, 1.15, 0.85)
 	_plant(k, walls.z0, Vector3(-0.86, 1.27, 0.09), 0.8)
-	k.box(walls.z0, Vector3(1.3, 0.035, 0.2), Vector3(1.35, 1.62, 0.1), k.surface("wood"), 0.01)
-	_books(k, walls.z0, Vector3(0.76, 1.655, 0.1), 11)
-	_plant(k, walls.z0, Vector3(1.84, 1.655, 0.1), 0.95)
-	k.box(walls.z0, Vector3(0.1, 0.12, 0.1), Vector3(1.45, 1.655, 0.1), k.surface("yellow"), 0.02)
-	_poster(k, walls.z0, Vector3(0.15, 1.28, 0.01), 0.52, 0.74)
 	_fairy_lights(k, walls.z0, -2.45, 2.45, 2.44, 4)
-	# Side wall: door and pennants. Wall x runs toward -z on this side.
-	var dw := walls.x0 as Node3D
-	k.box(dw, Vector3(0.96, 2.08, 0.05), Vector3(-1.2, 0, 0.0), k.surface("trim"), 0.012)
-	k.box(dw, Vector3(0.82, 1.98, 0.05), Vector3(-1.2, 0.02, 0.02), k.surface("wood"), 0.01)
+	# Door. On this wall x runs toward -z.
+	var side := walls.x0 as Node3D
+	k.box(side, Vector3(0.96, 2.08, 0.05), Vector3(-1.2, 0, 0.0), k.surface("trim"), 0.012)
+	k.box(side, Vector3(0.82, 1.98, 0.05), Vector3(-1.2, 0.02, 0.02), k.surface("wood"), 0.01)
 	for y in [0.2, 1.08]:
-		k.box(dw, Vector3(0.56, 0.72, 0.012), Vector3(-1.2, y, 0.045), k.surface("wood2"), 0.006)
-	k.ball(dw, 0.035, Vector3(-0.88, 1.0, 0.08), k.metal("yellow"))
+		k.box(side, Vector3(0.56, 0.72, 0.012), Vector3(-1.2, y, 0.045), k.surface("wood2"), 0.006)
+	k.ball(side, 0.035, Vector3(-0.88, 1.0, 0.08), k.metal("yellow"))
+	var back := walls.z0 as Node3D
+	match k.style.get("decor", "study"):
+		"den": _decor_den(k, root, back, side)
+		"loft": _decor_loft(k, root, back, side)
+		"toybox": _decor_toybox(k, root, back, side)
+		_: _decor_study(k, root, back, side)
+
+static func _wall_shelf(k: Kit, wall: Node3D, x: float, y: float, w: float) -> void:
+	k.box(wall, Vector3(w, 0.035, 0.2), Vector3(x, y, 0.1), k.surface("wood"), 0.01)
+
+static func _round_rug(k: Kit, root: Node3D, colors: Array, r := 0.95) -> void:
+	for i in colors.size():
+		k.cyl(root, r * (1.0 - i * 0.24), 0.01 + i * 0.002, Vector3(1.6, 0.0, 2.45), k.surface(colors[i], "", 8))
+
+static func _decor_study(k: Kit, root: Node3D, back: Node3D, side: Node3D) -> void:
+	k.box(root, Vector3(2.0, 0.012, 1.3), Vector3(1.55, 0.0, 2.35), k.surface("fabric2", "accent", 5), 0.004)
+	_wall_shelf(k, back, 1.35, 1.62, 1.3)
+	_books(k, back, Vector3(0.76, 1.655, 0.1), 11)
+	_plant(k, back, Vector3(1.84, 1.655, 0.1), 0.95)
+	k.box(back, Vector3(0.1, 0.12, 0.1), Vector3(1.45, 1.655, 0.1), k.surface("yellow"), 0.02)
+	_poster(k, back, Vector3(0.15, 1.28, 0.01), 0.52, 0.74)
 	for i in 7:
-		var flag := k.box(dw, Vector3(0.13, 0.15, 0.008), Vector3(-0.25 + i * 0.27, 1.98 - 0.09 * sin(PI * i / 6.0), 0.02), k.surface(["accent", "yellow", "accent2"][i % 3]), 0.0)
+		var flag := k.box(side, Vector3(0.13, 0.15, 0.008), Vector3(-0.25 + i * 0.27, 1.98 - 0.09 * sin(PI * i / 6.0), 0.02), k.surface(["accent", "yellow", "accent2"][i % 3]), 0.0)
 		flag.rotation.z = 0.785
-	k.box(dw, Vector3(0.62, 0.44, 0.03), Vector3(0.75, 1.2, 0.015), k.surface("dark"), 0.01)
-	k.box(dw, Vector3(0.56, 0.38, 0.012), Vector3(0.75, 1.23, 0.03), k.surface("accent2"), 0.0)
+	k.box(side, Vector3(0.62, 0.44, 0.03), Vector3(0.75, 1.2, 0.015), k.surface("dark"), 0.01)
+	k.box(side, Vector3(0.56, 0.38, 0.012), Vector3(0.75, 1.23, 0.03), k.surface("accent2"), 0.0)
+
+## Records, a map with pins and a lit moon.
+static func _decor_den(k: Kit, root: Node3D, back: Node3D, side: Node3D) -> void:
+	_round_rug(k, root, ["accent", "fabric2", "fabric"])
+	for row in 2:
+		_wall_shelf(k, back, 1.35, 1.3 + row * 0.5, 1.45)
+		for i in 5:
+			if row == 1 and i == 3:
+				continue
+			var at := Vector3(0.78 + i * 0.285, 1.337 + row * 0.5, 0.05)
+			var sleeve := k.box(back, Vector3(0.25, 0.25, 0.012), at, k.surface(["accent2", "yellow", "fabric", "accent", "paper"][(i * 2 + row) % 5]), 0.003)
+			sleeve.rotation.x = -0.14
+			var disc := k.cyl(back, 0.07, 0.006, at + Vector3(0, 0.125, 0.026), k.surface(["paper", "dark", "accent"][(i + row) % 3]))
+			disc.rotation.x = PI / 2 - 0.14
+	k.ball(back, 0.07, Vector3(1.635, 1.91, 0.1), k.led("yellow", 0))
+	k.cyl(back, 0.05, 0.05, Vector3(1.635, 1.837, 0.1), k.surface("dark"))
+	# The moon: a full circle with a wall-colored one in front.
+	var moon := k.cyl(back, 0.2, 0.02, Vector3(0.12, 1.95, 0.02), k.led("fairy", 0))
+	moon.rotation.x = PI / 2
+	var bite := k.cyl(back, 0.18, 0.02, Vector3(0.21, 2.0, 0.034), k.surface("wall"))
+	bite.rotation.x = PI / 2
+	# World map.
+	k.box(side, Vector3(1.5, 0.86, 0.03), Vector3(0.75, 1.15, 0.015), k.surface("wood2"), 0.01)
+	k.box(side, Vector3(1.42, 0.78, 0.012), Vector3(0.75, 1.19, 0.03), k.surface("accent2"), 0.0)
+	for land in [[-0.42, 0.52, 0.17, 0.75], [-0.3, 0.24, 0.1, 1.5], [0.08, 0.5, 0.12, 0.7], [0.12, 0.27, 0.12, 1.2], [0.42, 0.52, 0.2, 0.65], [0.55, 0.18, 0.09, 0.7]]:
+		var l := k.cyl(side, land[2], 0.006, Vector3(0.75 + land[0], 1.19 + land[1], 0.04), k.surface("paper"))
+		l.rotation.x = PI / 2
+		l.scale.z = land[3]
+	for pin in [[-0.38, 0.55], [0.1, 0.52], [0.47, 0.5], [0.14, 0.25]]:
+		k.ball(side, 0.018, Vector3(0.75 + pin[0], 1.19 + pin[1], 0.055), k.surface("accent"))
+
+## Hanging plants, a round mirror and pressed leaves.
+static func _decor_loft(k: Kit, root: Node3D, back: Node3D, side: Node3D) -> void:
+	_round_rug(k, root, ["accent2", "fabric2"], 0.98)
+	for i in 3:
+		var x := 0.85 + i * 0.5
+		k.box(back, Vector3(0.38, 0.52, 0.02), Vector3(x, 1.35, 0.01), k.surface("wood"), 0.006)
+		k.box(back, Vector3(0.33, 0.47, 0.01), Vector3(x, 1.375, 0.022), k.surface("paper"), 0.0)
+		k.box(back, Vector3(0.012, 0.3, 0.008), Vector3(x, 1.45, 0.03), k.surface("leaf"), 0.0)
+		for n in 4 + i:
+			var leaf := k.ball(back, 0.04, Vector3(x + (0.045 if n % 2 else -0.045), 1.52 + n * 0.045, 0.03), k.surface("leaf"), Vector3(1.0, 0.45, 0.12))
+			leaf.rotation.z = 0.5 if n % 2 else -0.5
+	_plant(k, back, Vector3(0.1, 1.12, 0.13), 1.0)
+	_wall_shelf(k, back, 0.1, 1.085, 0.42)
+	# Pots in rope hangers.
+	for h in [[0.2, 1.62, 1.15], [0.85, 1.42, 1.35], [1.5, 1.68, 1.05]]:
+		for r in [-0.06, 0.06]:
+			var rope := k.box(side, Vector3(0.008, 2.55 - h[1], 0.008), Vector3(h[0] + r, h[1], 0.2), k.surface("paper"), 0.0)
+			rope.rotation.z = r * 1.1
+		_plant(k, side, Vector3(h[0], h[1], 0.2), h[2])
+		for n in 3:
+			k.ball(side, 0.035, Vector3(h[0] - 0.08 + n * 0.08, h[1] - 0.06 - 0.07 * (n % 2), 0.26), k.surface("leaf"), Vector3(0.6, 1.6, 0.6))
+	# Mirror between door and plants.
+	var frame := k.cyl(side, 0.27, 0.03, Vector3(-0.32, 1.45, 0.02), k.surface("wood"))
+	frame.rotation.x = PI / 2
+	var glass := k.cyl(side, 0.235, 0.02, Vector3(-0.32, 1.45, 0.036), k.surface("sky2", "", 0, 0.3, 0.1))
+	glass.rotation.x = PI / 2
+
+## Blocks, a rocket, clouds and a rainbow.
+static func _decor_toybox(k: Kit, root: Node3D, back: Node3D, side: Node3D) -> void:
+	_round_rug(k, root, ["yellow", "fabric2", "accent2"], 1.0)
+	_wall_shelf(k, back, 1.35, 1.55, 1.4)
+	for b in [[0.8, 0.0, "accent"], [0.98, 0.0, "yellow"], [0.89, 0.17, "accent2"], [1.2, 0.0, "fabric"]]:
+		k.box(back, Vector3(0.16, 0.16, 0.16), Vector3(b[0], 1.587 + b[1], 0.1), k.surface(b[2]), 0.012)
+	k.ball(back, 0.09, Vector3(1.45, 1.675, 0.11), k.surface("yellow"))
+	# Rocket.
+	k.cyl(back, 0.06, 0.2, Vector3(1.8, 1.63, 0.1), k.surface("plastic"))
+	k.cyl(back, 0.06, 0.12, Vector3(1.8, 1.83, 0.1), k.surface("fabric"), 0.0)
+	k.ball(back, 0.025, Vector3(1.8, 1.75, 0.155), k.surface("accent2"))
+	for s in [-1, 1]:
+		k.box(back, Vector3(0.03, 0.09, 0.05), Vector3(1.8 + s * 0.07, 1.587, 0.1), k.surface("fabric"), 0.008)
+	_poster(k, back, Vector3(0.15, 1.28, 0.01), 0.52, 0.66)
+	# Clouds and stars on strings.
+	for i in 5:
+		var x := -0.35 + i * 0.5
+		var y: float = [2.15, 1.95, 2.2, 1.98, 2.14][i]
+		k.box(side, Vector3(0.006, 2.6 - y, 0.006), Vector3(x, y, 0.12), k.surface("trim"), 0.0)
+		if i % 2 == 0:
+			for c in [[-0.08, 0.0, 0.07], [0.0, 0.03, 0.095], [0.09, 0.0, 0.065]]:
+				k.ball(side, c[2], Vector3(x + c[0], y + c[1], 0.12), k.surface("plastic"), Vector3(1, 0.85, 0.6))
+		else:
+			for turn in 2:
+				var star := k.box(side, Vector3(0.13, 0.13, 0.03), Vector3(x, y - 0.065, 0.12), k.surface("yellow"), 0.008)
+				star.rotation.z = turn * PI / 4
+	# Rainbow.
+	var bands := ["fabric", "accent", "yellow", "leaf", "accent2"]
+	for b in bands.size():
+		var r := 0.58 - b * 0.075
+		for n in 15:
+			var a := PI * (n + 0.5) / 15.0
+			var piece := k.box(side, Vector3(0.075, PI * r / 15.0 + 0.012, 0.03), Vector3.ZERO, k.surface(bands[b]), 0.006)
+			piece.position = Vector3(0.78 + cos(a) * r, 0.98 + sin(a) * r, 0.02)
+			piece.rotation.z = a
+	for s in [-1, 1]:
+		for c in [[-0.09, 0.0, 0.09], [0.0, 0.04, 0.12], [0.1, 0.0, 0.085]]:
+			k.ball(side, c[2], Vector3(0.78 + s * 0.44 + c[0], 0.96 + c[1], 0.05), k.surface("plastic"), Vector3(1, 0.8, 0.45))
 
 static func _poster(k: Kit, wall: Node3D, pos: Vector3, w: float, h: float) -> void:
 	k.box(wall, Vector3(w, h, 0.02), pos, k.surface("dark"), 0.006)

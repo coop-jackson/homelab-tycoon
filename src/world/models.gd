@@ -135,8 +135,8 @@ static func _fan(k: Kit, n: Node3D) -> void:
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.24
 	torus.outer_radius = 0.28
-	torus.ring_segments = 6 if k.style.id == "retro" else 12
-	torus.rings = 10 if k.style.id == "retro" else 32
+	torus.ring_segments = 12
+	torus.rings = 32
 	ring.mesh = torus
 	ring.rotation.x = PI / 2
 	ring.material_override = k.surface("plastic")

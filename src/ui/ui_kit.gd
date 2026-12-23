@@ -12,12 +12,10 @@ var s: Dictionary          ## the "ui" block of the current art style
 var font: Font
 var bold: Font
 var theme: Theme
-var comic := false
 
 func _init(style: Dictionary) -> void:
 	s = (style.ui as Dictionary).duplicate()
 	s.merge(Designs.by_id(design).ui, true)
-	comic = style.id == "comic"
 	font = load("res://assets/fonts/%s.ttf" % s.font)
 	bold = load("res://assets/fonts/%s.ttf" % s.bold)
 	theme = Theme.new()
@@ -55,11 +53,6 @@ func box(bg := "panel", radius := -1, pad := 14, border := true) -> StyleBoxFlat
 		b.shadow_size = int(s.shadow)
 		b.shadow_color = Color(0.1, 0.12, 0.14, 0.18)
 		b.shadow_offset = Vector2(0, 4)
-	if comic and bg == "panel":
-		# A hard offset shadow, like a printed panel.
-		b.shadow_size = 1
-		b.shadow_color = c("border")
-		b.shadow_offset = Vector2(5, 5)
 	return b
 
 func panel(bg := "panel", pad := 14, radius := -1, border := true) -> PanelContainer:
@@ -169,7 +162,7 @@ func page_lines(p: Control) -> void:
 func label(text: String, size := 0, color := "text", strong := false, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", int(s.size) + maxi(size, SMALLEST) + (2 if strong and comic else 0))
+	l.add_theme_font_size_override("font_size", int(s.size) + maxi(size, SMALLEST))
 	l.add_theme_color_override("font_color", c("accent_text" if color == "accent" else color))
 	if strong:
 		l.add_theme_font_override("font", bold)
@@ -215,7 +208,7 @@ func button(text: String, action: Callable, kind := "normal", icon_name := "", t
 		var text_color := Color(c("muted"), 0.75) if state == "disabled" else fg
 		b.add_theme_color_override({"normal": "font_color", "hover": "font_hover_color", "pressed": "font_pressed_color", "disabled": "font_disabled_color"}[state], text_color)
 		b.add_theme_color_override("icon_%s_color" % state, text_color)
-	b.add_theme_font_override("font", bold if not comic else font)
+	b.add_theme_font_override("font", bold)
 	b.add_theme_font_size_override("font_size", int(s.size) - 1)
 	if icon_name != "":
 		b.icon = load("res://assets/icons/%s.svg" % icon_name)
@@ -245,6 +238,22 @@ func mark(label_node: Label, icon_node: TextureRect, icon_name: String, bad: boo
 static func _pressed() -> void:
 	if on_press.is_valid():
 		on_press.call()
+
+func line_edit(text: String) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = text
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e.custom_minimum_size.y = 42
+	e.add_theme_font_override("font", bold)
+	e.add_theme_color_override("font_color", c("text"))
+	e.add_theme_color_override("caret_color", c("text"))
+	e.add_theme_color_override("selection_color", Color(c("accent"), 0.35))
+	for state in ["normal", "focus"]:
+		var st := box("panel2", 8, 8)
+		st.set_border_width_all(2)
+		st.border_color = c("accent") if state == "focus" else c("border")
+		e.add_theme_stylebox_override(state, st)
+	return e
 
 ## value: 0 to 1
 func slider(value: float) -> HSlider:
