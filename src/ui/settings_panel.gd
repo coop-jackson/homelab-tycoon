@@ -7,6 +7,7 @@ signal volume_changed(channel: String, value: float, done: bool)   ## done: the 
 signal quality_picked(id: String)
 signal problem_picked(id: String)
 signal guide_picked(on: bool)
+signal trouble_picked(id: String)
 signal size_picked(value: float)
 signal nights_picked(on: bool)
 signal back_pressed
@@ -14,9 +15,29 @@ signal back_pressed
 const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum and rain"]]
 const SIZES := [[0.9, "Small"], [1.0, "Normal"], [1.15, "Large"]]
 const QUALITY := [["low", "Fast"], ["medium", "Balanced"], ["high", "Beautiful"]]
+const TROUBLE := [["rare", "Rarely"], ["some", "Sometimes"], ["often", "Often"]]
 const PROBLEM := [["go", "Go on"], ["slow", "Slow down"], ["pause", "Pause"]]
 
-func setup(k: UiKit, settings: Dictionary, guide: bool) -> void:
+## A name and a row of buttons, one of which is on.
+func _choice(k: UiKit, text: String, options: Array, now: Variant, picked: Signal, tip: String) -> void:
+	var r := k.row(6)
+	r.tooltip_text = tip
+	r.mouse_filter = MOUSE_FILTER_PASS
+	add_child(r)
+	var name := k.label(text, -1)
+	name.custom_minimum_size.x = 132
+	r.add_child(name)
+	for o in options:
+		var on: bool = is_equal_approx(float(now), o[0]) if o[0] is float else now == o[0]
+		var b := k.button(o[1], func(): picked.emit(o[0]), "accent" if on else "normal", "", tip)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for state in ["normal", "hover", "pressed"]:
+			var st: StyleBoxFlat = b.get_theme_stylebox(state)
+			st.content_margin_left = 6
+			st.content_margin_right = 6
+		r.add_child(b)
+
+func setup(k: UiKit, settings: Dictionary, guide: bool, trouble: String) -> void:
 	add_theme_constant_override("separation", 10)
 	add_child(k.label("Sound", 1, "text", true))
 	for ch in CHANNELS:
@@ -36,41 +57,14 @@ func setup(k: UiKit, settings: Dictionary, guide: bool) -> void:
 			show_number.call(v)
 			volume_changed.emit(id, v, false))
 		s.drag_ended.connect(func(_moved: bool): volume_changed.emit(id, s.value, true))
-	add_child(k.label("Interface size", 1, "text", true))
-	var sizes := k.row(8)
-	add_child(sizes)
-	for s in SIZES:
-		var b := k.button(s[1], func(): size_picked.emit(s[0]), "accent" if is_equal_approx(settings.size, s[0]) else "normal")
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sizes.add_child(b)
+	add_child(k.label("Game", 1, "text", true))
+	_choice(k, "Things break", TROUBLE, trouble, trouble_picked, "How often something goes wrong in this world")
+	_choice(k, "When they do", PROBLEM, settings.on_problem, problem_picked, "What fast time does while a problem waits for you")
+	_choice(k, "Show the next step", [[true, "On"], [false, "Off"]], guide, guide_picked, "An arrow for the first goals")
 	add_child(k.label("Picture", 1, "text", true))
-	var picks := k.row(8)
-	add_child(picks)
-	for q in QUALITY:
-		var b := k.button(q[1], func(): quality_picked.emit(q[0]), "accent" if settings.quality == q[0] else "normal")
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		picks.add_child(b)
-	add_child(k.label("Pick Fast if the game stutters. F11 switches full screen.", -3, "muted", false, true))
-	add_child(k.label("Evenings and nights", 1, "text", true))
-	var nights := k.row(8)
-	add_child(nights)
-	for on in [true, false]:
-		var b := k.button("On" if on else "Always day", func(): nights_picked.emit(on), "accent" if settings.nights == on else "normal")
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nights.add_child(b)
-	add_child(k.label("When something breaks", 1, "text", true))
-	var react := k.row(8)
-	add_child(react)
-	for q in PROBLEM:
-		var b := k.button(q[1], func(): problem_picked.emit(q[0]), "accent" if settings.on_problem == q[0] else "normal")
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		react.add_child(b)
-	var hint := k.row(8)
-	add_child(hint)
-	hint.add_child(k.label("Point at the next step", 1, "text", true))
-	hint.add_child(k.gap())
-	for on in [true, false]:
-		hint.add_child(k.button("On" if on else "Off", func(): guide_picked.emit(on), "accent" if guide == on else "normal"))
+	_choice(k, "Quality", QUALITY, settings.quality, quality_picked, "Pick Fast if the game stutters. F11 switches full screen.")
+	_choice(k, "Nights", [[true, "On"], [false, "Always day"]], settings.nights, nights_picked, "The light follows the clock")
+	_choice(k, "Interface size", SIZES, settings.size, size_picked, "")
 	var space := Control.new()
 	space.custom_minimum_size.y = 4
 	add_child(space)

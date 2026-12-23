@@ -14,11 +14,14 @@ const Layouts := preload("res://src/ui/layouts.gd")
 
 signal speed_requested(speed: int)
 signal menu_requested
+signal map_requested
 signal card_closed
 
-const DOCK := [["shop", "shopping-cart", "Shop"], ["inventory", "package", "Inventory"], ["services", "globe", "Services"], ["leasing", "handshake", "Leasing"],
-	["jobs", "wrench", "Jobs"], ["upgrades", "trending-up", "Upgrades"], ["awards", "trophy", "Awards"]]
-const KEYS := {"shop": KEY_B, "inventory": KEY_I, "services": KEY_V, "leasing": KEY_L, "jobs": KEY_J, "upgrades": KEY_U, "awards": KEY_T, "finance": KEY_M}
+## The main buttons. All but the shop appear when they start to matter, see data/steps.json.
+const DOCK := [["shop", "shopping-cart", "Shop"], ["services", "globe", "Services"], ["offers", "handshake", "Offers"], ["upgrades", "trending-up", "Upgrades"], ["map", "map", "Map"]]
+const KEYS := {"shop": KEY_B, "inventory": KEY_I, "services": KEY_V, "offers": KEY_J, "leasing": KEY_L, "upgrades": KEY_U, "awards": KEY_T, "finance": KEY_N, "map": KEY_M}
+## Names that lead to a part of another panel.
+const INSIDE := {"inventory": "shop", "leasing": "offers", "jobs": "offers"}
 
 var sim: Sim
 var world: Node            ## src/world/world.gd
@@ -58,6 +61,7 @@ var _job_box: Control
 var _job_text: Label
 var _job_bar: Control
 var _toasts: VBoxContainer
+var _camera_box: Control
 var _place_bar: Control
 var _place_text: Label
 var _dock_buttons := {}
@@ -70,6 +74,8 @@ var _drawer_tween: Tween
 var _confirm_away := {"uid": 0, "at": -9999}
 var _tick := 0.0
 var _open_tab := ""
+var _news := {}               ## panels with something the player has not seen yet
+var _offers_seen := 0         ## the newest offer when the panel was last open
 var _recent := {}
 
 func setup(p_sim: Sim, p_world: Node, p_thumbs: Node) -> void:
@@ -87,6 +93,7 @@ func setup(p_sim: Sim, p_world: Node, p_thumbs: Node) -> void:
 	sim.incident_ended.connect(func(_i): _alerts_dirty = true)
 	sim.achievement_unlocked.connect(_achievement)
 	sim.story_event.connect(func(id): card.ask(id))
+	sim.step_opened.connect(_on_step)
 	sim.goal_completed.connect(func(g): toast("Goal reached: %s. +$%s" % [g.text, Sim.commas(g.reward)], "good"); _update_goal())
 	world.selected.connect(_on_selected)
 	world.placement_changed.connect(_on_placement)
@@ -151,7 +158,7 @@ func part_cash(compact := false) -> Control:
 	var p: Control = f.panel
 	p.mouse_filter = MOUSE_FILTER_STOP
 	p.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	p.tooltip_text = "Open finances (M)"
+	p.tooltip_text = "Open finances (N)"
 	p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("finance"))
 	_money = k.label("$0", 9 if compact else 17, "text", true)
 	_net = k.label("", -1 if compact else 0, "good", true)
@@ -255,13 +262,14 @@ func part_time(framed := true, menu_button := true) -> Control:
 	_season_id = ""
 	r.add_child(_season)
 	_clock = k.label("", 0, "text", true)
-	_clock.custom_minimum_size.x = 128
+	_clock.custom_minimum_size.x = 124
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r.add_child(_clock)
 	for i in 4:
-		var b := k.button(["", "1x", "2x", "4x"][i], func(): speed_requested.emit(i), "ghost", "pause" if i == 0 else "", ["Pause (Space)", "Normal speed (1)", "Fast (2)", "Fastest (3)"][i])
+		var b := k.button(["", "1x", "2x", "5x"][i], func(): speed_requested.emit(i), "ghost", "pause" if i == 0 else "", ["Pause (Space)", "Normal speed (1)", "Fast (2)", "Fastest (3)"][i])
 		_speed_buttons.append(b)
 		r.add_child(b)
+	r.add_child(k.button("", func(): toggle_tab("awards"), "ghost", "trophy", "Awards and ranking (T)"))
 	if menu_button:
 		r.add_child(k.button("", func(): menu_requested.emit(), "ghost", "menu", "Menu (Esc)"))
 	if not framed:
@@ -270,10 +278,22 @@ func part_time(framed := true, menu_button := true) -> Control:
 	p.add_child(r)
 	return p
 
+## Two small buttons that spin the room while they are held.
+func part_camera() -> Control:
+	_camera_box = k.panel("panel", 4)
+	var r := k.row(2)
+	_camera_box.add_child(r)
+	for way in [-1.0, 1.0]:
+		var b := k.button("", Callable(), "ghost", "rotate-cw" if way < 0.0 else "rotate-ccw", "Hold to look around. Or drag with the right mouse button, or press %s" % ("Q" if way < 0.0 else "E"))
+		b.button_down.connect(func(): world.spin = way)
+		b.button_up.connect(func(): world.spin = 0.0)
+		r.add_child(b)
+	return _camera_box
+
 func part_job() -> Control:
 	var f := k.frame("Working on it", "wrench", "panel", 10)
 	_job_box = f.panel
-	_job_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("jobs"))
+	_job_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("offers"))
 	var v: VBoxContainer = f.body
 	v.add_theme_constant_override("separation", 5)
 	v.custom_minimum_size.x = 290
@@ -340,9 +360,10 @@ func _meter(parent: Control, info: Array, compact: bool) -> void:
 func dock_button(entry: Array, shape: String, color := Color.WHITE) -> Button:
 	var tab: String = entry[0]
 	var text: String = entry[2]
-	var b := k.button("", func(): toggle_tab(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])])
+	var b := k.button("", func(): map_requested.emit() if tab == "map" else toggle_tab(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])])
 	b.custom_minimum_size = {"tile": Vector2(88, 64), "task": Vector2(118, 46), "rail": Vector2(50, 50), "index": Vector2(84, 74)}[shape]
-	b.toggle_mode = true
+	b.toggle_mode = tab != "map"
+	b.visible = tab == "shop" or sim.opened.has(tab)
 	var on := k.box("panel2", 9, 6)
 	if shape == "task":
 		on.border_width_bottom = 3
@@ -373,32 +394,36 @@ func dock_button(entry: Array, shape: String, color := Color.WHITE) -> Button:
 		var l := k.label(text, -3 if shape != "task" else -2, ink)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
-	var dot := k.label("", -5, "on_accent", true)
-	var bubble := PanelContainer.new()
+	var bubble := Panel.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = k.c("accent")
-	st.set_corner_radius_all(9)
-	st.content_margin_left = 6
-	st.content_margin_right = 6
+	st.set_corner_radius_all(7)
+	st.set_border_width_all(2)
+	st.border_color = k.c("panel")
 	bubble.add_theme_stylebox_override("panel", st)
-	bubble.add_child(dot)
+	bubble.custom_minimum_size = Vector2(14, 14)
+	bubble.size = Vector2(14, 14)
 	bubble.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	bubble.position = Vector2({"tile": -32, "task": -20, "rail": -20, "index": -26}[shape], {"tile": 4, "task": -5, "rail": -3, "index": 4}[shape])
+	bubble.position = Vector2({"tile": -30, "task": -18, "rail": -16, "index": -24}[shape], {"tile": 6, "task": 3, "rail": 2, "index": 6}[shape])
 	bubble.mouse_filter = MOUSE_FILTER_IGNORE
 	bubble.visible = false
 	b.add_child(bubble)
-	_dock_buttons[tab] = {"button": b, "bubble": bubble, "count": dot}
+	_dock_buttons[tab] = {"button": b, "bubble": bubble}
 	return b
 
 
 # --- Tabs -----------------------------------------------------------------------------------------
 
 func toggle_tab(tab: String) -> void:
-	if _open_tab == tab: close_tab()
+	if _open_tab == INSIDE.get(tab, tab) and (tab != "inventory" or _drawer.shop_filter == "boxes"): close_tab()
 	else: open_tab(tab)
 
 func open_tab(tab: String) -> void:
 	var was_open := _open_tab != ""
+	if tab == "inventory": _drawer.shop_filter = "boxes"
+	elif tab == "leasing": _drawer.look_for = "tenants"
+	tab = INSIDE.get(tab, tab)
+	_news.erase(tab)
 	_open_tab = tab
 	_drawer.open(tab)
 	if not was_open:
@@ -439,6 +464,9 @@ func shortcut(code: Key) -> void:
 	if card.is_open():
 		return
 	var tab: Variant = KEYS.find_key(code)
+	if tab == "map":
+		map_requested.emit()
+		return
 	if tab != null:
 		toggle_tab(tab)
 		return
@@ -464,6 +492,7 @@ func tab_open() -> bool:
 	return _open_tab != ""
 
 func _sync_dock() -> void:
+	_camera_box.visible = _open_tab == "" or drawer_side < 0.0
 	for tab in _dock_buttons:
 		_dock_buttons[tab].button.set_pressed_no_signal(tab == _open_tab)
 
@@ -562,7 +591,7 @@ func _refresh_numbers() -> void:
 		_season_id = season.id
 		_season.texture = load("res://assets/icons/%s.svg" % season.icon)
 		_season.tooltip_text = "%s. %s" % [season.name, season.text]
-	_clock.text = "Day %d   %02d:%02d" % [sim.day(), int(sim.hours) % 24, int(fmod(sim.hours, 1.0) * 4.0) * 15]
+	_clock.text = "Day %d   %02d:00" % [sim.day(), int(sim.hours) % 24]
 	var cap := sim.capacity()
 	var dem := sim.demand()
 	for key in ["cores", "tb", "gpu", "mbps"]:
@@ -585,13 +614,7 @@ func _refresh_numbers() -> void:
 		var j: Dictionary = sim.jobs[0]
 		_job_text.text = "%s, %dh left%s" % [j.label, ceili(j.left), "" if sim.jobs.size() == 1 else "  (+%d)" % (sim.jobs.size() - 1)]
 		_job_bar.put(j.total - j.left, j.total)
-	var owned := 0
-	for t in sim.inventory:
-		owned += sim.inventory[t]
-	_bubble("inventory", owned)
-	_bubble("leasing", sim.lease_offers.size() + int(sim.open_specialty("leasing") > 0))
-	_bubble("services", ["hosting", "storage", "ai"].filter(func(p): return sim.open_specialty(p) > 0).size())
-	_bubble("jobs", sim.gig_offers.size() if sim.jobs.is_empty() else 0)
+	_look_for_news()
 	_refresh_buffs()
 	_update_goal()
 
@@ -622,9 +645,35 @@ static func buff_text(b: Dictionary) -> String:
 		what = "%s %s" % [Content.paths()[b.path].name, what]
 	return "%s%d%% %s" % ["+" if b.mult > 1.0 else "-", absi(roundi((b.mult - 1.0) * 100.0)), what]
 
-func _bubble(tab: String, n: int) -> void:
-	_dock_buttons[tab].bubble.visible = n > 0
-	_dock_buttons[tab].count.text = str(n)
+## A dot on a button means: something new since you last looked. No numbers, they only nag.
+func _look_for_news() -> void:
+	var newest := 0
+	for o in sim.gig_offers + sim.lease_offers: newest = maxi(newest, o.uid)
+	if _open_tab == "offers" or _offers_seen == 0: _offers_seen = maxi(newest, 1)
+	elif newest > _offers_seen:
+		_offers_seen = newest
+		_news["offers"] = true
+	for tab in _dock_buttons:
+		var choice := false      # A level that waits for a decision.
+		if tab == "services": choice = ["hosting", "storage", "ai"].any(func(p): return sim.open_specialty(p) > 0)
+		elif tab == "offers": choice = sim.open_specialty("leasing") > 0
+		_dock_buttons[tab].bubble.visible = tab != _open_tab and (choice or _news.has(tab))
+	for id in ["tb", "mbps", "heat", "rep"]: _meters[id].box.visible = sim.opened.has("m:" + id)
+
+## A new button drops in, and the character says what it is for.
+func _on_step(id: String) -> void:
+	if k == null: return
+	var tab := "offers" if id == "tenants" else id
+	if _dock_buttons.has(tab):
+		_news[tab] = true
+		var b: Button = _dock_buttons[tab].button
+		if not b.visible:
+			b.visible = true
+			b.pivot_offset = b.custom_minimum_size / 2.0
+			b.scale = Vector2.ONE * 0.2
+			b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var text: String = Content.table("steps")[id].get("text", "")
+	if text != "" and sim.world.get("guide", true): guide.say(text)
 
 func _update_goal() -> void:
 	var g := sim.current_goal()
@@ -803,7 +852,7 @@ func toast(text: String, kind := "info", action := "", what := Callable()) -> vo
 		p.mouse_filter = MOUSE_FILTER_STOP
 		r.add_child(k.button(action, func(): what.call(); p.queue_free(), "accent"))
 	_toasts.add_child(p)
-	while _toasts.get_child_count() > 3:
+	while _toasts.get_child_count() > 2:
 		var old := _toasts.get_child(0)
 		_toasts.remove_child(old)
 		old.queue_free()

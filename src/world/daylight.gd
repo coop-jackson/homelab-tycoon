@@ -6,7 +6,7 @@ const MOON := Color("#8fa6e2")
 const DUSK := Color("#ff9a5a")
 const NIGHT_AIR := Color("#6076b4")
 const NIGHT_GROUND := Color("#1c2744")
-const SPEED_LOOK := [1.0, 1.0, 0.75, 0.0]     ## how dark nights get at each game speed. At 4x they would only flicker.
+const SPEED_LOOK := [1.0, 1.0, 1.0, 0.7]      ## how dark nights get at each game speed. At 5x a day takes ten seconds.
 
 var on := true                ## the setting
 var night := 0.0              ## 0 by day, 1 at night

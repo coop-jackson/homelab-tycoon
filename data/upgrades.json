@@ -12,6 +12,7 @@
     "circuit":    {"name": "Dedicated Circuit", "price": 450,  "tier": 1, "daily": 0, "power_boost": 0.5,  "blurb": "An electrician adds a new line. +50% power in every room."},
     "monitoring": {"name": "Monitoring Dashboard", "price": 250, "tier": 1, "daily": 0, "blurb": "Graphs on a spare screen. You fix problems 35% faster."},
     "backups":    {"name": "Automatic Backups", "price": 380,  "tier": 1, "daily": 0,  "blurb": "Drive failures cost less and happen half as often."},
+    "autoscale":  {"name": "Auto-Scaling", "price": 1500, "tier": 2, "daily": 0,  "blurb": "Services launch new units by themselves while there are customers waiting and room to run them."},
     "patching":   {"name": "Automatic Updates", "price": 420,  "tier": 1, "daily": 0,  "blurb": "Bad updates become rare."},
     "soundproof": {"name": "Soundproof Panels", "price": 160,  "tier": 1, "daily": 0,  "blurb": "No more noise complaints."},
 

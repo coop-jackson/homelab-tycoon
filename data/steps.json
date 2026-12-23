@@ -1,0 +1,11 @@
+{
+  "services": {"stat": "devices_placed", "goal": 1, "text": "New button: Services. That is where a computer turns into money."},
+  "offers":   {"stat": "kinds", "goal": 2, "or_day": 4, "text": "People ask for small favors. They are under Offers, whenever you feel like it."},
+  "upgrades": {"stat": "total_earned", "goal": 45, "or_day": 6, "text": "We can afford improvements now. Have a look at Upgrades."},
+  "map":      {"stat": "total_earned", "goal": 500, "or_day": 16, "text": "I found a map of the city. There are places with a lot more room than this one."},
+  "tenants":  {"stat": "room", "goal": 1, "text": "With this much room we can rent some of it out. Tenants show up under Offers."},
+  "m:tb":     {"stat": "devices_placed", "goal": 2},
+  "m:mbps":   {"stat": "network_share", "goal": 0.35},
+  "m:heat":   {"stat": "heat_share", "goal": 0.55},
+  "m:rep":    {"stat": "customers", "goal": 8}
+}

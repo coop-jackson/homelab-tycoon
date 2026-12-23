@@ -55,6 +55,7 @@ var _mouse_moved := false
 # Camera state. The real values glide toward the targets.
 var yaw_target := PI / 4
 var yaw := PI / 4
+var pitch_target := 0.62
 var pitch := 0.62
 var dist_target := 11.5
 var dist := 11.5
@@ -62,6 +63,9 @@ var focus_target := Vector3.ZERO
 var focus := Vector3.ZERO
 var side_shift := 0.0     ## set by the interface when a side panel covers part of the view
 var _dragging := false
+var _right_at := Vector2.INF      ## where the right button went down. A click there cancels, a drag turns the camera
+var turned := false       ## the player has moved the camera, so nobody needs to explain it
+var spin := 0.0           ## set by the buttons on screen: -1 or 1 while they are held
 
 # Placement state.
 var mode := ""            ## "", furniture, device, move
@@ -350,7 +354,13 @@ func _process(delta: float) -> void:
 		focus_target.x = clampf(focus_target.x, 0, room.size[0])
 		focus_target.z = clampf(focus_target.z, 0, room.size[1])
 	var ease_k := 1.0 - exp(-delta * 9.0)
-	yaw = lerp_angle(yaw, yaw_target, ease_k)
+	# Holding Q or E keeps turning, and so do the buttons on screen.
+	var turn := spin
+	if controls and get_viewport().gui_get_focus_owner() == null: turn += float(Input.is_key_pressed(KEY_E)) - float(Input.is_key_pressed(KEY_Q))
+	yaw_target += clampf(turn, -1.0, 1.0) * delta * 1.9
+	if turn != 0.0: turned = true
+	yaw = lerp(yaw, yaw_target, ease_k)
+	pitch = lerpf(pitch, pitch_target, ease_k)
 	dist = lerpf(dist, dist_target, ease_k)
 	focus = focus.lerp(focus_target, ease_k)
 	snap_camera()
@@ -402,26 +412,33 @@ func _unhandled_input(event: InputEvent) -> void:
 			dist_target = minf(maxf(26.0, sim.room_data().size[0] * 2.0), dist_target * 1.1)
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			_dragging = event.pressed
-		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			if mode != "": cancel_placement()
-			else: select("", 0)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			if event.pressed:
+				_right_at = event.position
+				_dragging = true
+			else:
+				# Hardly moved: that was a click.
+				if _right_at != Vector2.INF and event.position.distance_to(_right_at) < 6.0:
+					if mode != "": cancel_placement()
+					else: select("", 0)
+				_right_at = Vector2.INF
+				_dragging = false
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			_mouse = event.position
 			_hover(event.position)
 			_click(event.position, event.shift_pressed)
 	elif event is InputEventMouseMotion:
 		# The release can happen over a panel, where this function does not hear about it.
-		_dragging = _dragging and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE != 0
+		_dragging = _dragging and event.button_mask & (MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_RIGHT) != 0
 		_mouse = event.position
 		if _dragging:
-			yaw_target -= event.relative.x * 0.006
-			pitch = clampf(pitch + event.relative.y * 0.004, 0.3, 1.35)
+			yaw_target -= event.relative.x * 0.007
+			turned = turned or absf(event.relative.x) > 1.0
+			pitch_target = clampf(pitch_target + event.relative.y * 0.005, 0.24, 1.4)
 		else:
 			_mouse_moved = true
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_Q: yaw_target -= PI / 4
-			KEY_E: yaw_target += PI / 4
 			KEY_ENTER, KEY_KP_ENTER:
 				if mode == "device": _fill_spots()
 			KEY_R:

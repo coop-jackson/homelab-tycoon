@@ -46,6 +46,16 @@ static func _bottom_center(h: Control, part: Control, bottom: float) -> void:
 	part.offset_bottom = -bottom
 	h.add_child(part)
 
+static func _bottom_right(h: Control, part: Control, right: float, bottom: float) -> void:
+	part.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	part.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	part.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	part.offset_right = -right
+	part.offset_left = -right
+	part.offset_bottom = -bottom
+	part.offset_top = -bottom
+	h.add_child(part)
+
 static func _full_width(h: Control, part: Control, top: bool, height: float) -> void:
 	part.anchor_right = 1.0
 	part.anchor_top = 0.0 if top else 1.0
@@ -90,6 +100,7 @@ static func _cards(h: Control) -> void:
 	for d in h.DOCK:
 		r.add_child(h.dock_button(d, "tile"))
 	_bottom_center(h, h.part_messages(), 112)
+	_bottom_right(h, h.part_camera(), 18, 18)
 	_drawer(h, 1.0, 18, 88, 18)
 
 static func _os(h: Control) -> void:
@@ -113,6 +124,7 @@ static func _os(h: Control) -> void:
 	r.add_child(h.k.gap())
 	r.add_child(h.part_time(false, false))
 	_bottom_center(h, h.part_messages(), 82)
+	_bottom_right(h, h.part_camera(), 18, 80)
 	_drawer(h, 1.0, 18, 18, 80)
 
 static func _notebook(h: Control) -> void:
@@ -136,6 +148,7 @@ static func _notebook(h: Control) -> void:
 	for i in h.DOCK.size():
 		tabs.add_child(h.dock_button(h.DOCK[i], "index", Color(DOCK_COLORS[i])))
 	_bottom_center(h, h.part_messages(), 26)
+	_bottom_right(h, h.part_camera(), 22, 22)
 
 static func _slim(h: Control) -> void:
 	var bar: PanelContainer = h.k.panel("panel", 8, 0)
@@ -160,4 +173,5 @@ static func _slim(h: Control) -> void:
 	right.add_child(h.part_alerts(14))
 	_top_center(h, h.part_job(), 76)
 	_bottom_center(h, h.part_messages(), 22)
+	_bottom_right(h, h.part_camera(), 14, 14)
 	_drawer(h, -1.0, 86, 76, 14)

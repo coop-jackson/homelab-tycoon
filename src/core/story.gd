@@ -4,8 +4,8 @@ extends RefCounted
 
 const Content := preload("res://src/core/content.gd")
 
-const FIRST_DAY := 6.0
-const GAP_DAYS := [4.0, 8.0]          ## time between events
+const FIRST_DAY := 7.0
+const GAP_DAYS := [6.0, 11.0]         ## time between events
 const WAIT_HOURS := 24.0              ## unanswered events pick their last choice
 
 var sim: WeakRef                      ## weak, so the sim and its story can be freed

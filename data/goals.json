@@ -1,11 +1,10 @@
 [
-  {"text": "Place your old laptop on the desk", "hint": "Open Inventory, pick the laptop, then click a glowing spot on the desk.", "needs": "laptop", "without": "The laptop is gone. Open Shop, buy any computer and place it.", "stat": "devices_placed", "goal": 1, "reward": 5, "guide": "place:laptop"},
+  {"text": "Place your old laptop on the desk", "hint": "Open Shop. The laptop waits in your boxes. Then click a glowing spot on the desk.", "needs": "laptop", "without": "The laptop is gone. Open Shop, buy any computer and place it.", "stat": "devices_placed", "goal": 1, "reward": 5, "guide": "place:laptop"},
   {"text": "Launch Personal Websites", "hint": "Open Services and press + next to Personal Websites.", "stat": "units", "goal": 1, "reward": 10, "guide": "launch:personal_sites"},
-  {"text": "Plug in the external drive", "hint": "It is in your inventory. It fits on the desk too.", "needs": "usb_drive", "without": "The drive is gone. Any second device will do, and the Shop has cheap ones.", "stat": "devices_placed", "goal": 2, "reward": 10, "guide": "place:usb_drive"},
+  {"text": "Plug in the external drive", "hint": "It is in your boxes, in the Shop. It fits on the desk too.", "needs": "usb_drive", "without": "The drive is gone. Any second device will do, and the Shop has cheap ones.", "stat": "devices_placed", "goal": 2, "reward": 10, "guide": "place:usb_drive"},
   {"text": "Offer a second service", "hint": "The drive has space to sell. Open Services and press + next to Photo Backup.", "stat": "kinds", "goal": 2, "reward": 10, "guide": "launch:photo_backup"},
-  {"text": "Finish a side gig", "hint": "Open Jobs and take one. Gigs cost time but pay cash, which is handy early on.", "stat": "gigs_done", "goal": 1, "reward": 15, "guide": "gig"},
+  {"text": "Finish a side gig", "hint": "Open Offers and take one. Gigs cost time but pay cash, which is handy early on.", "stat": "gigs_done", "goal": 1, "reward": 15, "guide": "gig"},
   {"text": "Buy and place a Mini PC", "hint": "Open Shop. More cores means more customers.", "stat": "owned_mini_pc", "goal": 1, "also": {"own:nas": 1, "own:tower": 1, "own:gpu_tower": 1}, "reward": 25, "guide": "buy:mini_pc"},
-  {"text": "Sign your first lease", "hint": "Open Leasing. Tenants pay a fixed daily rate for part of your lab.", "stat": "leases_signed", "goal": 1, "also": {"room": 1}, "reward": 25, "guide": "lease"},
   {"text": "Serve 25 customers", "hint": "Launch another unit when a service is nearly full.", "stat": "customers", "goal": 25, "also": {"room": 1}, "reward": 30},
   {"text": "Buy a Mini Rack", "hint": "Open Shop, then Racks. It holds five devices on one floor tile.", "stat": "racks", "goal": 1, "also": {"room": 1}, "reward": 40, "guide": "buy:mini_rack"},
   {"text": "Get Fast Broadband", "hint": "Open Upgrades, then Internet. Everything you sell shares that line.", "stat": "internet", "goal": 1, "also": {"room": 1}, "reward": 40, "guide": "plan:1"},
@@ -14,6 +13,7 @@
   {"text": "Reach level 2 in two income paths", "hint": "Paths level up as they earn. A mix spreads the risk.", "stat": "paths_2", "goal": 2, "also": {"room": 1, "best_path": 3}, "reward": 100},
   {"text": "Reach level 3 in any income path", "hint": "Every level pays more and unlocks bigger customers.", "stat": "best_path", "goal": 3, "also": {"room": 1}, "reward": 150},
   {"text": "Move into the garage", "hint": "Open Upgrades, then Rooms.", "stat": "room", "goal": 1, "reward": 200, "guide": "room"},
+  {"text": "Sign your first lease", "hint": "Open Offers. Tenants pay a fixed daily rate for a part of your lab.", "stat": "leases_signed", "goal": 1, "also": {"room": 2}, "reward": 150, "guide": "lease"},
   {"text": "Run a full-size rack server", "hint": "Rack servers need an Open-Frame Rack.", "stat": "rack_servers", "goal": 1, "also": {"room": 2, "gpus": 3}, "reward": 250},
   {"text": "Get Gigabit Fiber", "hint": "Open Upgrades, then Internet. Bigger customers need a bigger line.", "stat": "internet", "goal": 2, "also": {"room": 2}, "reward": 250},
   {"text": "Hire a helper", "hint": "Open Upgrades, then Staff. Repairs start without you from then on.", "stat": "staff", "goal": 1, "also": {"room": 2}, "reward": 300},
@@ -37,7 +37,7 @@
   {"text": "Earn $1,000,000 a day", "hint": "Fill the hall. Backbone Peering keeps the data moving.", "stat": "net_day", "goal": 1000000, "reward": 3000000},
   {"text": "Open a site in another city", "hint": "Open Upgrades, then Sites. Every city is good at something else.", "stat": "sites", "goal": 1, "reward": 4000000},
   {"text": "Own a Quantum Computer", "hint": "Open Shop, then Support. It is useful and mysterious.", "stat": "own:quantum", "goal": 1, "reward": 6000000},
-  {"text": "Pass every lab in the ranking", "hint": "Open Awards to see who is still ahead.", "stat": "rivals_passed", "goal": 10, "reward": 8000000},
+  {"text": "Pass every lab in the ranking", "hint": "The trophy at the top shows who is still ahead.", "stat": "rivals_passed", "goal": 10, "reward": 8000000},
   {"text": "Run four sites", "hint": "A map with pins in it looks good on any wall.", "stat": "sites", "goal": 4, "reward": 20000000},
   {"text": "Earn ${goal} a day", "hint": "There is no finish line. Just a bigger number.", "stat": "net_day", "goal": 3000000, "reward": 5000000, "repeat": 1.4}
 ]

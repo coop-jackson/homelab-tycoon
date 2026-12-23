@@ -10,7 +10,7 @@ const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 
 const TICK := 0.5                          ## real seconds per step
-const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]     ## as in main.gd
+const HOURS_PER_SECOND := [0.0, 0.5, 1.0, 2.5]     ## as in main.gd
 const CARD_SECONDS := 9.0                  ## reading a story event
 const PHASES := [[0.0, 5.0], [5.0, 15.0], [15.0, 30.0], [30.0, 60.0], [60.0, 999.0]]
 

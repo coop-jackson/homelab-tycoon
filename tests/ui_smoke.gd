@@ -174,7 +174,9 @@ func _run() -> void:
 	main.set_speed(0)
 	check(main.playing and not main.menu.visible, "game starts")
 	await frames(40)
-	await press("Inventory")
+	check(main.hud._dock_buttons.shop.visible and not main.hud._dock_buttons.services.visible and not main.hud._dock_buttons.offers.visible, "a new game starts with one button")
+	await press("Shop")
+	await press("Boxes (")
 	await press("Place")
 	check(main.world.mode == "device" and main.world._slots.size() == 3, "laptop placement offers three desk spots")
 	await click(slot_on_screen(1))
@@ -184,6 +186,7 @@ func _run() -> void:
 	await press("Place")
 	await click(slot_on_screen(0))
 	check(sim.devices.size() == 2, "external drive placed")
+	check(main.hud._dock_buttons.services.visible, "a placed computer opens the services")
 	await press("Services")
 	await press("Launch one more unit")
 	check(sim.units.get("personal_sites", 0) == 1, "service launched")
@@ -196,8 +199,11 @@ func _run() -> void:
 	check(heard.has("goal") or heard.has("achievement"), "progress is heard")
 	check(main.audio._seen.hum > 0.0, "running hardware hums")
 	hush()
-	await press("Jobs")
-	await press("Take it")
+	open_all(sim)
+	await frames(3)
+	check(main.hud._dock_buttons.values().all(func(b): return b.visible), "the rest opens up later")
+	await press("Offers")
+	await press("Take it for $")
 	check(sim.jobs.size() == 1, "gig accepted")
 	check_sound("ui_click", "buttons click")
 	sim.money = 900.0
@@ -322,7 +328,7 @@ func _run() -> void:
 		main.set_look(id)
 		await frames(4)
 	check(main.world._nodes.size() == sim.furniture.size() + sim.devices.size(), "style switch rebuilds the lab")
-	for tab in ["shop", "inventory", "services", "leasing", "jobs", "upgrades", "awards", "finance", "inspect"]:
+	for tab in ["shop", "inventory", "services", "offers", "leasing", "jobs", "upgrades", "awards", "finance", "inspect"]:
 		main.hud.open_tab(tab)
 		await frames(3)
 	main.hud.open_tab("upgrades")
@@ -577,6 +583,30 @@ func _edge_cases(sim: Sim) -> void:
 	await click(Vector2(1300, 860))
 	check(w.selection.uid == 0 and hud._open_tab == "services", "clicks stay on the panel")
 
+	# The right button turns the camera, a click with it still lets go of the selection.
+	hud.close_tab()
+	await frames(30)
+	var spot := Vector2(700, 480)
+	w.select("furniture", sim.furniture[0].uid)
+	yaw = w.yaw_target
+	var tilt: float = w.pitch_target
+	await hold(spot, true, MOUSE_BUTTON_RIGHT)
+	for n in 6: await move_mouse(spot + Vector2(20 * n, 10 * n), spot + Vector2(20 * n + 20, 10 * n + 10), MOUSE_BUTTON_MASK_RIGHT)
+	await hold(spot + Vector2(120, 60), false, MOUSE_BUTTON_RIGHT)
+	check(absf(w.yaw_target - yaw) > 0.5 and w.pitch_target > tilt + 0.1 and w.selection.uid != 0, "dragging with the right button turns the camera and nothing else")
+	await click(spot, MOUSE_BUTTON_RIGHT)
+	check(w.selection.uid == 0, "a right click still lets go")
+	yaw = w.yaw_target
+	var round_button := find_button("Hold to look around")
+	await hold(round_button.get_global_rect().get_center(), true)
+	await create_timer(0.5).timeout
+	await hold(round_button.get_global_rect().get_center(), false)
+	check(absf(w.yaw_target - yaw) > 0.3 and w.spin == 0.0, "the buttons on screen turn it too")
+	w.yaw_target = PI / 4
+	w.pitch_target = 0.62
+	hud.open_tab("services")
+	await frames(3)
+
 	# Letting go of the middle button over a panel ends the drag.
 	var free := on_screen(Vector3(3, 0, 3))
 	await hold(free, true, MOUSE_BUTTON_MIDDLE)
@@ -669,6 +699,7 @@ func _edge_cases(sim: Sim) -> void:
 	# An expired offer leaves the list right away.
 	sim.lease_offers = [{"uid": 9001, "who": "Test", "need": "x", "cores": 1, "tb": 0, "gpu": 0, "mbps": 1, "pay": 5.0, "days_total": 3, "expires": sim.hours + 1.0, "level": 1}]
 	hud.open_tab("leasing")
+	check(hud._open_tab == "offers", "leases are found under offers")
 	sim.advance(2.0)
 	await frames(3)
 	check(not sim.lease_offers.any(func(o): return o.uid == 9001), "expired offers are removed on time")
@@ -777,6 +808,12 @@ func _late_rooms(sim: Sim) -> void:
 	await frames(5)
 	check(sim.staff_jobs.size() == 1, "the technician starts on a problem")
 
+## Every part of the interface that a new player gets to see later.
+func open_all(sim: Sim) -> void:
+	for id in Content.table("steps"):
+		sim.opened[id] = true
+		sim.step_opened.emit(id)
+
 func new_world() -> void:
 	main.begin_new_world()
 	await frames(2)
@@ -873,9 +910,6 @@ func _guide() -> void:
 				# Nothing to click: time passes and money comes in.
 				lost += 1
 				sim.money = maxf(sim.money, 600.0)
-				if sim.goal_index >= 6 and sim.lease_offers.is_empty():
-					sim.lease_offers = [Content.leases()[0].duplicate(true).merged({"uid": sim.uid(), "expires": 9999.0, "days_total": 9})]
-					sim.economy_changed.emit()
 				sim.advance(1.0)
 				continue
 			if not root.get_visible_rect().encloses(r.grow(-6.0)):
@@ -885,7 +919,7 @@ func _guide() -> void:
 			clicks += 1
 			sim.advance(0.5)
 			await create_timer(0.25).timeout
-		check(sim.goal_index >= 7, "following the arrow reaches the first lease in %s (%d clicks, goal %d)" % [design, clicks, sim.goal_index])
+		check(sim.goal_index >= 7, "following the arrow gets through the first goals in %s (%d clicks, goal %d)" % [design, clicks, sim.goal_index])
 		check(sim.tips.has("cores"), "the character explains things along the way")
 	# It can be switched off, and nothing points any more.
 	await new_world()

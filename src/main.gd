@@ -13,8 +13,8 @@ const Worlds := preload("res://src/core/worlds.gd")
 const Photographer := preload("res://src/photographer.gd")
 
 const SETTINGS := "user://settings.json"
-const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]
-const TEMPO := [1.0, 1.0, 1.4, 2.0]    ## fast play leaves more days between story events, so they do not pile up in real time
+const HOURS_PER_SECOND := [0.0, 0.5, 1.0, 2.5]      ## a day takes 48, 24 or 10 seconds
+const TEMPO := [1.0, 1.0, 1.3, 2.0]    ## fast play leaves more days between story events, so they do not pile up in real time
 const AWAY_AFTER := 40.0               ## seconds without mouse or keys after which an open card no longer stops the lab
 
 var sim: Sim
@@ -81,6 +81,7 @@ func start_session(p_sim: Sim) -> void:
 	hud.setup(sim, world, thumbs)
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
+	hud.map_requested.connect(open_map)
 	audio.attach(sim, hud)
 	photographer.attach(sim, world)
 	_open_wardrobe(sim.achieved.keys())
@@ -209,6 +210,11 @@ func set_quality(id: String) -> void:
 	apply_look()
 	_store_settings()
 
+## How often things break, for this world only.
+func set_trouble(id: String) -> void:
+	sim.world.trouble = id
+	menu.build.call_deferred(menu.k)
+
 func set_nights(on: bool) -> void:
 	settings.nights = on
 	world.daylight.on = on
@@ -315,6 +321,11 @@ func show_menu() -> void:
 	menu.open("main")
 	menu.visible = true
 	audio.play("ui_open")
+
+## The map of the city. Until there is one, the list of rooms.
+func open_map() -> void:
+	hud._drawer.upgrade_filter = "Rooms"
+	hud.open_tab("upgrades")
 
 func resume() -> void:
 	menu.visible = false

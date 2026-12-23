@@ -16,6 +16,7 @@ var world: Node
 var k: UiKit
 var target: Variant = null         ## what it points at: a Control, a Vector3 in the room, or null
 var _look := 0.0
+var _age := 0.0                    ## seconds of play since the interface was built
 var _tip_wait := 2.0
 var _shown: Variant = null         ## the button the panel was scrolled to
 
@@ -36,6 +37,7 @@ func _process(delta: float) -> void:
 		visible = false
 		return
 	visible = true
+	_age += delta
 	_look -= delta
 	if _look <= 0.0:
 		_look = 0.1
@@ -65,10 +67,10 @@ func next() -> Variant:
 			if not sim.service_unlocked(id) or sim.missing(sim.need(id)) != "": return null
 			return _in_tab("services", step)
 		"gig":
-			return _in_tab("jobs", step) if sim.jobs.is_empty() and not sim.gig_offers.is_empty() else null
+			return _in_tab("offers", step) if sim.jobs.is_empty() and not sim.gig_offers.is_empty() else null
 		"buy": return _buy(id)
 		"lease":
-			return _in_tab("leasing", step) if sim.lease_offers.any(func(o): return sim.fits(o)) else null
+			return _in_tab("offers", step) if sim.lease_offers.any(func(o): return sim.fits(o)) else null
 		"plan":
 			return _in_tab("upgrades", step, "Internet") if sim.money >= sim.plan_price(int(id)) else null
 		"room":
@@ -78,7 +80,7 @@ func next() -> Variant:
 ## The tab button first, then the filter inside the panel, then the button itself.
 func _in_tab(tab: String, mark: String, filter := "") -> Variant:
 	if hud._open_tab != tab:
-		return hud._dock_buttons[tab].button
+		return hud._dock_buttons[tab].button if hud._dock_buttons[tab].button.visible else null
 	var marks: Dictionary = hud._drawer.marks
 	var found: Variant = marks.get(mark)
 	if found == null and filter != "": found = marks.get("filter:" + filter)
@@ -102,7 +104,7 @@ func _place(type: String) -> Variant:
 		if other.is_empty():
 			return _in_tab("shop", "buy:laptop", "compute") if sim.money >= Content.item("laptop").price else null
 		type = other[0]
-	return _in_tab("inventory", "place:" + type)
+	return _in_tab("shop", "place:" + type, "boxes")
 
 func _free_tile(type: String) -> Variant:
 	var size: Array = Content.furniture()[type].size
@@ -168,24 +170,38 @@ func _draw() -> void:
 
 # --- Explaining -----------------------------------------------------------------------------------
 
+var _waiting: Array[String] = []
+
+## Something the character says as soon as there is a quiet moment.
+func say(text: String) -> void:
+	_waiting.append(text)
+	_tip_wait = minf(_tip_wait, 1.2)
+
 func _explain() -> void:
+	if not _waiting.is_empty():
+		_speak(_waiting.pop_front())
+		return
 	for id in Content.table("tips"):
 		if sim.tips.has(id) or not _matters(id):
 			continue
 		sim.tips[id] = true
-		_tip_wait = TIP_PAUSE
-		var you: Node3D = world.people.you
-		if you.visible:
-			world.people._quiet = TIP_PAUSE     # No small talk over it.
-			hud.bubbles.open(Content.table("tips")[id], you, TIP_SECONDS)
-		else:
-			hud.toast(Content.table("tips")[id])
+		_speak(Content.table("tips")[id])
 		return
+
+func _speak(text: String) -> void:
+	_tip_wait = TIP_PAUSE
+	var you: Node3D = world.people.you
+	if you.visible:
+		world.people._quiet = TIP_PAUSE     # No small talk over it.
+		hud.bubbles.open(text, you, TIP_SECONDS)
+	else:
+		hud.toast(text)
 
 ## Is this the moment to explain it?
 func _matters(id: String) -> bool:
 	var cap := sim.capacity()
 	match id:
+		"camera": return _age > 30.0 and not world.turned
 		"cores": return sim.sums().own_cores > 0.0
 		"storage": return sim.sums().own_tb >= 2.0
 		"customers": return sim.total_customers() >= 8 and sim.incidents.is_empty()

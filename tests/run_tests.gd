@@ -300,6 +300,32 @@ func _init() -> void:
 	copy.from_save(JSON.parse_string(JSON.stringify(s.to_save())))
 	check(is_equal_approx(copy.demand().cores, cores * 0.8) and copy.open_specialty("hosting") == 0, "specialties survive saving")
 
+	# Trouble comes rarely, and never twice in a row.
+	var often := {}
+	for how in ["rare", "some", "often"]:
+		s = fresh()
+		setup_laptop(s)
+		s.room = 2
+		s.buy("shelf", 4)
+		s.money = 1.0e6
+		s.buy("shelf", 4)
+		for n in 4: s.place_furniture("shelf", n, 3, 0)
+		s.buy("mini_pc", 12)
+		s.install_all("mini_pc")
+		s.world.trouble = how
+		often[how] = 0
+		var last_one := -99.0
+		var gap := 99.0
+		s.incident_started.connect(func(_x): often[how] += 1)
+		for turn in 24 * 150:
+			s.advance(1.0)
+			if not s.incidents.is_empty():
+				gap = minf(gap, s.hours - last_one)
+				last_one = s.hours
+				s.end_incident(s.incidents[0].uid, true)
+		check(gap > float(Sim.TROUBLE[how][1]) * 24.0 - 1.5, "quiet days after every problem (%s, %.0f hours)" % [how, gap])
+	check(often.rare < often.some and often.some < often.often and often.some < 22, "how often things break is up to you: %s in 150 days" % [often])
+
 	# A team that copes.
 	s = fresh()
 	setup_laptop(s)
@@ -488,6 +514,7 @@ func _late_game_tests() -> void:
 	s.buy("mini_pc", 27)
 	s.install_all("mini_pc")
 	s.hire("technician")
+	s.world.trouble = "often"
 	s.advance(24.0 * 60)
 	check(s.stats.covered > 3, "precautions absorb problems")
 
@@ -826,21 +853,22 @@ func _comfort_tests() -> void:
 	s.add_unit("personal_sites")
 	s.advance(0.5)
 	check(s.goal_index == 3, "goals that are already done pass at once")
-	s.stats.leases_signed = 1
+	s.stats.gigs_done = 1
 	s.advance(0.5)
-	s.stats.leases_signed = 0
-	check(s.goals_met.has("Sign your first lease"), "a goal done early is remembered")
+	s.stats.gigs_done = 0
+	check(s.goals_met.has("Finish a side gig"), "a goal done early is remembered")
 	s = fresh()
 	s.goal_index = 5
 	s.inventory.nas = 1
 	s.mount("nas", s.furniture[0].uid, 0)
 	s.advance(0.5)
 	check(s.goal_index == 6, "a goal accepts other ways to reach it")
-	check(s.goal_progress() == [0.0, 1.0], "progress counts toward the goal")
+	check(s.goal_progress() == [0.0, 25.0], "progress counts toward the goal")
 	s = fresh()
 	s.room = 1
 	s.goal_index = 8
 	s.path_xp.hosting = Sim.PATH_LEVELS[2]
+	s.stats.leases_signed = 1
 	s.advance(0.5)
 	check(s.current_goal().text == "Run a full-size rack server", "goals of the old room do not follow the player (%s)" % s.current_goal().text)
 
@@ -850,6 +878,7 @@ func _comfort_tests() -> void:
 	var price := s.site_price()
 	check(s.open_site("osaka") and not s.open_site("osaka") and s.site_price() > price, "a city opens once, the next costs more")
 	check(s.path_bonus("ai") > bonus, "a site adds its bonus")
+	s._open_steps()
 	var t := Sim.new(1)
 	check(t.from_save(plain(s)) and t.sites.has("osaka") and plain(t) == plain(s), "sites are saved")
 	check(not big_lab(4).open_site("osaka"), "sites wait for the data center")

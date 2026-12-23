@@ -13,6 +13,7 @@ signal incident_started(incident: Dictionary)
 signal incident_ended(incident: Dictionary)
 signal achievement_unlocked(achievement: Dictionary)
 signal goal_completed(goal: Dictionary)
+signal step_opened(id: String)              ## a part of the interface that was hidden so far, see data/steps.json
 signal story_event(id: String)             ## waits in story.state.pending until story.choose()
 
 const SAVE_VERSION := 1
@@ -25,13 +26,16 @@ const GRACE_DAYS := 5.0
 const SELF_START_HOURS := 12.0            ## a problem nobody answers: after this long your character starts on it alone
 const DESK_HOURS := 6.0                   ## how often employees look through offers and customers
 const RETURN_HOURS := 24.0                ## customers of a service that was shut down come back within this time
-const GIG_CHANCE := 0.25                  ## every six hours. Few gigs that pay well beat many small ones to click
+const GIG_CHANCE := 0.16                  ## every six hours. Few gigs that pay well beat many small ones to click
+const SEARCH := [0.0, 0.06, 0.28]         ## chance for a new tenant every six hours: not looking, now and then, often
+## How often things break: a factor for the rates in rooms.json, and the quiet days after each problem.
+const TROUBLE := {"rare": [0.4, 4.0], "some": [1.0, 2.0], "often": [2.6, 0.5]}
 
 var rng := RandomNumberGenerator.new()
 
 var money := 60.0
 ## What this world is called and how it looks. The ids are explained in styles.gd and designs.gd.
-var world := {"name": "My homelab", "room": "study", "light": "auto", "design": "cards", "guide": true}
+var world := {"name": "My homelab", "room": "study", "light": "auto", "design": "cards", "guide": true, "trouble": "some"}
 var character := Looks.default_look()     ## what the player's character looks like, see looks.gd
 var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
@@ -57,6 +61,8 @@ var incidents := []                       ## {uid, type, target, text, name, hou
 var achieved := {}
 var goal_index := 0
 var goals_met := {}                       ## text of goals that were done before they came up -> true
+var opened := {}                          ## parts of the interface that are in use, see data/steps.json
+var tenant_search := 1                    ## 0 no new tenants, 1 now and then, 2 often
 var tips := {}                            ## explanations the character already gave in this world, see guide.gd
 var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_signed": 0, "incidents_fixed": 0, "covered": 0, "quiet_days": 0.0, "pets": 0, "rivals_passed": 0, "best_plan": 0}
 var history := []                         ## net income per finished day
@@ -68,6 +74,7 @@ var tempo := 1.0                          ## above 1 while time runs fast: story
 var last_sale := {}                       ## {type, count, paid}, for undo_sale()
 
 var _step_left := 0.0
+var _calm_until := 0.0                    ## no random problem before this hour
 var _offer_clock := 0.0
 var _desk_clock := 0.0
 var _gone := {}                           ## service id -> [customers, hour], when its last unit was shut down
@@ -86,6 +93,7 @@ func new_game() -> void:
 	_add_furniture("desk", 0, 0, 0)
 	inventory = {"laptop": 1, "usb_drive": 1}
 	_refresh_offers(true)
+	_open_steps()
 	layout_changed.emit()
 	economy_changed.emit()
 
@@ -566,7 +574,10 @@ func _step_customers(h: float) -> void:
 func _refresh_offers(first: bool) -> void:
 	var changed := false
 	var level := path_level("leasing")
-	if not first and lease_offers.size() < 2 + level and rng.randf() < (0.45 + reputation / 250.0) * edge("lease_rate", "leasing"):
+	# With a front desk, offers do not cost the player any time, so more of them come in.
+	var search: int = 2 if _desk_open("signs") else tenant_search
+	var room_for := 0 if search == 0 or not opened.has("tenants") else (2 if search == 1 else 3)
+	if not first and lease_offers.size() < room_for and rng.randf() < SEARCH[search] * (1.0 + reputation / 200.0) * edge("lease_rate", "leasing"):
 		# Small tenants stop asking a big lab, and nobody asks for a hall of GPUs when there is one.
 		var gpus := capacity().gpu as float
 		var pool := Content.leases().filter(func(t): return t.level <= level and t.level >= level - 2 and (t.gpu == 0 or gpus >= t.gpu * 0.25))
@@ -578,17 +589,17 @@ func _refresh_offers(first: bool) -> void:
 		o.uid = uid()
 		o.days_total = roundi(rng.randi_range(int(pick.days[0]), int(pick.days[1])) * edge("lease_days", "leasing"))
 		o.pay = roundf(pick.pay * rng.randf_range(0.85, 1.2) * (0.9 + reputation / 250.0) * (1.0 + perk("lease_pay")))
-		o.expires = hours + rng.randf_range(30.0, 72.0)
+		o.expires = hours + rng.randf_range(72.0, 140.0)
 		lease_offers.append(o)
 		changed = true
-	if first or (gig_offers.size() < 2 and rng.randf() < GIG_CHANCE):
+	if first or (opened.has("offers") and gig_offers.size() < 2 and rng.randf() < GIG_CHANCE):
 		var fitting := Content.gigs().filter(func(t): return t.tiers[0] <= room_data().tier and t.tiers[1] >= room_data().tier)
 		var known := gig_offers.map(func(o): return o.name) + jobs.map(func(j): return j.label)
 		var other := fitting.filter(func(t): return not known.has(t.name))
 		if not other.is_empty(): fitting = other     # Not the same request twice.
 		var g: Dictionary = fitting[0 if first else rng.randi() % fitting.size()]
 		var grow := 1.0 + reputation / 70.0 + room * 0.8
-		gig_offers.append({"uid": uid(), "name": g.name, "hours": g.hours, "expires": hours + 72.0,
+		gig_offers.append({"uid": uid(), "name": g.name, "hours": g.hours, "expires": hours + 120.0,
 			"pay": roundf(rng.randf_range(g.pay[0], g.pay[1]) * grow)})
 		changed = true
 	if changed:
@@ -718,22 +729,13 @@ func _desk_work() -> void:
 	if _desk_open("signs"):
 		var list := lease_offers.duplicate()
 		list.sort_custom(func(a, b): return a.pay > b.pay)
-		var signed := 0
 		for o in list:
-			if fits(o) and sign_lease(o.uid): signed += 1
-		if signed > 0:
-			message.emit("The front desk signed %s." % ("a new tenant" if signed == 1 else "%d new tenants" % signed), "good")
-	if _desk_open("launches"):
+			if fits(o): sign_lease(o.uid)
+	if _desk_open("launches") or upgrades.has("autoscale"):
 		# Only more of what the player runs already: which paths to follow stays a choice.
 		var order := units.keys()
 		order.sort_custom(func(a, b): return Content.services()[a].cap * Content.services()[a].price > Content.services()[b].cap * Content.services()[b].price)
-		var launched := 0
-		for id in order:
-			var more := wanted_units(id)
-			add_units(id, more)
-			launched += more
-		if launched > 0:
-			message.emit("Sales launched %s." % ("one more unit" if launched == 1 else "%d more units" % launched), "good")
+		for id in order: add_units(id, wanted_units(id))
 
 func _desk_open(what: String) -> bool:
 	return staff.keys().any(func(id): return Content.staff()[id].has(what) and not staff_paused.has(id))
@@ -761,7 +763,7 @@ func _finish_job(j: Dictionary) -> void:
 # --- Problems -------------------------------------------------------------------------------------
 
 func incident_rate() -> float:
-	return minf(0.10 + 0.028 * devices.size(), room_data().problem_rate)
+	return minf(0.04 + 0.008 * devices.size(), room_data().problem_rate) * TROUBLE.get(world.trouble, TROUBLE.some)[0]
 
 func _step_incidents(h: float) -> void:
 	for i in incidents.duplicate():
@@ -771,14 +773,15 @@ func _step_incidents(h: float) -> void:
 			end_incident(i.uid, false)
 		elif def.effect == "reputation":
 			reputation = maxf(0.0, reputation - def.get("drain", 0.1) * h)
-	if devices.is_empty() or incidents.size() >= room_data().max_problems:
+	# After every problem there are some quiet days.
+	if devices.is_empty() or incidents.size() >= room_data().max_problems or hours < _calm_until:
 		return
 	var per_day := h / 24.0
-	if power_used() > power_max() * 0.85 and rng.randf() < 0.35 * per_day:
+	if power_used() > power_max() * 0.85 and rng.randf() < 0.1 * per_day:
 		start_incident("breaker")
-	if throttle() < 1.0 and rng.randf() < (1.5 - throttle()) * per_day:
+	elif throttle() < 1.0 and rng.randf() < 0.35 * (1.5 - throttle()) * per_day:
 		start_incident("overheat")
-	if hours / 24.0 > GRACE_DAYS and rng.randf() < incident_rate() * per_day:
+	elif hours / 24.0 > GRACE_DAYS and rng.randf() < incident_rate() * per_day:
 		_random_incident()
 
 func _random_incident() -> void:
@@ -796,6 +799,7 @@ func _random_incident() -> void:
 			var def: Dictionary = Content.incidents()[p[0]]
 			if def.has("protect") and protected(def.protect) and rng.randf() > STILL_HAPPENS:
 				stats.covered += 1
+				_calm_until = hours + float(TROUBLE.get(world.trouble, TROUBLE.some)[1]) * 24.0
 				message.emit(def.covered, "good")
 			else:
 				start_incident(p[0])
@@ -852,6 +856,7 @@ func start_incident(type: String, target: Variant = null) -> Dictionary:
 	var i := {"uid": uid(), "type": type, "target": target, "name": def.name, "text": def.text.format(names),
 		"hours": def.hours * (0.65 if upgrades.has("monitoring") else 1.0), "cost": roundf(cost), "age": 0.0}
 	incidents.append(i)
+	_calm_until = hours + float(TROUBLE.get(world.trouble, TROUBLE.some)[1]) * 24.0
 	_forget()
 	incident_started.emit(i)
 	layout_changed.emit()
@@ -1245,6 +1250,8 @@ func stat(key: String) -> float:
 		"customers": return total_customers()
 		"room": return room
 		"money": return money
+		"network_share": return demand().mbps / maxf(1.0, capacity().mbps) if not units.is_empty() else 0.0
+		"heat_share": return heat() / maxf(1.0, cooling())
 		"reputation": return reputation
 		"net_day": return income().net
 		"units":
@@ -1325,7 +1332,17 @@ func _check_rank() -> void:
 	behind.sort_custom(func(a, b): return rival_income(a) > rival_income(b))
 	message.emit("You passed %s. You are now number %d in the ranking." % [behind[0].name, rank()], "good")
 
+## Opens the next parts of the interface when their time has come. They never close again.
+func _open_steps() -> void:
+	for id in Content.table("steps"):
+		if opened.has(id): continue
+		var step: Dictionary = Content.table("steps")[id]
+		if stat(step.stat) >= step.goal or day() >= step.get("or_day", INF):
+			opened[id] = true
+			step_opened.emit(id)
+
 func _check_progress(net: float) -> void:
+	_open_steps()
 	for a in Content.achievements():
 		if not achieved.has(a.id) and (net if a.stat == "net_day" else stat(a.stat)) >= a.goal:
 			achieved[a.id] = day()
@@ -1347,7 +1364,7 @@ func _check_progress(net: float) -> void:
 # --- Saving ---------------------------------------------------------------------------------------
 
 const SAVED := ["world", "money", "hours", "reputation", "room", "internet", "upgrades", "inventory", "furniture", "units",
-	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "specialties", "incidents", "achieved",
+	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "opened", "tenant_search", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
 
@@ -1457,8 +1474,10 @@ func from_save(data: Dictionary) -> bool:
 		for k in table:
 			table[k] = int(table[k])
 	stats.best_plan = maxi(int(stats.best_plan), internet)
+	tenant_search = int(tenant_search)
 	_needs = {}
 	_forget()
+	_open_steps()
 	layout_changed.emit()
 	economy_changed.emit()
 	return true
