@@ -8,6 +8,7 @@ const Menu := preload("res://src/ui/menu.gd")
 const Thumbs := preload("res://src/ui/thumbs.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
+const Audio := preload("res://src/audio.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]
@@ -17,7 +18,8 @@ var world: World
 var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
-var settings := {"style": "cozy"}
+var audio: Audio
+var settings := {"style": "cozy", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
@@ -30,6 +32,10 @@ func _ready() -> void:
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 		if data is Dictionary:
 			settings.merge(data, true)
+	audio = Audio.new()
+	add_child(audio)
+	for channel in Audio.BUSES:
+		audio.set_volume(channel, float(settings["volume_" + channel]))
 	thumbs = Thumbs.new()
 	add_child(thumbs)
 	menu = Menu.new()
@@ -37,6 +43,8 @@ func _ready() -> void:
 	menu.new_pressed.connect(new_game)
 	menu.quit_pressed.connect(quit)
 	menu.style_picked.connect(set_style)
+	menu.volume_changed.connect(set_volume)
+	menu.settings = settings
 	add_child(menu)
 	_restore_window()
 	start_session(Sim.new(), true)
@@ -65,6 +73,7 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 	speed = 1
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
+	audio.attach(sim, hud)
 	set_style(settings.style)
 	if sim.story.state.pending != "":
 		hud.card.ask(sim.story.state.pending)
@@ -78,6 +87,14 @@ func set_style(id: String) -> void:
 	menu.style_id = id
 	menu.build(UiKit.new(style))
 	_store_settings()
+
+func set_volume(channel: String, value: float, done: bool) -> void:
+	settings["volume_" + channel] = value
+	audio.set_volume(channel, value)
+	if done:
+		_store_settings()
+		if channel == "effects":
+			audio.play("cash")      # so you can hear what you picked
 
 func save() -> void:
 	if persist and not sim.save_file():
@@ -113,6 +130,7 @@ func show_menu() -> void:
 	menu.note = ""
 	menu.build(UiKit.new(Styles.by_id(settings.style)))
 	menu.visible = true
+	audio.play("ui_open")
 
 func resume() -> void:
 	menu.visible = false
@@ -125,6 +143,7 @@ func resume() -> void:
 		var earned := sim.earn_while_away(sim.away_seconds)
 		if earned > 0.0 and not hud.card.is_open():
 			hud.card.note("clock", "Welcome back", "Your lab kept running at half pace while you were away and earned $%s." % Sim.commas(earned))
+			audio.play("cash")
 
 func new_game() -> void:
 	_away_checked = true
@@ -136,6 +155,9 @@ func quit() -> void:
 		save()
 	if not settings.get("fullscreen", false): _remember_window()
 	_store_settings()
+	# A short pause lets the sound fade instead of cutting off.
+	audio.silence()
+	await get_tree().create_timer(0.1).timeout
 	get_tree().quit()
 
 func _notification(what: int) -> void:
@@ -162,7 +184,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			set_fullscreen(not settings.get("fullscreen", false))
 		KEY_ESCAPE:
 			if not playing:
-				if menu.visible and not menu.is_title: resume()
+				if menu.visible and menu.in_settings: menu.show_settings(false)
+				elif menu.visible and not menu.is_title: resume()
 			elif hud.card.is_open(): pass
 			elif world.mode != "": world.cancel_placement()
 			elif hud.tab_open(): hud.close_tab()

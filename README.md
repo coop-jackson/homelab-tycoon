@@ -43,7 +43,15 @@ godot --headless --path . -s tests/ui_smoke.gd      real clicks through the inte
 godot --headless --path . -s tests/pacing_bot.gd    a bot plays 150 days and prints milestones
 ```
 
+## Sound
+
+`tools/make_audio.py` builds every sound and music track from scratch (needs Python with numpy and
+scipy, and ffmpeg). Run it after changing a sound, then open the project once so Godot imports the files.
+Volumes and the music order are in `data/audio.json`.
+
 ## Credits
+
+Music and sound effects: made for this game by `tools/make_audio.py`. No samples or outside recordings.
 
 Fonts: Nunito, Chakra Petch, Bangers, Jersey 15 (SIL Open Font License). Icons: Lucide (ISC).
 Licence texts are next to the files in `assets/`.
