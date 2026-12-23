@@ -139,6 +139,11 @@ func _business_tests() -> void:
 	s.critics.write()
 	check(s.reviews[0].stars == 1, "and they notice an outage")
 
+	# What is bought can be seen outside.
+	var Power := preload("res://src/world/power_models.gd")
+	check(Power.panels({}, 0, 8) == 0 and Power.panels({"panel": 1}, 0, 8) == 2 and Power.panels({"panel": 4}, 0, 8) == 8, "panels fill the roof as they are bought")
+	check(Power.panels({"panel": 14}, 3, 8) > 0 and Power.panels({"array": 8}, 3, 8) == 8, "panels from an older roof come along")
+
 func _init() -> void:
 	_business_tests()
 	# Data is consistent.

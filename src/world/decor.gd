@@ -70,6 +70,7 @@ func setup(k: Kit, p_type: String, p_on: bool) -> void:
 	if on and LIGHTS.has(type):
 		var l: Array = LIGHTS[type]
 		var lamp := OmniLight3D.new()
+		Kit.inside_only(lamp)
 		lamp.position = l[1]
 		lamp.light_color = Color(k.style.lamp if l[0] == "lamp" else l[0])
 		lamp.light_energy = l[2] * (k.style.lamp_energy * 0.7 if l[0] == "lamp" else k.style.led * 0.4)

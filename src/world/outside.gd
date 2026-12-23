@@ -15,7 +15,7 @@ const Passerby := preload("res://src/world/passerby.gd")
 const SCENERY := preload("res://shaders/outside.gdshader")
 const GLOW := preload("res://shaders/outside_glow.gdshader")
 const PUFF := preload("res://shaders/outside_puff.gdshader")
-const LAYER := 2             ## lamps in the room do not shine on this layer
+const LAYER := 2             ## lamps in the room do not shine on this layer, see inside_only() in kit.gd
 
 var world: Node
 var kit: RefCounted
@@ -28,6 +28,9 @@ var paint: Paint
 var traffic: Traffic
 var roof: Node3D             ## put things on roof_spots() in here, then they hide together with the roof
 var yard: Node3D             ## the same for yard_spot()
+var field: Node3D            ## for panels on open ground, always visible
+var field_spots: Array[Transform3D] = []
+var turning := []            ## [node, speed], for the rotor of your own turbine
 var _roof_spots: Array[Transform3D] = []
 var _yard_spot := Transform3D.IDENTITY
 var _roof_thing := 0
@@ -79,6 +82,9 @@ func _setup(p_world: Node, p_kit: RefCounted, p_style: Dictionary, p_season: Str
 	yard = Node3D.new()
 	yard.name = "Yard"
 	add_child(yard)
+	field = Node3D.new()
+	field.name = "Field"
+	add_child(field)
 	_solid = _material(SCENERY)
 	_moving = _material(SCENERY)
 	_glow = _material(GLOW)
@@ -146,12 +152,6 @@ func roof_spots() -> Array[Transform3D]:
 ## A free place of about 1.5 x 1.5 on the ground, for a wind turbine or batteries.
 func yard_spot() -> Transform3D:
 	return _yard_spot
-
-## The lamps of the room and the sunbeam only light the room. It looks calmer and saves a lot of shadows.
-func keep_lamps_inside(root: Node3D) -> void:
-	for l: Light3D in root.find_children("*", "Light3D", true, false):
-		l.light_cull_mask &= ~LAYER
-		l.shadow_caster_mask &= ~LAYER
 
 ## Used by outside_places.gd.
 func set_roof(spots: Array[Transform3D], thing: int) -> void:
@@ -233,6 +233,7 @@ func _process(delta: float) -> void:
 	_look(delta)
 	_shine()
 	traffic.step(delta)
+	for t in turning: t[0].rotate_z(t[1] * delta * (1.4 if style.get("rain", false) else 1.0))
 	for s in _spins:
 		var n: MeshInstance3D = s[0]
 		var up := _shown[s[2]].w if s[2] > 0 else 1.0

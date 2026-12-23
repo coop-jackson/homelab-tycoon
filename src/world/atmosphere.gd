@@ -78,6 +78,7 @@ static func litter(style: Dictionary, season: String) -> Array:
 
 static func _sunbeam(root: Node3D, style: Dictionary, beam: Array) -> void:
 	var light := SpotLight3D.new()
+	preload("res://src/world/kit.gd").inside_only(light)
 	light.position = beam[0]
 	light.light_color = Color(style.beam_color)
 	light.light_energy = style.beam

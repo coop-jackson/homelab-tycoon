@@ -908,9 +908,14 @@ func _datacenter() -> void:
 		p.stand(0, 0, 0, 0)
 		p.beam(poles[0][1] if i else poles[0][3], Vector3(-4.4, 1.2, -2.7 + i * 2.6), 0.018, m.dark)
 	p.end()
-	# Solar field.
+	# A field for solar panels. The frames wait there, the panels come when they are bought.
 	for row in 5:
-		for i in 3: m.solar_table(-13.0 + i * 3.3 + 0.0, 7.4 + row * 2.0, 0.0, 3.0)
+		for i in 3:
+			m.solar_frame(-13.0 + i * 3.3, 7.4 + row * 2.0, 3.0)
+			for x in 3:
+				for z in 2:
+					var tilt := Basis(Vector3.RIGHT, 0.45)
+					o.field_spots.append(Transform3D(tilt, Vector3(-13.0 + i * 3.3 + (x - 1) * 1.0, p.level + 0.55, 7.4 + row * 2.0) + tilt * Vector3(0, 0.0, (z - 0.5) * 0.62)))
 	m.fence(-15.2, 6.2, -3.4, 6.2, m.wood, 0.5, 0.6)
 	# Wind turbines on the hills.
 	for t in [[26.6, -4.4, 6.6, 1.0], [32.4, 8.6, 7.2, 1.2], [-19.6, -4.6, 7.0, 0.9], [-26.4, 6.4, 7.4, 1.1], [14.6, 26.4, 6.8, 0.8]]: _turbine(t[0], t[1], t[2], t[3])

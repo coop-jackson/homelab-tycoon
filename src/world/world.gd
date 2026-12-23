@@ -13,6 +13,7 @@ const Cat := preload("res://src/world/cat.gd")
 const People := preload("res://src/world/people.gd")
 const Looks := preload("res://src/core/looks.gd")
 const Outside := preload("res://src/world/outside.gd")
+const PowerModels := preload("res://src/world/power_models.gd")
 
 signal selected(kind: String, uid: int)   ## kind: device, furniture or "" for nothing
 signal cat_petted(at: Vector2)               ## screen position
@@ -37,6 +38,7 @@ var _ground: MeshInstance3D
 var daylight: Daylight
 var outside: Outside      ## houses, streets, people and weather around the room
 var tempo := 1             ## game speed, from 0 to 3
+var _own_shown := ""       ## which panels and turbines stand outside, see power_models.gd
 var _sites_shown := -1     ## how many offices the world map on the wall knows
 var _room_root: Node3D
 var _lab_root: Node3D
@@ -66,6 +68,7 @@ var focus := Vector3.ZERO
 var side_shift := 0.0     ## set by the interface when a side panel covers part of the view
 var _dragging := false
 var _right_at := Vector2.INF      ## where the right button went down. A click there cancels, a drag turns the camera
+var opening := 0.0        ## 1 is far away, 0 the usual view. See open_shot()
 var turned := false       ## the player has moved the camera, so nobody needs to explain it
 var spin := 0.0           ## set by the buttons on screen: -1 or 1 while they are held
 
@@ -204,6 +207,9 @@ func refresh() -> void:
 		var moved := _room_id != ""
 		_build_room(room)
 		if moved: room_entered.emit(room)
+	if _own_shown != str(sim.own_power):
+		_own_shown = str(sim.own_power)
+		PowerModels.show(kit, outside, sim.own_power, sim.room)
 	var quiet := _nodes.is_empty()     # Nothing drops in when the whole lab is built at once.
 	var alive := {}
 	for f in sim.furniture:
@@ -284,6 +290,7 @@ func _build_room(room: Dictionary) -> void:
 	var d := float(room.size[1])
 	for i in built.lamps.size():
 		var lamp := OmniLight3D.new()
+		Kit.inside_only(lamp)
 		lamp.position = built.lamps[i]
 		lamp.light_color = Color(style.lamp)
 		lamp.light_energy = style.lamp_energy
@@ -315,9 +322,9 @@ func _build_room(room: Dictionary) -> void:
 	_ground.visible = false      # The surroundings bring their own.
 	outside = Outside.build(self, kit, style, season, room, quality)
 	_room_root.add_child(outside)
-	outside.keep_lamps_inside(_room_root)
 	daylight.begin(style, _env.environment, gm, _room_root, kit.windows)
 	_sites_shown = -1
+	_own_shown = ""
 	_look_at_room()
 	if focus == Vector3.ZERO:
 		focus = focus_target
@@ -329,7 +336,7 @@ func _build_room(room: Dictionary) -> void:
 func _look_at_room() -> void:
 	var room := sim.room_data()
 	focus_target = Vector3(room.size[0] / 2.0, 0.75, room.size[1] / 2.0)
-	dist_target = 6.4 + maxf(room.size[0], room.size[1]) * 1.35
+	dist_target = 8.6 + maxf(room.size[0], room.size[1]) * 1.4
 
 ## Moves the camera close to the selected object, or back to the whole room when nothing is selected.
 func focus_selection() -> void:
@@ -388,13 +395,21 @@ func _check_held() -> void:
 		cancel_placement()
 
 func snap_camera() -> void:
-	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	camera.position = focus + dir * dist
+	var from := yaw - opening * 0.75
+	var tilt := pitch - opening * 0.12
+	var far := dist * (1.0 + opening * 1.1)
+	var dir := Vector3(sin(from) * cos(tilt), sin(tilt), cos(from) * cos(tilt))
+	camera.position = focus + dir * far
 	camera.look_at(focus)
-	Atmosphere.focus(camera, dist)
+	Atmosphere.focus(camera, far)
 	camera.h_offset = side_shift * dist * 0.05
 	for w in _walls:
 		w.node.visible = w.normal.dot(Vector3(dir.x, 0, dir.z)) > -0.05
+
+## Starts high above the neighborhood and glides to the room. For the first moment in a world.
+func open_shot() -> void:
+	opening = 1.0
+	create_tween().tween_property(self, "opening", 0.0, 3.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 func screen_pos(uid: int) -> Vector2:
 	## Where a device or piece of furniture appears on screen, for badges. (-1, -1) when hidden.
@@ -415,7 +430,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			dist_target = maxf(4.0, dist_target * 0.9)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			dist_target = minf(maxf(26.0, sim.room_data().size[0] * 2.0), dist_target * 1.1)
+			dist_target = minf(maxf(32.0, sim.room_data().size[0] * 2.3), dist_target * 1.1)
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			_dragging = event.pressed
 		elif event.button_index == MOUSE_BUTTON_RIGHT:

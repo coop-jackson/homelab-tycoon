@@ -61,6 +61,7 @@ func _run() -> void:
 				sim.history = [90.0, 100.0, 110.0, 120.0, 130.0, 60.0, 140.0]
 				if args.loan == "2": sim.bank.take(1)
 			for source in args.get("own", "").split(";", false): sim.own_power[source.get_slice("*", 0)] = int(source.get_slice("*", 1))
+			if args.has("own"): sim.layout_changed.emit()
 			for n in int(args.get("reviews", "0")): sim.critics.write()
 			if tab != "":
 				main.hud.open_tab(tab)

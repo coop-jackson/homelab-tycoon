@@ -568,16 +568,13 @@ func barrel(x: float, z: float, color: Color) -> void:
 	for y in [0.0, 0.26, 0.52]: p.drum(Vector3(0, y, 0), 0.215, 0.215, 0.04, color.darkened(0.15), Vector3.ZERO, 12)
 	p.end()
 
-## A table of solar panels leaning toward +z.
-func solar_table(x: float, z: float, turn: float, w := 3.0) -> void:
-	p.stand(x, z, turn)
+## A frame for solar panels leaning toward +z.
+func solar_frame(x: float, z: float, w := 3.0) -> void:
+	p.stand(x, z)
 	for s: float in [-0.35, 0.35]:
 		p.bar(Vector3(s * w, 0, -0.35), Vector3(0.06, 0.75, 0.06), c("metal"))
 		p.bar(Vector3(s * w, 0, 0.3), Vector3(0.06, 0.35, 0.06), c("metal"))
-	p.brick(Vector3(0, 0.52, 0), Vector3(w, 0.05, 1.3), c("metal").lightened(0.1), 0.01, Vector3(0.45, 0, 0))
-	p.kind = Paint.SOLAR
-	var up := Basis(Vector3.RIGHT, 0.45)
-	p.pane(Vector3(0, 0.545, 0) + up * Vector3(0, 0.03, 0.62), Vector2(w - 0.06, 1.24), Color("#274468").lerp(Color(style.bg_bottom), 0.15), Vector3(0.45 - PI / 2, 0, 0), Vector2(roundf(w * 2.0), 3))
+		p.brick(Vector3(s * w, 0.5, 0), Vector3(0.07, 0.04, 1.3), c("metal").lightened(0.1), 0.01, Vector3(0.45, 0, 0))
 	p.end()
 
 ## A lattice tower for power lines. Returns where the wires hang.

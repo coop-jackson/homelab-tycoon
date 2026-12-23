@@ -15,20 +15,22 @@ static func show(k: RefCounted, outside: Node3D, own: Dictionary, room: int) -> 
 	var places: Array = outside.roof_spots().map(func(t): return [outside.roof, t]) + outside.field_spots.map(func(t): return [outside.field, t])
 	var many := panels(own, room, places.size())
 	for n in many:
-		var p: Node3D = k.model("panel", _panel)
+		var p: Node3D = k.model("panel", func(parts): _panel(k, parts))
 		p.transform = places[n][1]
-		places[n][0].add_child(p)
+		_put(p, places[n][0], outside.LAYER)
 	var corner := 0
 	for id in own:
 		var kind: String = Content.table("power").sources[id].kind
 		if own[id] <= 0 or kind == "sun": continue
 		var thing := Node3D.new()
-		outside.yard.add_child(thing)
 		if kind == "wind":
 			thing.transform = outside.yard_spot()
 			_turbine(k, thing, outside, 1.0 if id == "windmill" else 1.25)
+			_put(thing, outside.yard, outside.LAYER)
 			continue
-		if corner >= CORNERS.size(): continue
+		if corner >= CORNERS.size():
+			thing.free()
+			continue
 		thing.transform = outside.yard_spot().translated_local(CORNERS[corner])
 		corner += 1
 		match id:
@@ -40,8 +42,12 @@ static func show(k: RefCounted, outside: Node3D, own: Dictionary, room: int) -> 
 			"fuel_cell": _fuel_cell(k, thing)
 			"reactor": _reactor(k, thing)
 		k.flatten(thing)
-	for holder in [outside.roof, outside.yard, outside.field]:
-		for m: GeometryInstance3D in holder.find_children("*", "MeshInstance3D", true, false): m.layers = outside.LAYER
+		_put(thing, outside.yard, outside.LAYER)
+
+## The layer must be set before a thing enters the scene. Changing it while a lamp shines on it crashes the engine.
+static func _put(n: Node3D, holder: Node3D, layer: int) -> void:
+	for m: GeometryInstance3D in n.find_children("*", "MeshInstance3D", true, false): m.layers = layer
+	holder.add_child(n)
 
 ## How many of the places carry a panel. Full when the shop has no more for this room.
 static func panels(own: Dictionary, room: int, places: int) -> int:

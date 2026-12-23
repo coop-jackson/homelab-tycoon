@@ -536,6 +536,7 @@ func snack(taste: float) -> String:
 ## A camera flash.
 func flash(at: Vector3) -> void:
 	var l := OmniLight3D.new()
+	Kit.inside_only(l)
 	l.position = at
 	l.light_energy = 3.5
 	l.omni_range = 3.0
@@ -760,6 +761,7 @@ func tool(id: String) -> Node3D:
 	if id == "torch":
 		kit.quad(n, Vector2(0.036, 0.036), Vector3(0, 0, 0.103), kit.led("fairy", 0))
 		var beam := SpotLight3D.new()
+		Kit.inside_only(beam)
 		beam.position = Vector3(0, 0, 0.09)
 		beam.rotation = Vector3(0.12, PI, 0)
 		beam.light_color = kit.color("fairy")

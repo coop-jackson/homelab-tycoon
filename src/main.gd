@@ -34,6 +34,7 @@ var persist := true          ## tests turn this off so they never touch the play
 var _last_day := 1
 var _look_shown := ""
 var _away_checked := false
+var _fresh := true          ## nobody has played in this world since it was opened
 var _hold := ""              ## "slow" or "pause" while a problem waits for the player
 var _go_on := false          ## the player picked a speed anyway
 var _still := 0.0            ## seconds since the last input
@@ -133,6 +134,7 @@ func _load(path: String) -> bool:
 	if ok:
 		world_path = path
 		_away_checked = false
+		_fresh = true
 		start_session(loaded)
 	return ok
 
@@ -155,6 +157,7 @@ func begin_new_world() -> void:
 	var fresh := Sim.new()
 	fresh.new_game()
 	start_session(fresh)
+	_fresh = true
 	show_title()
 	menu.open("new")
 
@@ -339,6 +342,8 @@ func resume() -> void:
 	world.side_shift = hud.view_shift()
 	world.controls = true
 	playing = true
+	if persist and _fresh: world.open_shot()
+	_fresh = false
 	if not _away_checked:
 		_away_checked = true
 		var earned := sim.earn_while_away(sim.away_seconds)

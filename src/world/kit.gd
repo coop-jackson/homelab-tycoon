@@ -162,6 +162,13 @@ func text(parent: Node3D, words: String, pos: Vector3, size: float, mat: Materia
 	return mi
 
 
+## A lamp that only shines on the room, not on the grass outside (layer 2). It looks calmer and saves a lot of shadows.
+## Always call it before the lamp enters the scene: changing layers while a lamp shines on something crashes the engine.
+static func inside_only(l: Light3D) -> void:
+	l.light_cull_mask = 0xFFFFFFFD
+	l.shadow_caster_mask = 0xFFFFFFFD
+
+
 # --- Merging --------------------------------------------------------------------------------------
 # A server is made of 30 small parts, and a data center has hundreds of servers. Merging the parts
 # into one mesh, shared by all copies, keeps the picture fast.

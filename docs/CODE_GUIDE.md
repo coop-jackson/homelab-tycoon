@@ -118,6 +118,13 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `city_parts.gd` | Houses, towers and trees for it |
 | `road_model.gd` | The road of the ride, the taxi and the trucks |
 | `stage.gd` | A 3D picture with its own light, for the map and the ride |
+| `outside.gd` | Everything around the room, and what hides when it would be in the way |
+| `outside_places.gd` | What stands around each of the six rooms: streets, houses, trees |
+| `outside_models.gd` | The shapes of houses, trees, fences and cars |
+| `outside_paint.gd` | Puts thousands of small shapes into a few large ones, so it stays fast |
+| `traffic.gd` | Cars, buses, bikes, the train and birds |
+| `passerby.gd` | People on the sidewalk |
+| `power_models.gd` | Solar panels on the roof, turbines and batteries in the yard |
 | `styles.gd` | The list of room designs and lights with their colors |
 | `atmosphere.gd` | Rain, dust, sunbeams, snow, fog and picture quality |
 | `daylight.gd` | Evening, night and morning |
@@ -184,6 +191,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `reviews.json` | What customers write |
 | `tips.json` | Explanations the character gives once |
 | `steps.json` | When the buttons and meters of the interface appear in a new game |
+| `outside.json` | How many cars and people are out, and when |
 | `audio.json` | Volumes and the order of the music |
 
 ### `shaders/` : surfaces
@@ -192,6 +200,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 |---|---|
 | `surface.gdshader` | Walls, floors and furniture |
 | `pattern.gdshaderinc` | The patterns the others use: planks, bricks, tiles, carpet |
+| `outside.gdshader`, `outside_glow.gdshader`, `outside_puff.gdshader` | The world outside: walls and grass, light at night, smoke and leaves |
 | `person.gdshader` | Skin, hair and clothes |
 | `screen.gdshader` | Computer screens |
 | `led.gdshader` | Blinking lights |
@@ -225,6 +234,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `ui_smoke.gd` | Plays the first minutes with real clicks and looks for anything that does not react |
 | `pacing_bot.gd` | A bot plays 150 days as well as it can. Shows how fast the game can go |
 | `human_bot.gd` | A bot plays slowly and makes mistakes like a person. Shows how the game feels in real minutes |
+| `outside_check.gd` | Used by `run_tests.gd`: makes sure no house or tree ever covers the room |
 | `screenshots.gd` | Takes pictures of any room, panel or time of day |
 
 ## Where do I find ...?

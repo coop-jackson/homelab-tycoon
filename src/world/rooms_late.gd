@@ -495,6 +495,7 @@ static func _datacenter(k: Kit, root: Node3D, walls: Dictionary, w: float, d: fl
 	# Soft cold light from above, next to the warm lamps.
 	for at in [Vector3(4.5, 2.9, 5.5), Vector3(13.5, 2.9, 5.5)]:
 		var cold := OmniLight3D.new()
+		Kit.inside_only(cold)
 		cold.position = at
 		cold.light_color = k.color(glow)
 		cold.light_energy = 0.7 * k.style.lamp_energy
