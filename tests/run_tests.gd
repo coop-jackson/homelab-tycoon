@@ -178,6 +178,20 @@ func _init() -> void:
 	_late_game_tests()
 	_edge_tests()
 
+	# Ranking.
+	s = fresh()
+	var last := -1.0
+	for rival in Content.rivals():
+		check(rival.income > last, "rivals are sorted by income: " + rival.name)
+		last = rival.income
+	check(s.rank() == Content.rivals().size() + 1, "a new lab is last")
+	s.history = [400.0, 400.0, 400.0]
+	s._check_rank()
+	check(s.rank() == 8 and s.stats.rivals_passed == 3, "earning more moves the lab up")
+	s.history = [0.0, 0.0, 0.0]
+	s._check_rank()
+	check(s.stats.rivals_passed == 3, "a bad week does not take the award away")
+
 	# Looks.
 	const Styles := preload("res://src/world/styles.gd")
 	for room in Styles.ROOMS:

@@ -50,7 +50,7 @@ var staff_jobs := []                      ## repairs by employees: job fields + 
 var incidents := []                       ## {uid, type, target, text, name, hours, cost, age}
 var achieved := {}
 var goal_index := 0
-var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_signed": 0, "incidents_fixed": 0, "covered": 0, "quiet_days": 0.0, "pets": 0}
+var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_signed": 0, "incidents_fixed": 0, "covered": 0, "quiet_days": 0.0, "pets": 0, "rivals_passed": 0}
 var history := []                         ## net income per finished day
 var today := 0.0
 var next_uid := 1
@@ -118,6 +118,7 @@ func _step(h: float) -> void:
 		if history.size() > 60:
 			history.pop_front()
 		today = 0.0
+		_check_rank()
 		if money < -150.0:
 			reputation = maxf(0.0, reputation - 3.0)
 			message.emit("You are in debt. Unpaid bills are hurting your reputation.", "bad")
@@ -1136,6 +1137,30 @@ func current_goal() -> Dictionary:
 	g.reward = snappedf(g.reward * grow, 250000.0)
 	g.text = g.text.replace("{goal}", commas(g.goal))
 	return g
+
+## What a rival lab earns per day by now. They grow slowly, so standing still means falling behind.
+func rival_income(rival: Dictionary) -> float:
+	return rival.income + rival.growth * day()
+
+## Your income for the ranking: the average of the last three days, so one repair bill does not matter.
+func average_day() -> float:
+	var last := history.slice(-3)
+	return 0.0 if last.is_empty() else last.reduce(func(a, b): return a + b, 0.0) / last.size()
+
+## 1 is the best place.
+func rank() -> int:
+	var mine := average_day()
+	return 1 + Content.rivals().filter(func(r): return rival_income(r) > mine).size()
+
+func _check_rank() -> void:
+	var passed := Content.rivals().size() + 1 - rank()
+	if passed <= stats.rivals_passed:
+		return
+	stats.rivals_passed = passed
+	reputation = minf(100.0, reputation + 1.5)
+	var behind := Content.rivals().filter(func(r): return rival_income(r) <= average_day())
+	behind.sort_custom(func(a, b): return rival_income(a) > rival_income(b))
+	message.emit("You passed %s. You are now number %d in the ranking." % [behind[0].name, rank()], "good")
 
 func _check_progress(net: float) -> void:
 	for a in Content.achievements():

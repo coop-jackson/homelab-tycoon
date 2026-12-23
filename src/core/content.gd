@@ -23,6 +23,7 @@ static func incidents() -> Dictionary: return table("incidents")
 static func achievements() -> Array: return table("achievements")
 static func specialties() -> Dictionary: return table("specialties")
 static func events() -> Dictionary: return table("events")
+static func rivals() -> Array: return table("rivals")
 static func goals() -> Array: return table("goals")
 
 ## Hardware and furniture share one inventory, so look the item up in both.

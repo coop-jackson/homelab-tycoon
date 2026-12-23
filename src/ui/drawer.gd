@@ -654,8 +654,33 @@ func _offer(info: Dictionary, have: bool, price: float, verb: String, buy: Calla
 
 # --- Awards and finances --------------------------------------------------------------------------
 
+## Every lab in town by daily income, with yours in between.
+func _ranking() -> void:
+	var sim := _sim()
+	_heading("Ranking", "Labs by income per day, averaged over three days.")
+	var v := _card()
+	v.add_theme_constant_override("separation", 3)
+	var all := Content.rivals().map(func(r): return {"name": r.name, "income": sim.rival_income(r), "text": r.text, "you": false})
+	all.append({"name": sim.world.name, "income": sim.average_day(), "text": "That's you.", "you": true})
+	all.sort_custom(func(a, b): return a.income > b.income or (a.income == b.income and b.you))
+	for n in all.size():
+		var row := k.row(8)
+		row.tooltip_text = all[n].text
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		v.add_child(row)
+		var place := k.label(str(n + 1), -2, "accent" if all[n].you else "muted", all[n].you)
+		place.custom_minimum_size.x = 22
+		row.add_child(place)
+		var name := k.label(all[n].name, -1, "accent" if all[n].you else "text", all[n].you)
+		name.clip_text = true
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name)
+		row.add_child(k.label("$" + Sim.commas(maxf(0.0, all[n].income)), -2, "accent" if all[n].you else "muted", all[n].you))
+
 func _tab_awards() -> void:
 	var sim := _sim()
+	_ranking()
+	_heading("Awards")
 	body.add_child(k.label("%d of %d earned" % [sim.achieved.size(), Content.achievements().size()], 0, "muted"))
 	for a in Content.achievements():
 		var done: bool = sim.achieved.has(a.id)
@@ -675,7 +700,7 @@ func _tab_awards() -> void:
 			var b := k.bar("accent", 5)
 			b.warn_at = 9.0
 			info.add_child(b)
-			_live.append(func(): b.put(sim.stat(a.stat), a.goal))
+			_live.append(func(): b.put(minf(sim.stat(a.stat), a.goal), a.goal))
 
 func _tab_finance() -> void:
 	var sim := _sim()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-12-23)
+
+- Ranking: ten rival labs to overtake, in the Awards tab.
+- Free spots for hardware are easier to see, even behind the character.
+- The same gig is no longer offered twice.
+
 ## 0.3.0 (2026-12-23)
 
 - A character lives in your lab: walks around, types, checks racks, repairs what breaks, pets the cat, waves when clicked.

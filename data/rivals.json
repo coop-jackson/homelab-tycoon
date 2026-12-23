@@ -1,0 +1,12 @@
+[
+  {"name": "Tim's Old Tablet",      "income": 12,       "growth": 0.4,    "text": "Hosts one website. It is about Tim."},
+  {"name": "Granny's Gigabytes",    "income": 70,       "growth": 1.2,    "text": "Family photos, recipes, and surprisingly good uptime."},
+  {"name": "The Garage Boys",       "income": 330,      "growth": 5,      "text": "Two brothers, one rack, many arguments."},
+  {"name": "Packet Farm",           "income": 1500,     "growth": 18,     "text": "A real farm. The chickens like the warm air."},
+  {"name": "Nimbus & Daughters",    "income": 6000,     "growth": 60,     "text": "Family business. Everyone is scared of the grandmother."},
+  {"name": "Blue Door Hosting",     "income": 22000,    "growth": 180,    "text": "Nobody has ever seen what is behind the door."},
+  {"name": "Cloud Nine and a Half", "income": 75000,    "growth": 500,    "text": "Named after a meeting that ran too long."},
+  {"name": "Northern Racks",        "income": 210000,   "growth": 1300,   "text": "Cools its halls by opening a window."},
+  {"name": "Monolith Data",         "income": 620000,   "growth": 3200,   "text": "Big, grey, and never answers the phone."},
+  {"name": "The Giant Cloud Company", "income": 1900000, "growth": 8000,  "text": "Has more lawyers than you have cables."}
+]
