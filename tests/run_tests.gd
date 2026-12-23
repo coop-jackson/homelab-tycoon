@@ -39,6 +39,13 @@ func _init() -> void:
 		var hw: Dictionary = Content.hardware()[t]
 		check(Content.furniture().values().any(func(f): return f.accepts.has(hw.form) and f.slots >= hw.slots and f.tier <= hw.tier), "has a home: " + t)
 
+	# The code guide names every file.
+	var pages := FileAccess.get_file_as_string("res://docs/CODE_GUIDE.md")
+	for folder in ["src", "src/core", "src/world", "src/ui", "data", "shaders", "tests"]:
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.get_extension() in ["gd", "json", "gdshader", "gdshaderinc"] and not file.begins_with("_"):
+				check(pages.contains("`%s`" % file), "docs/CODE_GUIDE.md explains %s/%s" % [folder, file])
+
 	# Placement.
 	var s := fresh()
 	check(not s.can_place("shelf", 0, 0, 0), "cannot overlap the desk")
