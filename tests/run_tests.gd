@@ -366,7 +366,7 @@ func _init() -> void:
 
 	# Album.
 	const Album := preload("res://src/core/album.gd")
-	var place := "user://worlds/zz-album-test.json"
+	var place := "user://worlds/zz-album-test-%d.json" % OS.get_process_id()
 	check(Album.pictures(place).is_empty() and Album.pictures("").is_empty(), "no album yet")
 	var shot := Image.create_empty(700, 900, false, Image.FORMAT_RGBA8)
 	shot.fill(Color.CORAL)
@@ -448,6 +448,7 @@ func _init() -> void:
 		s.buy("mini_pc", 12)
 		s.install_all("mini_pc")
 		s.world.trouble = how
+		s.story.state.next = INF      # Stories may break things whenever they like.
 		often[how] = 0
 		var last_one := -99.0
 		var gap := 99.0
@@ -1065,7 +1066,7 @@ func _art_tests() -> void:
 	var Makers := Content.Makers
 	var all: Dictionary = Makers.data()
 	var names := {}
-	for c in all.collection:
+	for c in all.collection + all.gifts:
 		var info := Content.item("art:" + c.id)
 		check(info.get("name", "") == c.name and info.price == c.price and not names.has(c.name), "painting %s is complete" % c.name)
 		names[c.name] = true

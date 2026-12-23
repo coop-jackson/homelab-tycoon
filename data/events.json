@@ -392,6 +392,31 @@
   "probe_3": {
     "title": "One bright pixel", "icon": "sparkles", "text": "It is awake. The first new picture shows the icy moon, and far behind it a small blue dot. Someone has drawn a circle around one bright pixel: that is your town, at night, with all your windows lit.",
     "when": {"chain": true}, "choices": [
-      {"text": "Print it as large as the wall allows", "effects": {"reputation": 14, "buff": {"kind": "demand", "path": "all", "mult": 1.2, "days": 10}}, "result": "Everyone who sees it stands still for a moment. Demand is up 20% for 10 days, but that is not why you look at it."},
-      {"text": "Sell postcards of the pixel", "effects": {"money_scaled": 3, "reputation": 6}, "result": "Eighty thousand people buy a picture of themselves, seen from very far away."}]}
+      {"text": "Print it as large as the wall allows", "effects": {"item": "art:15.496.5.x.1", "reputation": 14, "buff": {"kind": "demand", "path": "all", "mult": 1.2, "days": 10}}, "result": "Everyone who sees it stands still for a moment. Demand is up 20% for 10 days, but that is not why you look at it."},
+      {"text": "Sell postcards of the pixel", "effects": {"money_scaled": 3, "reputation": 6}, "result": "Eighty thousand people buy a picture of themselves, seen from very far away."}]},
+  "neighbor_paints": {
+    "title": "The painter next door", "icon": "paintbrush", "text": "Mr. Okafor from number 9 saw the pictures on your wall. He paints, too. In all these years nobody has asked to see it.",
+    "when": {"min_day": 8, "min_pictures": 1, "once": true}, "choices": [
+      {"text": "Ask to see it", "effects": {"item": "art:0.940.10.m.1", "reputation": 3}, "result": "It is the view from his kitchen. Your house is in it, very small, with a light on. He insists that you keep it."},
+      {"text": "Build him a website for all of them", "effects": {"job": {"label": "A gallery for Mr. Okafor", "hours": 4}, "item": "art:0.940.10.m.1", "reputation": 6}, "result": "The first visitor is his sister. The second one is not. He brings you a painting and a cake."}]},
+  "upside_down": {
+    "title": "Upside down", "icon": "rotate-cw", "text": "A visitor looks at one of your paintings for a long time. Then she says, very kindly, that it hangs upside down.",
+    "when": {"min_day": 10, "min_pictures": 2}, "choices": [
+      {"text": "Turn it around", "effects": {"reputation": 1}, "result": "Two days later somebody tells you, very kindly, that it hangs upside down."},
+      {"text": "It hangs the way the artist wanted", "effects": {"gamble": {"chance": 0.6, "win": {"reputation": 5}, "win_text": "She nods slowly and tells everyone about your eye.", "lose": {"reputation": -1}, "lose_text": "The artist happens to be her uncle."}}, "result": ""}]},
+  "mia_drawing": {
+    "title": "A drawing in the mail", "icon": "gift", "text": "Mia, age 7, has drawn your lab from memory. Every computer has a face. The biggest one is smiling.",
+    "when": {"min_day": 14, "once": true}, "choices": [
+      {"text": "Frame it, $15", "effects": {"money": -15, "item": "art:16.759.4.q.1", "reputation": 3}, "result": "You choose the frame for a long time."},
+      {"text": "Invite her whole class", "effects": {"guests": {"kind": "class", "count": 5}, "reputation": 5}, "result": "Mia checks every machine. \"This one is not smiling,\" she says. You promise to look into it."}]},
+  "cozy_magazine": {
+    "title": "Rooms With Character", "icon": "house", "text": "A magazine about cozy rooms wants to photograph your lab. They have never had one that hums.",
+    "when": {"min_day": 20, "min_comfort": 40}, "choices": [
+      {"text": "Come in, mind the cables", "effects": {"guests": {"kind": "film", "count": 2}, "reputation": 4, "buff": {"kind": "demand", "path": "all", "mult": 1.15, "days": 7}}, "result": "Six pages. The rug gets its own column. Demand is up 15% for 7 days."},
+      {"text": "Only with the cat on the cover", "effects": {"guests": {"kind": "film", "count": 1}, "gamble": {"chance": 0.7, "win": {"reputation": 9}, "win_text": "It is their best-selling issue ever.", "lose": {"reputation": 2}, "lose_text": "The cat leaves in the middle of the shoot. They print the empty chair. It is a very good picture of a chair."}}, "result": ""}]},
+  "good_copy": {
+    "title": "A very good copy", "icon": "star", "text": "An art expert leans in close. One of your paintings is a copy, she says. A better one than the original.",
+    "when": {"min_day": 40, "min_tier": 3, "min_pictures": 4, "once": true}, "choices": [
+      {"text": "Lend it to her for a lecture", "effects": {"reputation": 7}, "result": "It comes back with a list of questions and a fan letter."},
+      {"text": "Find out who painted it", "effects": {"job": {"label": "Follow a signature", "hours": 5}, "item": "art:17.953.4.w.2", "reputation": 4}, "result": "A retired bus driver. She is delighted that somebody noticed and sends you another one, signed this time."}]}
 }

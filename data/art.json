@@ -22,6 +22,12 @@
     "l": {"name": "Large",  "w": 1.05, "h": 1.32, "price": 130},
     "x": {"name": "Huge",   "w": 2.1,  "h": 1.25, "price": 280}
   },
+  "gifts": [
+    {"id": "15.496.5.x.1", "name": "One Bright Pixel", "by": "A probe, 1.4 billion km away", "price": 90000, "blurb": "You are in it."},
+    {"id": "0.940.10.m.1", "name": "View from Number 9", "by": "Mr. Okafor", "price": 80, "blurb": "Your house is in it, very small, with a light on."},
+    {"id": "16.759.4.q.1", "name": "The Lab, by Mia, 7", "by": "Mia", "price": 20, "blurb": "Every computer has a face."},
+    {"id": "17.953.4.w.2", "name": "Rush Hour", "by": "A retired bus driver", "price": 2600, "blurb": "Signed this time."}
+  ],
   "collection": [
     {"id": "0.10.1.w.1",       "name": "Late Shift Sunset",      "price": 45,    "by": "Odile Marrow",  "blurb": "Painted from the last window with the lights on."},
     {"id": "10.390.0.m.0",     "name": "Sleep Mode",             "price": 60,    "by": "Pim Halloway",  "blurb": "The model was paid in tuna."},

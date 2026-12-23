@@ -36,7 +36,7 @@ static func _art(type: String) -> Dictionary:
 	if p.size() < 5 or not data().sizes.has(p[3]) or not int(p[0]) in range(STYLES) or not int(p[2]) in range(data().palettes.size()): return {}
 	var size: Dictionary = data().sizes[p[3]]
 	var out := {"art": true, "style": int(p[0]), "seed": float(p[1]) / 10.0, "pal": int(p[2]), "w": size.w, "h": size.h, "size_name": size.name, "frame": clampi(int(p[4]), 0, 4), "tier": 1, "slots": 0, "form": "art"}
-	for c in data().collection:
+	for c in data().collection + data().gifts:
 		if type == "art:" + c.id:
 			out.merge({"name": c.name, "by": c.by, "blurb": c.blurb, "price": float(c.price), "comfort": 2 if c.price < 200 else (4 if c.price < 5000 else 7)})
 			return out
