@@ -25,7 +25,7 @@ var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
 var photographer: Photographer
-var settings := {"quality": "high", "size": 1.0, "nights": true, "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7, "on_problem": "slow"}    ## on_problem: go, slow or pause
+var settings := {"quality": "high", "size": 1.0, "nights": true, "awards": [], "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7, "on_problem": "slow"}    ## on_problem: go, slow or pause
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
@@ -83,10 +83,21 @@ func start_session(p_sim: Sim) -> void:
 	hud.menu_requested.connect(show_menu)
 	audio.attach(sim, hud)
 	photographer.attach(sim, world)
+	_open_wardrobe(sim.achieved.keys())
+	sim.achievement_unlocked.connect(func(a): _open_wardrobe([a.id]))
 	world.cat_petted.connect(func(_at): audio.play("purr"))
 	apply_look()
 	if sim.story.state.pending != "":
 		hud.card.ask(sim.story.state.pending)
+
+
+## Clothes that came with an award stay open in every world.
+func _open_wardrobe(awards: Array) -> void:
+	if not settings.awards is Array: settings.awards = []
+	var before: int = settings.awards.size()
+	for id in awards:
+		if not id in settings.awards: settings.awards.append(id)
+	if settings.awards.size() > before: _store_settings()
 
 
 # --- Worlds ---------------------------------------------------------------------------------------

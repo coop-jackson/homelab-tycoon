@@ -15,9 +15,12 @@ const IDEAS := {
 	"type": [14.0, 30.0, 3.0], "look": [4.0, 7.0, 3.0], "wipe": [6.0, 9.0, 1.6], "stretch": [2.8, 3.2, 0.8], "coffee": [9.0, 15.0, 1.5], "window": [7.0, 12.0, 1.2],
 	"pet": [5.0, 8.0, 1.6], "sit": [14.0, 28.0, 1.4], "tablet": [8.0, 14.0, 1.1], "groove": [4.0, 7.0, 0.5], "idle": [2.0, 5.0, 0.8],
 	"sleep": [10.0, 15.0, 0.12],     ## mostly at night, and only where there is a bed
+	"floor": [12.0, 22.0, 0.8], "sweep": [8.0, 13.0, 1.0], "call": [8.0, 13.0, 0.8], "eat": [8.0, 11.0, 0.9], "workout": [6.5, 9.5, 0.5], "selfie": [4.6, 5.2, 0.4],
+	"chat": [8.0, 13.0, 2.6],        ## needs somebody else who has time
 	"enjoy": [8.0, 14.0, 1.0]}       ## something with the decor, see decor_use.gd
 const TOOLS := {"fix": "wrench", "wipe": "cloth", "coffee": "mug", "tablet": "tablet", "relax": "tablet",
-	"drink": "soda", "water": "can", "feed": "food", "read": "book", "draw": "marker", "rally": "paddle", "juggle": "paddle"}
+	"drink": "soda", "water": "can", "feed": "food", "floor": "laptop", "sweep": "broom", "call": "phone", "selfie": "phone",
+	"read": "book", "draw": "marker", "rally": "paddle", "juggle": "paddle"}
 
 var sim: Sim
 var people: Node                  ## people.gd
@@ -176,6 +179,9 @@ func _wish(id: String) -> float:
 	if id in ["sit", "coffee"] and (hour > 21.0 or hour < 7.0): often *= 1.8
 	if id == "groove" and not sim.incidents.is_empty(): often = 0.0
 	if id == "enjoy": often = people.uses.appeal()
+	if id == "eat" and (absf(hour - 12.5) < 1.5 or absf(hour - 19.0) < 1.5): often *= 3.0
+	if id == "workout" and hour > 6.0 and hour < 9.5: often *= 3.0
+	if id == "chat" and people.crew.is_empty(): often = 0.0
 	if id == "sleep" and people.world.daylight.night > 0.6: often = 9.0
 	return often
 
@@ -220,6 +226,10 @@ func _begin() -> void:
 		people.pet_cat()
 		people.say(self, "cat", 0.25)
 	elif act == "sleep": people.say(self, "sleep", 0.7)
+	elif act == "call": people.say(self, "call", 0.6)
+	elif act == "eat": people.say(self, "eat", 0.3)
+	elif act == "workout": people.say(self, "workout", 0.3)
+	elif act == "chat" and plan.get("opens", false): people.small_talk(self, plan.with)
 
 ## Furniture moved. Makes sure it stands on free floor and still has a way.
 func floor_changed() -> void:
@@ -356,6 +366,17 @@ func _pose(delta: float) -> void:
 				_pose_cheer()
 				speed = 18.0
 			"shrug": _pose_shrug()
+			"floor": _pose_floor(life)
+			"sweep":
+				_pose_sweep()
+				speed = 14.0
+			"call": _pose_call(life)
+			"eat": _pose_eat(life)
+			"workout":
+				_pose_workout()
+				speed = 22.0
+			"selfie": _pose_selfie()
+			"chat": _pose_chat(life)
 			"play":
 				_pose_play()
 				speed = 18.0
@@ -376,7 +397,7 @@ func _pose(delta: float) -> void:
 			"explain": _pose_explain(life)
 			"toss": _pose_toss()
 			_: _glance(life)
-	var busy: bool = arrived and (plan.has("seat") or act in ["fix", "pet"])     # Too busy to turn around.
+	var busy: bool = arrived and (plan.has("seat") or act in ["fix", "pet", "floor", "chat"])     # Too busy to turn around.
 	if _greet > 0.0 and _hop.is_empty():
 		_pose_wave()
 		speed = 13.0
@@ -629,10 +650,121 @@ func _pose_shrug() -> void:
 	hands[0] = hands[0].lerp(Vector3(0.29, 0.2, 0.13), up)
 	hands[1] = Vector3(-0.13, 0.17, 0.2).lerp(Vector3(-0.27, 0.19, 0.15), up)
 
+# --- Poses for the rest of the day -----------------------------------------------------------------
+
+## On the floor with the laptop, legs stretched out. Where every lab begins.
+func _pose_floor(life: float) -> void:
+	hips = Vector3(0, 0.075, -0.1)
+	turn.x = 0.12
+	for i in 2:
+		feet[i] = Vector3(0.07 - 0.14 * i, 0.0, 0.17 + 0.012 * sin(life * 1.6 + i * 2.0))
+		toes[i] = -0.35
+	var burst := smoothstep(-0.5, -0.2, sin(_t * 0.8 + _own))
+	hands[1] = Vector3(-0.08, 0.135, 0.165 + 0.006 * sin(_t * 9.0) * burst)
+	hands[0] = Vector3(0.065, 0.14 + 0.02 * maxf(0.0, sin(_t * 17.0)) * burst, 0.17)
+	gaze = Vector3(0.22 + 0.04 * sin(_t * 0.9), 0.08 * sin(_t * 0.6), 0.03 * sin(_t * 0.4))
+	grip_turn = Vector3.ZERO
+	if fmod(_t, 9.0) > 7.4:
+		hands[0] = Vector3(0.045, 0.385, 0.175)
+		gaze.x = -0.05
+
+## Long strokes from the right to the left, then a look at the result.
+func _pose_sweep() -> void:
+	var rest_now := smoothstep(6.4, 6.8, fmod(_t, 8.0))
+	var stroke := sin(_t * 2.7) * (1.0 - rest_now)
+	hips = Vector3(0.03 * stroke, STAND - 0.012, 0)
+	turn = Vector3(0.17 * (1.0 - rest_now), 0.3 * stroke, 0)
+	gaze = Vector3(lerpf(0.26, 0.05, rest_now), 0.12 * stroke, 0)
+	feet[0].z = 0.05
+	feet[1].z = -0.05
+	hands[1] = Vector3(-0.05 + 0.06 * stroke, 0.17, 0.2)
+	hands[0] = Vector3(0.03 + 0.05 * stroke, 0.31, 0.15)
+	elbows = Vector3(0.9, -0.4, -0.4)
+	grip_turn = Vector3(-0.36 * (1.0 - rest_now), 0.1 * stroke, 0.3 * stroke)
+
+## The phone at the ear, the other hand explains. Now and then a nod, and a few small steps on the spot.
+func _pose_call(life: float) -> void:
+	var talk := smoothstep(-0.2, 0.2, sin(_t * 0.9 + _own))
+	hips.x = 0.022 * sin(life * 0.8)
+	turn = Vector3(0.03, 0.12 * sin(_t * 0.55), 0)
+	gaze = Vector3(-0.02 + 0.13 * maxf(0.0, sin(_t * 5.0)) * (1.0 - talk), 0.22 * sin(_t * 0.5), 0.1)
+	hands[1] = Vector3(-0.205, 0.545, 0.075)
+	elbows = Vector3(0.8, -0.75, 0.1)
+	hands[0] = Vector3(0.155, 0.06, 0.05).lerp(Vector3(0.2 + 0.03 * sin(_t * 3.1), 0.2 + 0.05 * sin(_t * 4.7), 0.17), talk)
+	grip_turn = Vector3(0.1, 0, 0.12)
+
+func _pose_eat(life: float) -> void:
+	_glance(life)
+	var round := fmod(_t, 2.9)
+	var bite := smoothstep(0.7, 1.1, round) * smoothstep(1.9, 1.6, round)
+	hands[1] = Vector3(-0.1, 0.24, 0.18).lerp(Vector3(-0.065, 0.45, 0.225), bite)
+	hands[0] = Vector3(0.155, 0.06, 0.06)
+	elbows = Vector3(0.9, -0.5, -0.4)
+	gaze.x = lerpf(0.05 + 0.03 * sin(_t * 11.0) * smoothstep(1.9, 2.1, round), 0.06, bite)      # chews
+	gaze.y *= 1.0 - bite
+
+## Jumping jacks, then squats, then hands on the knees.
+func _pose_workout() -> void:
+	if _t < 3.6:
+		var open := 0.5 - 0.5 * cos(_t * 8.4)
+		hips.y += 0.05 * absf(sin(_t * 8.4))
+		elbows = Vector3(1.0, -0.1, -0.1)
+		for i in 2:
+			var side := 1.0 - 2.0 * i
+			feet[i] = Vector3(side * lerpf(0.05, 0.14, open), 0.045 * absf(sin(_t * 8.4)), 0)
+			hands[i] = Vector3(side * lerpf(0.2, 0.13, open), lerpf(0.05, 0.59, open), 0.02)
+	elif _t < 7.4:
+		var low := 0.5 - 0.5 * cos((_t - 3.6) * 3.3)
+		hips = Vector3(0, STAND - 0.16 * low, -0.07 * low)
+		turn.x = 0.42 * low
+		gaze.x = -0.25 * low
+		for i in 2:
+			feet[i].x = 0.1 - 0.2 * i
+			hands[i] = Vector3(0.14 - 0.28 * i, lerpf(0.05, 0.3, low), lerpf(0.04, 0.27, low))
+	else:
+		hips = Vector3(0, STAND - 0.05, -0.05)
+		turn.x = 0.5 + 0.04 * sin(_t * 6.0)
+		gaze.x = -0.2
+		for i in 2: hands[i] = Vector3(0.09 - 0.18 * i, 0.03, 0.24)
+
+## Back to the rack, arm out, fingers up. The flash comes at three.
+func _pose_selfie() -> void:
+	var up := smoothstep(0.2, 0.9, _t) * smoothstep(4.6, 4.1, _t)
+	elbows = Vector3(0.8, -0.4, -0.2)
+	hands[1] = hands[1].lerp(Vector3(-0.17, 0.47, 0.25), up)
+	hands[0] = hands[0].lerp(Vector3(0.2, 0.46, 0.12), up)
+	turn = Vector3(-0.08 * up, -0.12 * up, 0)
+	gaze = Vector3(-0.12, -0.2, 0.14) * up
+	grip_turn = Vector3(0.1, PI, 0)
+	if _t > 3.0 and not _done:
+		_done = true
+		people.flash(grip.global_position)
+
+## Takes turns with the other one. Whoever listens nods.
+func _pose_chat(life: float) -> void:
+	var mine: bool = (fmod(_t, 4.4) < 2.2) == bool(plan.get("opens", false))
+	hips.x = 0.018 * sin(life * 0.7)
+	elbows = Vector3(0.85, -0.5, -0.3)
+	if mine:
+		var beat := sin(_t * 3.4)
+		turn = Vector3(0.05, 0.08 * beat, 0)
+		gaze = Vector3(0.03 * beat, 0.05 * beat, 0.05 * sin(_t * 1.7))
+		hands[0] = Vector3(0.18, 0.18 + 0.06 * maxf(0.0, beat), 0.16)
+		hands[1] = Vector3(-0.18, 0.18 + 0.06 * maxf(0.0, -beat), 0.16)
+	else:
+		gaze = Vector3(0.02 + 0.12 * maxf(0.0, sin(_t * 5.6)), 0, 0.07 * sin(_t * 0.9))
+		if fmod(_own, 2.0) < 1.0:
+			hands[1] = Vector3(-0.04, 0.375, 0.17)
+			hands[0] = Vector3(-0.05, 0.19, 0.15)
+		else:
+			for i in 2: hands[i] = Vector3(0.155 - 0.31 * i, 0.06, 0.05)
+
+
 # --- Poses for decor -------------------------------------------------------------------------------
 
 func _tool() -> String:
 	if act == "drink" and _t < 1.6: return ""
+	if act == "eat": return people.snack(_own)
 	if act == "relax" and plan.has("of"): return "book" if _own > 5.0 else "tablet"
 	return TOOLS.get(act, "")
 

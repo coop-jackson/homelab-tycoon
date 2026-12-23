@@ -7,6 +7,7 @@ signal changed(look: Dictionary)
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Kit := preload("res://src/world/kit.gd")
 const Looks := preload("res://src/core/looks.gd")
+const Content := preload("res://src/core/content.gd")
 const Model := preload("res://src/world/person_model.gd")
 
 const STAGE := Vector2(250, 372)
@@ -15,6 +16,9 @@ const WAIT_AFTER_DRAG := 2.5
 
 var k: UiKit
 var look := {}
+var earned := []             ## ids of awards, which open more clothes
+var _shown := {}             ## what the preview wears: the look, or something locked on top of it
+var _hint: Label
 var _rows := {}              ## row name -> {shape: Label, dots: HBoxContainer}
 var _kit: Kit
 var _view: SubViewport
@@ -26,9 +30,11 @@ var _wait := 0.0
 var _joy := 0.0              ## a small jump after every change
 var _life := 0.0
 
-func setup(kit: UiKit, p_look: Dictionary) -> void:
+func setup(kit: UiKit, p_look: Dictionary, p_earned := []) -> void:
 	k = kit
 	look = Looks.clean(p_look)
+	earned = p_earned
+	_shown = look.duplicate()
 	add_theme_constant_override("separation", 18)
 	var left := k.col(10)
 	left.size_flags_horizontal = SIZE_SHRINK_BEGIN
@@ -42,6 +48,10 @@ func setup(kit: UiKit, p_look: Dictionary) -> void:
 	add_child(right)
 	for row in Looks.data().rows:
 		_build_row(right, row)
+	_hint = k.label("", -1, "accent", false, true)
+	_hint.custom_minimum_size = Vector2(0, 40)
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	right.add_child(_hint)
 	_refresh()
 
 
@@ -190,38 +200,57 @@ func _arrow(row: Dictionary, step: int) -> Button:
 
 func _turn_page(part: String, step: int) -> void:
 	var list := Looks.options(part)
-	_pick(part, list[posmod(Looks.index_of(look, part) + step, list.size())].id)
+	_pick(part, list[posmod(Looks.index_of(_shown, part) + step, list.size())].id)
 
+## Everything can be tried on. Clothes that are not earned yet stay in the shop window: they are not saved.
 func _pick(part: String, id: String) -> void:
-	if look[part] == id:
+	if _shown[part] == id:
 		return
-	look[part] = id
+	var open := Looks.is_open(part, id, earned) if not Looks.PALETTES.has(part) else true
+	_shown = look.duplicate()
+	_shown[part] = id
+	if open: look[part] = id
 	_refresh()
-	_joy = 0.55
-	changed.emit(look.duplicate())
+	if open:
+		_joy = 0.55
+		changed.emit(look.duplicate())
 
 func _surprise() -> void:
 	look = Looks.clean(Looks.random_look())
+	_shown = look.duplicate()
 	_refresh()
 	_joy = 1.1
 	changed.emit(look.duplicate())
 
 ## Shows the current look everywhere.
 func _refresh() -> void:
-	_person.dress(_kit, look)
+	_person.dress(_kit, _shown)
+	var locked := {}
 	for id in _rows:
 		var row: Dictionary = _rows[id]
 		var data: Dictionary = row.data
 		var part: String = data.get("color", "")
 		if data.has("shape"):
-			var shape := Looks.option(look, data.shape)
+			var shape := Looks.option(_shown, data.shape)
 			row.word.text = shape.name
+			var open := Looks.is_open(data.shape, shape.id, earned)
+			row.word.add_theme_color_override("font_color", k.c("text" if open else "muted"))
+			if not open: locked = shape
 			part = shape.get("color", part)
-			row.dots.visible = shape.id != "none"     # Colors of things nobody wears would only confuse.
+			row.dots.visible = shape.id != "none" and part != ""     # Colors of things nobody wears would only confuse.
 		else:
-			row.word.text = Looks.option(look, part).name
+			row.word.text = Looks.option(_shown, part).name
 		if part != "":
 			_show_dots(row, part)
+	if locked.is_empty():
+		var closed := 0
+		for part in Looks.data().shapes: closed += Looks.options(part).filter(func(o): return not Looks.is_open(part, o.id, earned)).size()
+		_hint.text = "%d more pieces come with awards." % closed if closed > 1 else ("One more piece comes with an award." if closed == 1 else "Your wardrobe is complete.")
+		_hint.add_theme_color_override("font_color", k.c("muted"))
+	else:
+		var award: Dictionary = Content.achievements().filter(func(a): return a.id == locked.earn)[0]
+		_hint.text = "%s: locked. %s" % [locked.name, award.text]
+		_hint.add_theme_color_override("font_color", k.c("accent"))
 
 func _show_dots(row: Dictionary, part: String) -> void:
 	var dots: Control = row.dots
@@ -239,7 +268,7 @@ func _show_dots(row: Dictionary, part: String) -> void:
 			b.pressed.connect(_pick.bind(part, o.id))
 			dots.add_child(b)
 	for b in dots.get_children():
-		if not b.is_queued_for_deletion(): _paint_dot(b, Color(Looks.options(part).filter(func(o): return o.id == b.get_meta("id"))[0].color), look[part] == b.get_meta("id"))
+		if not b.is_queued_for_deletion(): _paint_dot(b, Color(Looks.options(part).filter(func(o): return o.id == b.get_meta("id"))[0].color), _shown[part] == b.get_meta("id"))
 
 func _paint_dot(b: Button, color: Color, on: bool) -> void:
 	for state in ["normal", "hover", "pressed"]:

@@ -35,6 +35,26 @@ static func option(look: Dictionary, part: String) -> Dictionary:
 static func color(look: Dictionary, part: String) -> Color:
 	return Color(option(look, part).color)
 
+## Some clothes are rewards. earned lists the ids of the awards someone has, in any world.
+static func is_open(part: String, id: String, earned: Array) -> bool:
+	for o in options(part):
+		if o.id == id: return not o.has("earn") or o.earn in earned
+	return false
+
+## What an award adds to the wardrobe: a list of options.
+static func rewards(award: String) -> Array:
+	var out := []
+	for part in data().shapes:
+		out += options(part).filter(func(o): return o.get("earn", "") == award)
+	return out
+
+## The same look without anything that is not earned yet.
+static func only_earned(look: Dictionary, earned: Array) -> Dictionary:
+	var out := look.duplicate()
+	for part in data().shapes:
+		if not is_open(part, look[part], earned): out[part] = data()["default"][part]
+	return out
+
 ## A complete look from anything, like a part of an old save. What is missing or unknown becomes the default.
 static func clean(from: Variant) -> Dictionary:
 	var look: Dictionary = from if from is Dictionary else {}
@@ -50,7 +70,8 @@ static func random_look(seed_value := 0) -> Dictionary:
 	else: rng.randomize()
 	var look := {}
 	for part in data()["default"]:
-		var list := options(part)
+		if part == "footwear": continue      # Comes last, so that older employees keep their faces.
+		var list := options(part).filter(func(o): return not o.has("earn"))
 		look[part] = list[rng.randi() % list.size()].id
 	# Fun hair colors, hats and beards are nicer when not everybody has them.
 	if option(look, "hair_color").get("fun", false) and rng.randf() < 0.55:
@@ -62,6 +83,7 @@ static func random_look(seed_value := 0) -> Dictionary:
 		look.beard = "none"
 		look.hat = "none"
 	look.merge(data().outfits[rng.randi() % data().outfits.size()], true)
+	look.footwear = options("footwear")[rng.randi() % options("footwear").size()].id if rng.randf() < 0.35 else "sneakers"
 	return look
 
 ## An employee: always the same person for the same job, dressed for it.

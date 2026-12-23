@@ -359,6 +359,19 @@ func plan(who: Person, id: String) -> Dictionary:
 		"sit": return _seat(who)
 		"sleep": return _nap(who)
 		"enjoy": return uses.plan(who)
+		"chat": return _company(who)
+		"selfie":
+			var racks := sim.furniture.filter(func(f): return Models.is_rack(f.type) and f.slots.any(func(u): return u != 0))
+			if racks.is_empty(): return {}
+			var p := _at_furniture(who, _nearby_furniture(who, racks), id, 0.9)
+			if not p.is_empty(): p.face += PI + 0.25
+			return p
+		"floor", "workout":
+			# These need room around them.
+			var free := _area.keys().filter(func(t): return usable(who, t) and [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT].filter(func(d): return is_open(t + d)).size() >= 3)
+			if free.is_empty(): return {}
+			var t: Vector2i = _some_nearby(who, free, middle)
+			return {"act": id, "tile": t, "at": middle(t), "face": randf_range(0.0, 1.5)}
 	return _wander(who, id)
 
 func _wander(who: Person, id: String) -> Dictionary:
@@ -414,6 +427,51 @@ func _seat(who: Person) -> Dictionary:
 		desk.merge({"act": "sit", "face": desk.face + PI * 0.8, "seconds": randf_range(9.0, 16.0)}, true)
 		return desk
 	return {}
+
+## Somebody to talk to: not working, not sitting, standing around anyway.
+func _company(who: Person) -> Dictionary:
+	for p in everyone():
+		if p == who or not p.visible or p.walking() or p.want != "idle" or p._greet > 0.0 or p.plan.has("seat") or not p.act in ["idle", "look", "coffee", "tablet", "window", "stretch", "eat", "wipe"]: continue
+		var best := {}
+		var cost := INF
+		for i in 8:
+			var a := i * TAU / 8.0
+			var at: Vector3 = p.position * Vector3(1, 0, 1) + Vector3(sin(a), 0, cos(a)) * 0.78
+			if usable(who, _tile(at)) and _clear(at, at) and at.distance_to(who.position) < cost:
+				cost = at.distance_to(who.position)
+				best = {"act": "chat", "tile": _tile(at), "at": at, "face": a + PI, "with": p, "opens": true, "seconds": randf_range(8.0, 13.0)}
+		if not best.is_empty(): return best
+	return {}
+
+## Two lines, one after the other. The other one stops what it was doing, or was just leaving.
+func small_talk(a: Person, b: Person) -> void:
+	if not is_instance_valid(b) or b.walking() or b.want != "idle" or b.position.distance_to(a.position) > 1.0:
+		a.start({"act": "idle"})
+		return
+	b.start({"act": "chat", "seconds": a._left, "tile": b.tile, "at": b.position * Vector3(1, 0, 1), "face": a.plan.face + PI})
+	if _quiet > 0.0 or not world.controls: return
+	_quiet = QUIET_SECONDS
+	var talk: Array = Content.table("chatter").talks.pick_random()
+	said.emit(talk[0], a)
+	var answer := b.create_tween()        # Ends by itself when the other one leaves the lab for good.
+	answer.tween_interval(2.6)
+	answer.tween_callback(func(): if b.act == "chat": said.emit(talk[1], b))
+
+## What there is to eat. Warm days are for ice cream.
+func snack(taste: float) -> String:
+	if sim.season().id == "summer" and taste > 3.0: return "ice_cream"
+	return ["pizza", "apple", "noodles"][int(taste) % 3]
+
+## A camera flash.
+func flash(at: Vector3) -> void:
+	var l := OmniLight3D.new()
+	l.position = at
+	l.light_energy = 3.5
+	l.omni_range = 3.0
+	add_child(l)
+	var t := l.create_tween()
+	t.tween_property(l, "light_energy", 0.0, 0.22)
+	t.tween_callback(l.queue_free)
 
 ## The bed of this room, or {}.
 func bed() -> Dictionary:
@@ -587,6 +645,43 @@ func tool(id: String) -> Node3D:
 		"torch":
 			s.limb(Vector3(0, 0, -0.04), Vector3(0, 0, 0.05), 0.015, 0.015, kit.color("yellow"))
 			s.limb(Vector3(0, 0, 0.055), Vector3(0, 0, 0.075), 0.017, 0.026, kit.color("dark"))
+		"phone":
+			s.box(Vector3(0.0, 0.03, 0.012), Vector3(0.05, 0.1, 0.012), kit.color("dark"), Vector3.ZERO, 0.005)
+			s.box(Vector3(0.0, 0.03, 0.019), Vector3(0.042, 0.086, 0.002), kit.color("led_busy").lerp(Color.WHITE, 0.3), Vector3.ZERO, 0.0)
+			s.ball(Vector3(0.013, 0.065, 0.004), Vector3(0.006, 0.006, 0.003), Color("#1d1d22"))
+		"laptop":
+			# On the lap: the right hand rests on its corner.
+			s.box(Vector3(0.08, -0.025, 0.03), Vector3(0.27, 0.014, 0.18), kit.color("metal"), Vector3.ZERO, 0.005)
+			s.box(Vector3(0.08, -0.0165, 0.045), Vector3(0.22, 0.003, 0.09), kit.color("dark"), Vector3.ZERO, 0.0)
+			s.box(Vector3(0.08, 0.065, 0.143), Vector3(0.27, 0.175, 0.011), kit.color("metal"), Vector3(0.24, 0, 0), 0.005)
+			s.box(Vector3(0.08, 0.066, 0.1365), Vector3(0.245, 0.15, 0.002), kit.color("screen_ink").lerp(kit.color("screen_bg"), 0.55), Vector3(0.24, 0, 0), 0.0)
+		"broom":
+			var stick := kit.color("wood")
+			s.limb(Vector3(0, 0.3, 0.02), Vector3(0, -0.45, 0.02), 0.0115, 0.0115, stick)
+			s.box(Vector3(0, -0.46, 0.02), Vector3(0.17, 0.035, 0.04), kit.color("accent"), Vector3.ZERO, 0.01)
+			for i in 7: s.limb(Vector3(-0.069 + i * 0.023, -0.47, 0.02), Vector3(-0.081 + i * 0.027, -0.55, 0.02), 0.013, 0.015, kit.color("yellow").darkened(0.04 * (i % 2)))
+		"pizza":
+			var tip := Vector3(0.02, 0.012, 0.115)
+			for i in 5:
+				var t := i / 4.0
+				s.box(Vector3(0.02, 0.012, lerpf(0.035, 0.108, t)), Vector3(lerpf(0.085, 0.012, t), 0.009, 0.022), Color("#f0c050"), Vector3.ZERO, 0.002)
+			s.limb(Vector3(-0.025, 0.014, 0.022), Vector3(0.065, 0.014, 0.022), 0.0115, 0.0115, Color("#c98a45"))
+			for p in [Vector3(0.0, 0.018, 0.045), Vector3(0.036, 0.018, 0.052), Vector3(0.017, 0.018, 0.074)]: s.ball(p, Vector3(0.011, 0.003, 0.011), Color("#c4442f"))
+			s.ball(tip, Vector3(0.006, 0.005, 0.006), Color("#f0c050"))
+		"apple":
+			s.ball(Vector3(0.015, 0.02, 0.05), Vector3(0.036, 0.034, 0.036), Color("#d0463c", 0.7))
+			s.limb(Vector3(0.015, 0.05, 0.05), Vector3(0.02, 0.07, 0.05), 0.004, 0.0035, Color("#6b4a32"))
+			s.ball(Vector3(0.03, 0.062, 0.05), Vector3(0.016, 0.004, 0.009), Color("#6a9a56"), Vector3(0, 0, 0.4))
+		"noodles":
+			s.lathe([Vector2(0.0, -0.035), Vector2(0.026, -0.035), Vector2(0.038, 0.03), Vector2(0.036, 0.034), Vector2(0.0, 0.028)], kit.color("accent"), Transform3D(Basis(), Vector3(0.015, 0.0, 0.045)))
+			s.lathe([Vector2(0.0305, -0.012), Vector2(0.0345, 0.01), Vector2(0.0335, 0.012)], kit.color("paper"), Transform3D(Basis(), Vector3(0.015, 0.0, 0.045)))
+			for i in 5: s.ball(Vector3(0.015 + 0.016 * sin(i * 2.2), 0.034, 0.045 + 0.016 * cos(i * 2.2)), Vector3(0.013, 0.007, 0.013), Color("#f2d58c"))
+			for i in 2: s.limb(Vector3(0.022 + i * 0.008, 0.03, 0.05), Vector3(0.055 + i * 0.01, 0.1, 0.06), 0.003, 0.0035, Color("#b5794a"))
+		"ice_cream":
+			s.lathe([Vector2(0.0, -0.05), Vector2(0.008, -0.045), Vector2(0.03, 0.03), Vector2(0.027, 0.034), Vector2(0.0, 0.03)], Color("#dba35c"), Transform3D(Basis(), Vector3(0.012, 0.0, 0.04)))
+			s.ball(Vector3(0.012, 0.045, 0.04), Vector3(0.034, 0.03, 0.034), Color("#f6b6bd"))
+			s.ball(Vector3(0.014, 0.083, 0.04), Vector3(0.027, 0.025, 0.027), Color("#fbf0dc"))
+			s.ball(Vector3(0.016, 0.111, 0.04), Vector3(0.009, 0.009, 0.009), Color("#c4304a", 0.4))
 		_: uses.tool(id, s, kit)
 	var n := _finish(s)
 	if id == "torch":

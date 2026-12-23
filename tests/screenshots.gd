@@ -133,6 +133,10 @@ func show_act(main: Node, act: String) -> void:
 		you.start({"act": "idle", "tile": people._any_tile(you), "at": people.middle(people._any_tile(you))})
 		return
 	else:
+		if act == "chat":
+			for p in people.crew:
+				p.start({"act": "idle", "seconds": 9.0})
+				p.skip_walk()
 		you.start(people.plan(you, act) if act in you.IDEAS else {"act": act, "face": main.world.yaw})
 	you.skip_walk()
 

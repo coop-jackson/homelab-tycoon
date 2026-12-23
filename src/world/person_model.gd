@@ -19,6 +19,10 @@ const LOWER := 0.155                         ## elbow to the middle of the hand
 const HEAD := Vector3(0.205, 0.195, 0.188)   ## half the size of the head
 const SQUARE := 2.35
 const INK := Color("#33292b")
+const GOLD := Color("#e8b84a", 0.45)          ## alpha is how shiny a color is
+const COAT := Color("#f3f1ea")
+const LONG_TOPS := ["lab_coat", "bathrobe"]   ## tops that hang over the legs
+const HAIR_FREE := ["none", "party", "cat_ears", "crown"]    ## hats that leave the hair alone
 
 # The pose. Left is 0 and +x, right is 1 and -x. Angles in radians.
 var hips := Vector3(0, STAND, 0)
@@ -178,7 +182,17 @@ func dress(kit: Kit, look: Dictionary) -> void:
 		c[part] = Looks.color(look, part)
 	c.sock = Color("#f3ece0") if (c.shoes as Color).get_luminance() < 0.6 else (c.top_color as Color)
 	c.cuff = _shade(c.bottom_color, 0.1)
-	_has_skirt = look.bottom == "skirt"
+	c.sleeve = c.top_color
+	c.wrist = _shade(c.top_color, 0.13)
+	match look.top:
+		"jumper": c.wrist = _stripe(c.top_color)
+		"lab_coat":
+			c.sleeve = COAT
+			c.wrist = c.top_color
+		"suit": c.wrist = COAT
+		"puffer": c.sleeve = _shade(c.top_color, 0.28)
+		"bathrobe": c.wrist = c.top_color.lerp(Color.WHITE, 0.45)
+	_has_skirt = look.bottom == "skirt" or look.top in LONG_TOPS
 
 	var body := Sculpt.new()
 	_torso(body, look, c)
@@ -188,7 +202,8 @@ func dress(kit: Kit, look: Dictionary) -> void:
 	_seat(seat, look, c)
 	_wear(_hips, seat, mat)
 	var skirt := Sculpt.new()
-	if _has_skirt:
+	if look.top in LONG_TOPS: _coat_tails(skirt, look, c)
+	if look.bottom == "skirt":
 		skirt.lathe([Vector2(0.12, -0.06), Vector2(0.17, -0.172), Vector2(0.198, -0.178), Vector2(0.203, -0.165), Vector2(0.182, -0.09), Vector2(0.158, -0.01), Vector2(0.142, 0.03), Vector2(0.0, 0.036)], c.bottom_color, Transform3D.IDENTITY, 0.86)
 	_wear(_skirt, skirt, mat)
 	for i in 2:
@@ -256,6 +271,17 @@ func _torso(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 			for i in 4:
 				s.ball(Vector3(0, 0.05 + i * 0.075, [0.1225, 0.1255, 0.1205, 0.1045][i]), Vector3(0.0085, 0.0085, 0.006), edge if top.get_luminance() < 0.6 else INK.lightened(0.25))
 			s.box(Vector3(0.068, 0.226, 0.1035), Vector3(0.05, 0.05, 0.012), edge, Vector3(-0.16, 0.42, 0), 0.006)
+		"lab_coat", "bathrobe", "suit":
+			_open_coat(s, look, c)
+		"puffer":
+			# Rings of down, one above the other.
+			for i in 5:
+				var y := 0.0 + i * 0.066
+				var wide: float = [0.137, 0.141, 0.137, 0.127, 0.108][i]
+				s.wire(_ring(wide, wide * 0.84, y, 0.0, 22), 0.037, top if i % 2 == 0 else top.lightened(0.05), true, 1.05)
+			s.wire(_ring(0.077, 0.072, 0.372, 0.014, 16), 0.028, top.lightened(0.05), true, 1.1)
+			s.box(Vector3(0, 0.155, 0.142), Vector3(0.012, 0.29, 0.03), edge, Vector3(-0.07, 0, 0), 0.004)
+			s.ball(Vector3(0, 0.29, 0.147), Vector3(0.008, 0.014, 0.008), GOLD)
 	if look.top == "dungarees":
 		var bib: Color = c.bottom_color
 		s.lathe([Vector2(0.139, -0.03), Vector2(0.153, 0.0), Vector2(0.154, 0.05), Vector2(0.151, 0.075), Vector2(0.14, 0.077)], bib, form, 0.85)
@@ -265,6 +291,79 @@ func _torso(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 			s.wire([Vector3(side * 0.07, 0.225, 0.121), Vector3(side * 0.082, 0.29, 0.108), Vector3(side * 0.08, 0.35, 0.062), Vector3(side * 0.07, 0.368, 0.0),
 				Vector3(side * 0.05, 0.335, -0.083), Vector3(side * 0.03, 0.24, -0.119), Vector3(0.0, 0.14, -0.13), Vector3(side * -0.01, 0.06, -0.128)], 0.016, bib, false, 0.45)
 			s.ball(Vector3(side * 0.069, 0.222, 0.128), Vector3(0.013, 0.013, 0.008), Color("#e8c15a", 0.4))
+
+## Coats and jackets: a shirt in the middle and two fronts with a collar.
+func _open_coat(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
+	var cloth: Color = c.sleeve
+	var edge := _shade(cloth, 0.1)
+	var under: Color = {"lab_coat": c.top_color, "suit": COAT, "bathrobe": (c.skin as Color)}[look.top]
+	var grow := 1.045
+	var front := [Vector2(0.0, -0.05), Vector2(0.12, -0.046), Vector2(0.133, 0.0), Vector2(0.147, 0.08), Vector2(0.146, 0.17), Vector2(0.136, 0.26), Vector2(0.112, 0.33), Vector2(0.066, 0.372), Vector2(0.0, 0.385)].map(func(p): return Vector2(p.x * grow, p.y))
+	s.lathe(front, cloth, Transform3D.IDENTITY, 0.84)
+	# What is worn below shows in a wedge that closes toward the belly.
+	_patch(s, front, 0.84, 0.375, 0.13, func(t): return lerpf(0.062, 0.002, t), 0.004, under)
+	for side in [-1, 1]:
+		# The collar runs from the neck down along the wedge.
+		var wide := 0.022 if look.top == "bathrobe" else 0.017
+		s.wire([Vector3(side * 0.012, 0.392, -0.074), Vector3(side * 0.074, 0.385, -0.02), Vector3(side * 0.071, 0.356, 0.058), Vector3(side * 0.05, 0.29, 0.112), Vector3(side * 0.022, 0.2, 0.133), Vector3(side * 0.004, 0.13, 0.135)],
+			wide, c.wrist if look.top == "bathrobe" else edge, false, 0.55)
+	match look.top:
+		"suit":
+			var tie: Color = c.extra_color
+			s.ball(Vector3(0, 0.334, 0.098), Vector3(0.015, 0.013, 0.01), tie)
+			s.limb(Vector3(0, 0.31, 0.11), Vector3(0, 0.2, 0.134), 0.009, 0.016, tie)
+			for i in 2: s.ball(Vector3(0.012, 0.1 - i * 0.055, 0.129), Vector3(0.008, 0.008, 0.006), edge if cloth.get_luminance() > 0.45 else GOLD)
+			s.box(Vector3(0.07, 0.24, 0.106), Vector3(0.036, 0.014, 0.012), COAT, Vector3(-0.2, 0.5, 0.08), 0.003)
+			_hem(s, cloth, 0.012)
+		"lab_coat":
+			for i in 3: s.ball(Vector3(0.014, 0.11 - i * 0.055, 0.1295), Vector3(0.0075, 0.0075, 0.005), Color("#b9b4a8"))
+			s.box(Vector3(0.072, 0.215, 0.113), Vector3(0.052, 0.054, 0.012), edge, Vector3(-0.12, 0.46, 0), 0.005)
+			for i in 2: s.limb(Vector3(0.06 + i * 0.016, 0.235, 0.122), Vector3(0.06 + i * 0.016, 0.262, 0.116), 0.0045, 0.0045, [Color("#d8503f"), Color("#3f6fb0")][i])
+		"bathrobe":
+			s.lathe([Vector2(0.146, 0.012), Vector2(0.163, 0.016), Vector2(0.164, 0.05), Vector2(0.148, 0.054)], c.wrist, Transform3D.IDENTITY, 0.86)
+			s.ball(Vector3(0.02, 0.032, 0.146), Vector3(0.022, 0.018, 0.014), c.wrist)
+			for side in [0, 1]: s.limb(Vector3(0.02, 0.03, 0.15), Vector3(-0.012 + side * 0.055, -0.07 - side * 0.02, 0.172), 0.01, 0.0085, c.wrist)
+
+## Paints a strip on the front of a lathe shape. half: its half width along the way from y0 to y1.
+func _patch(s: Sculpt, outline: Array, flat: float, y0: float, y1: float, half: Callable, out: float, color: Color) -> void:
+	var line := Sculpt._smooth(outline)
+	var rows := 14
+	var cols := 6
+	var points := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for r in rows + 1:
+		var t := float(r) / rows
+		var y := lerpf(y0, y1, t)
+		var wide := 0.0
+		for i in line.size() - 1:
+			if (line[i].y - y) * (line[i + 1].y - y) <= 0.0 and line[i].y != line[i + 1].y:
+				wide = maxf(wide, lerpf(line[i].x, line[i + 1].x, (y - line[i].y) / (line[i + 1].y - line[i].y)))
+		for i in cols + 1:
+			var x: float = (float(i) / cols * 2.0 - 1.0) * minf(half.call(t), wide * 0.98)
+			points.append(Vector3(x, y, sqrt(maxf(0.0, wide * wide - x * x)) * flat + out))
+	for r in rows + 1:
+		for i in cols + 1:
+			var across := points[r * (cols + 1) + mini(i + 1, cols)] - points[r * (cols + 1) + maxi(i - 1, 0)]
+			var down := points[mini(r + 1, rows) * (cols + 1) + i] - points[maxi(r - 1, 0) * (cols + 1) + i]
+			norms.append(down.cross(across).normalized())
+	for r in rows:
+		for i in cols:
+			var a := r * (cols + 1) + i
+			idx.append_array([a, a + 1, a + cols + 1, a + 1, a + cols + 2, a + cols + 1])
+	s.add([points, norms, idx], Transform3D.IDENTITY, color)
+
+## The part of a coat below the belt. It moves like a skirt.
+func _coat_tails(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
+	var cloth: Color = c.sleeve
+	var low := -0.215 if look.top == "bathrobe" else -0.185
+	var form := [Vector2(0.17, low + 0.008), Vector2(0.21, low), Vector2(0.216, low + 0.014), Vector2(0.194, low * 0.5), Vector2(0.168, -0.01), Vector2(0.152, 0.035), Vector2(0.0, 0.04)]
+	s.lathe(form, cloth, Transform3D.IDENTITY, 0.86)
+	# The front overlaps in a robe and stays open in a lab coat.
+	if look.top == "lab_coat":
+		_patch(s, form, 0.86, -0.02, low + 0.006, func(t): return lerpf(0.003, 0.042, t), 0.003, c.bottom_color)
+	else:
+		s.limb(Vector3(-0.012, 0.0, 0.143), Vector3(-0.03, low + 0.02, 0.183), 0.008, 0.008, _shade(cloth, 0.1))
 
 ## The lower edge of a top. It hides the seam to the trousers.
 static func _hem(s: Sculpt, color: Color, high: float) -> void:
@@ -282,7 +381,7 @@ static func _ring(rx: float, rz: float, y: float, dip: float, count: int) -> Arr
 
 func _seat(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 	s.ball(Vector3(0, -0.02, 0), Vector3(0.13, 0.064, 0.11), c.bottom_color, Vector3.ZERO, 2.4, true)
-	if look.bottom == "skirt":
+	if look.bottom == "skirt" and not look.top in LONG_TOPS:
 		s.lathe([Vector2(0.14, 0.012), Vector2(0.157, 0.016), Vector2(0.158, 0.05), Vector2(0.143, 0.058)], c.cuff, Transform3D.IDENTITY, 0.87)
 	if look.extra == "tool_belt":
 		var belt: Color = c.extra_color
@@ -311,15 +410,17 @@ func _arm(i: int, look: Dictionary, c: Dictionary, mat: Material) -> void:
 		upper.lathe([Vector2(0.044, -0.098), Vector2(0.055, -0.096), Vector2(0.056, -0.078), Vector2(0.05, -0.07)], _shade(top, 0.13))
 		lower.limb(Vector3.ZERO, wrist, 0.034, 0.029, skin)
 	else:
-		var wide := 1.12 if look.top in ["hoodie", "jumper"] else 1.0
-		upper.limb(Vector3(-side * 0.008, 0.002, 0), elbow, 0.05 * wide, 0.042 * wide, top)
-		lower.limb(Vector3.ZERO, wrist, 0.042 * wide, 0.036 * wide, top)
+		var wide: float = {"hoodie": 1.12, "jumper": 1.12, "bathrobe": 1.18, "puffer": 1.04}.get(look.top, 1.0)
+		var sleeve: Color = c.sleeve
+		upper.limb(Vector3(-side * 0.008, 0.002, 0), elbow, 0.05 * wide, 0.042 * wide, sleeve)
+		lower.limb(Vector3.ZERO, wrist, 0.042 * wide, 0.036 * wide, sleeve)
 		if look.top == "jumper":
 			for y in [-0.05, -0.104]:
 				upper.lathe([Vector2(0.044, y - 0.014), Vector2(0.053, y - 0.012), Vector2(0.055, y + 0.012), Vector2(0.046, y + 0.014)], _stripe(top))
 			lower.lathe([Vector2(0.036, -0.058), Vector2(0.0455, -0.056), Vector2(0.047, -0.032), Vector2(0.038, -0.03)], _stripe(top))
-		var cuff := _stripe(top) if look.top == "jumper" else _shade(top, 0.13)
-		lower.lathe([Vector2(0.03, -0.132), Vector2(0.041, -0.13), Vector2(0.043, -0.104), Vector2(0.036, -0.1)], cuff)
+		if look.top == "puffer":
+			upper.wire(_ring(0.05, 0.05, -0.004, 0.0, 14), 0.02, _shade(top, 0.1), true)
+		lower.lathe([Vector2(0.03, -0.132), Vector2(0.041 * wide, -0.13), Vector2(0.043 * wide, -0.104), Vector2(0.036, -0.1)], c.wrist)
 	# A mitten with a thumb is enough at this size.
 	lower.ball(Vector3(0, -LOWER, 0.002), Vector3(0.033, 0.04, 0.037), skin)
 	lower.ball(Vector3(-side * 0.026, -LOWER + 0.014, 0.022), Vector3(0.014, 0.022, 0.015), skin, Vector3(0.5, 0, side * 0.5))
@@ -338,24 +439,57 @@ func _leg(i: int, look: Dictionary, c: Dictionary, mat: Material) -> void:
 			thigh.limb(Vector3.ZERO, knee, 0.066, 0.055, cloth)
 			shin.limb(Vector3.ZERO, ankle + Vector3(0, 0.018, 0), 0.055, 0.052, cloth)
 			shin.lathe([Vector2(0.044, -0.158), Vector2(0.059, -0.156), Vector2(0.061, -0.126), Vector2(0.052, -0.12)], c.cuff)
+		"joggers":
+			# Wide, with a stripe down the side and tight at the ankle.
+			thigh.limb(Vector3.ZERO, knee, 0.07, 0.061, cloth)
+			shin.limb(Vector3.ZERO, ankle + Vector3(0, 0.04, 0), 0.061, 0.053, cloth)
+			shin.lathe([Vector2(0.036, -0.152), Vector2(0.046, -0.15), Vector2(0.049, -0.112), Vector2(0.045, -0.106)], c.cuff)
+			var stripe := _stripe(cloth)
+			var way := 1.0 - 2.0 * i
+			thigh.limb(Vector3(way * 0.063, -0.02, 0), Vector3(way * 0.057, -THIGH, 0), 0.012, 0.011, stripe)
+			shin.limb(Vector3(way * 0.057, -0.005, 0), Vector3(way * 0.05, -0.1, 0), 0.011, 0.01, stripe)
 		"shorts":
 			thigh.limb(Vector3.ZERO, knee, 0.05, 0.043, c.skin)
 			thigh.limb(Vector3.ZERO, Vector3(0, -0.105, 0), 0.067, 0.064, cloth)
 			thigh.lathe([Vector2(0.05, -0.15), Vector2(0.068, -0.148), Vector2(0.07, -0.122), Vector2(0.06, -0.112)], c.cuff)
 		_:
 			thigh.limb(Vector3.ZERO, knee, 0.05, 0.043, c.skin)
-	if look.bottom != "trousers":
+	if not look.bottom in ["trousers", "joggers"]:
 		shin.limb(Vector3.ZERO, ankle, 0.043, 0.036, c.skin)
 		shin.lathe([Vector2(0.032, -0.16), Vector2(0.043, -0.155), Vector2(0.045, -0.095), Vector2(0.048, -0.088), Vector2(0.048, -0.072), Vector2(0.038, -0.068)], c.sock)
-	# Sneakers with a light sole.
-	var shoe: Color = c.shoes
-	foot.ball(Vector3(0, -0.013, 0.02), Vector3(0.054, 0.045, 0.08), shoe, Vector3.ZERO, 2.4)
-	foot.ball(Vector3(0, -0.037, 0.021), Vector3(0.058, 0.0135, 0.085), Color("#f7f1e6") if shoe.get_luminance() < 0.75 else Color("#b9a68e"), Vector3.ZERO, 3.0)
-	for n in 2:
-		foot.limb(Vector3(-0.02, 0.022 - n * 0.013, 0.058 + n * 0.018), Vector3(0.02, 0.022 - n * 0.013, 0.058 + n * 0.018), 0.005, 0.005, Color("#fbf6ec") if shoe.get_luminance() < 0.75 else INK.lightened(0.3))
+	_shoe(foot, shin, look, c)
 	_wear(_legs[i][0], thigh, mat)
 	_wear(_legs[i][1], shin, mat)
 	_wear(_legs[i][2], foot, mat)
+
+func _shoe(foot: Sculpt, shin: Sculpt, look: Dictionary, c: Dictionary) -> void:
+	var shoe: Color = c.shoes
+	var pale := Color("#f7f1e6") if shoe.get_luminance() < 0.75 else Color("#b9a68e")
+	match look.footwear:
+		"boots":
+			foot.ball(Vector3(0, -0.011, 0.02), Vector3(0.057, 0.047, 0.084), shoe, Vector3.ZERO, 2.5)
+			foot.ball(Vector3(0, -0.036, 0.021), Vector3(0.062, 0.015, 0.09), INK.lightened(0.08), Vector3.ZERO, 3.4)
+			shin.lathe([Vector2(0.05, -0.17), Vector2(0.06, -0.165), Vector2(0.0615, -0.1), Vector2(0.066, -0.094), Vector2(0.066, -0.078), Vector2(0.05, -0.074)], shoe)
+			for n in 3: foot.limb(Vector3(-0.018, 0.03 - n * 0.012, 0.055 + n * 0.014), Vector3(0.018, 0.03 - n * 0.012, 0.055 + n * 0.014), 0.0048, 0.0048, pale)
+		"clogs":
+			foot.ball(Vector3(0, -0.008, 0.028), Vector3(0.061, 0.045, 0.084), shoe, Vector3.ZERO, 2.3)
+			foot.ball(Vector3(0, -0.036, 0.016), Vector3(0.064, 0.015, 0.094), _shade(shoe, 0.12), Vector3.ZERO, 3.0)
+			foot.wire([Vector3(0.058, 0.004, 0.02), Vector3(0.05, 0.012, -0.035), Vector3(0.0, 0.016, -0.062), Vector3(-0.05, 0.012, -0.035), Vector3(-0.058, 0.004, 0.02)], 0.0085, _shade(shoe, 0.12))
+			for n in 5: foot.ball(Vector3(-0.026 + n * 0.013, 0.026 - absf(n - 2) * 0.004, 0.066 + 0.012 * (n % 2)), Vector3(0.0045, 0.004, 0.0045), INK)
+		"slippers":
+			foot.ball(Vector3(0, -0.008, 0.024), Vector3(0.063, 0.042, 0.086), shoe, Vector3.ZERO, 2.1)
+			foot.ball(Vector3(0, -0.038, 0.02), Vector3(0.06, 0.011, 0.088), pale, Vector3.ZERO, 3.0)
+			for side in [-1, 1]:
+				foot.ball(Vector3(side * 0.023, 0.052, 0.052), Vector3(0.014, 0.038, 0.012), shoe, Vector3(-0.35, 0, -side * 0.22))
+				foot.ball(Vector3(side * 0.0235, 0.052, 0.061), Vector3(0.007, 0.026, 0.006), Color("#f3a7ad"), Vector3(-0.35, 0, -side * 0.22))
+				foot.ball(Vector3(side * 0.02, 0.012, 0.096), Vector3(0.0055, 0.0065, 0.004), Color(INK, 0.2))
+			foot.ball(Vector3(0, 0.0, 0.11), Vector3(0.0085, 0.006, 0.005), Color("#f08a94"))
+		_:
+			# Sneakers with a light sole.
+			foot.ball(Vector3(0, -0.013, 0.02), Vector3(0.054, 0.045, 0.08), shoe, Vector3.ZERO, 2.4)
+			foot.ball(Vector3(0, -0.037, 0.021), Vector3(0.058, 0.0135, 0.085), Color("#f7f1e6") if shoe.get_luminance() < 0.75 else Color("#b9a68e"), Vector3.ZERO, 3.0)
+			for n in 2:
+				foot.limb(Vector3(-0.02, 0.022 - n * 0.013, 0.058 + n * 0.018), Vector3(0.02, 0.022 - n * 0.013, 0.058 + n * 0.018), 0.005, 0.005, Color("#fbf6ec") if shoe.get_luminance() < 0.75 else INK.lightened(0.3))
 
 func _extra_top(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 	var tone: Color = c.extra_color
@@ -377,6 +511,37 @@ func _extra_top(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 			s.ball(Vector3(0.05, 0.345, 0.102), Vector3(0.032, 0.03, 0.025), _shade(tone, 0.07))
 			s.box(Vector3(0.06, 0.262, 0.128), Vector3(0.056, 0.15, 0.022), tone, Vector3(-0.12, 0.25, 0.06), 0.01)
 			s.box(Vector3(0.063, 0.202, 0.1365), Vector3(0.058, 0.022, 0.024), _stripe(tone), Vector3(-0.12, 0.25, 0.06), 0.008)
+		"bow_tie":
+			for side in [-1, 1]:
+				s.ball(Vector3(side * 0.034, 0.346, 0.112), Vector3(0.034, 0.024, 0.015), tone, Vector3(-0.3, side * 0.25, side * 0.16), 2.7)
+			s.ball(Vector3(0, 0.346, 0.121), Vector3(0.012, 0.014, 0.012), _shade(tone, 0.14))
+		"cable":
+			# Over one shoulder, down to the other hip.
+			for n in 4:
+				var loop := []
+				for i in 26:
+					var a := TAU * i / 26.0
+					var up := 0.5 + 0.5 * cos(a)
+					var d := 0.155 + 0.007 * sin(n * 2.1 + a)
+					loop.append(Vector3(lerpf(-0.15, 0.092, up) + (n - 1.5) * 0.0145, lerpf(0.055, 0.355, up) - (n - 1.5) * 0.012, sin(a) * d * lerpf(0.8, 0.76, up)))
+				s.wire(loop, 0.0105, tone if n % 2 == 0 else _shade(tone, 0.08), true)
+			s.box(Vector3(-0.07, 0.135, 0.132), Vector3(0.05, 0.03, 0.024), INK.lightened(0.15), Vector3(0, -0.4, 0.8), 0.005)
+		"lanyard":
+			for side in [-1, 1]:
+				s.wire([Vector3(side * 0.045, 0.39, -0.06), Vector3(side * 0.078, 0.375, 0.02), Vector3(side * 0.062, 0.33, 0.092), Vector3(side * 0.034, 0.255, 0.132), Vector3(side * 0.004, 0.188, 0.142)], 0.0075, tone, false, 0.6)
+			s.box(Vector3(0, 0.145, 0.146), Vector3(0.066, 0.082, 0.008), Color("#fbf7ee"), Vector3(-0.04, 0, 0), 0.004)
+			s.box(Vector3(0, 0.174, 0.151), Vector3(0.066, 0.02, 0.004), tone, Vector3(-0.04, 0, 0), 0.0)
+			s.ball(Vector3(0, 0.148, 0.151), Vector3(0.013, 0.014, 0.003), c.skin)
+			for n in 2: s.box(Vector3(0, 0.125 - n * 0.01, 0.1505), Vector3(0.04 - n * 0.012, 0.004, 0.002), INK.lightened(0.3), Vector3(-0.04, 0, 0), 0.0)
+		"medal":
+			for side in [-1, 1]:
+				s.wire([Vector3(side * 0.04, 0.39, -0.06), Vector3(side * 0.076, 0.375, 0.02), Vector3(side * 0.06, 0.33, 0.094), Vector3(side * 0.03, 0.26, 0.131), Vector3(side * 0.006, 0.2, 0.143)], 0.012, tone, false, 0.45)
+			s.ball(Vector3(0, 0.168, 0.146), Vector3(0.034, 0.034, 0.009), GOLD, Vector3.ZERO, 2.0)
+			s.ball(Vector3(0, 0.168, 0.153), Vector3(0.023, 0.023, 0.006), GOLD.lightened(0.25))
+		"cape":
+			_cape(s, tone)
+			for side in [-1, 1]: s.ball(Vector3(side * 0.05, 0.362, 0.076), Vector3(0.014, 0.014, 0.009), GOLD)
+			s.wire([Vector3(-0.05, 0.36, 0.08), Vector3(0, 0.348, 0.094), Vector3(0.05, 0.36, 0.08)], 0.0065, GOLD)
 		"backpack":
 			s.ball(Vector3(0, 0.2, -0.178), Vector3(0.112, 0.138, 0.07), tone, Vector3(0.04, 0, 0), 3.2)
 			s.ball(Vector3(0, 0.148, -0.228), Vector3(0.078, 0.064, 0.035), _shade(tone, 0.14), Vector3(0.04, 0, 0), 3.2)
@@ -385,6 +550,36 @@ func _extra_top(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 			for side in [-1, 1]:
 				s.wire([Vector3(side * 0.08, 0.31, -0.115), Vector3(side * 0.087, 0.363, -0.045), Vector3(side * 0.089, 0.352, 0.045), Vector3(side * 0.09, 0.29, 0.103),
 					Vector3(side * 0.098, 0.2, 0.113), Vector3(side * 0.125, 0.12, 0.075), Vector3(side * 0.144, 0.09, 0.0), Vector3(side * 0.118, 0.1, -0.09), Vector3(side * 0.07, 0.12, -0.15)], 0.016, _shade(tone, 0.2), false, 0.5)
+
+
+## Cloth from the shoulders down the back, with folds. It has an outside and an inside.
+func _cape(s: Sculpt, tone: Color) -> void:
+	var cols := 22
+	var rows := 9
+	for inside in [false, true]:
+		var points := PackedVector3Array()
+		var norms := PackedVector3Array()
+		var idx := PackedInt32Array()
+		for r in rows + 1:
+			var v := float(r) / rows
+			for i in cols + 1:
+				var u := float(i) / cols * 2.0 - 1.0
+				var a := u * lerpf(2.1, 1.22, minf(v * 2.2, 1.0))
+				var wide := lerpf(0.098, 0.158, smoothstep(0.0, 0.3, v)) + 0.075 * v + 0.013 * sin(u * 13.0) * v - (0.007 if inside else 0.0)
+				points.append(Vector3(sin(a) * wide * lerpf(1.0, 1.05, v), lerpf(0.378, -0.2, v) + 0.012 * absf(u) * v, -cos(a) * wide * 0.92 - 0.012))
+		for r in rows + 1:
+			for i in cols + 1:
+				var n := (points[r * (cols + 1) + mini(i + 1, cols)] - points[r * (cols + 1) + maxi(i - 1, 0)]).cross(points[mini(r + 1, rows) * (cols + 1) + i] - points[maxi(r - 1, 0) * (cols + 1) + i])
+				if n.dot(points[r * (cols + 1) + i] * Vector3(1, 0, 1)) < 0.0: n = -n
+				norms.append(n.normalized() * (-1.0 if inside else 1.0))
+		for r in rows:
+			for i in cols:
+				var a := r * (cols + 1) + i
+				var b := a + cols + 1
+				if inside: idx.append_array([a, a + 1, b, a + 1, b + 1, b])
+				else: idx.append_array([a, b, a + 1, a + 1, b, b + 1])
+		s.add([points, norms, idx], Transform3D.IDENTITY, _shade(tone, 0.2) if inside else tone)
+	s.wire(_ring(0.083, 0.078, 0.372, 0.02, 16), 0.017, tone, true)
 
 
 # --- Head -----------------------------------------------------------------------------------------
@@ -475,7 +670,7 @@ static func _hairline(az: float, front: float, temple: float, back: float) -> fl
 
 func _hair(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 	var tone: Color = c.hair_color
-	var hat: bool = look.hat != "none"
+	var hat: bool = not look.hat in HAIR_FREE
 	# Hair is pressed flat where a hat sits.
 	var press := func(out: float, el: float) -> float: return minf(out, lerpf(0.3, 0.014, smoothstep(-0.05, 0.25, el))) if hat else out
 	match look.hair:
@@ -602,6 +797,63 @@ func _hat(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 			_cap(s, cloth, TOP, func(_az): return 0.36, func(_az, el): return 0.032 + big + 0.026 * smoothstep(0.75, 0.95, el) * smoothstep(1.4, 1.0, el), 0.1)
 			s.lathe([Vector2(0.2, 0.074), Vector2(0.236, 0.058), Vector2(0.282, 0.012), Vector2(0.292, 0.012), Vector2(0.28, 0.032), Vector2(0.232, 0.094), Vector2(0.2, 0.1)], cloth, Transform3D(Basis(), MID), 0.95)
 			s.wire(_ring(0.226 + big, 0.212 + big, 0.112, 0.0, 28).map(func(p): return p + MID), 0.013, edge, true, 1.5)
+		"beret":
+			_cap(s, edge, TOP, func(az): return 0.5 - 0.2 * smoothstep(0.6, 2.4, absf(az)), func(_az, _el): return 0.022 + big, 0.1)
+			s.ball(MID + Vector3(-0.03, 0.183 + big, -0.015), Vector3(0.232, 0.068, 0.222), cloth, Vector3(0.1, 0, 0.2), 2.2, true)
+			s.limb(MID + Vector3(-0.045, 0.24 + big, -0.02), MID + Vector3(-0.052, 0.285 + big, -0.02), 0.01, 0.007, edge)
+		"straw":
+			var straw := Color("#ecd08c")
+			_cap(s, straw, TOP, func(_az): return 0.4, func(_az, el): return 0.034 + big + 0.03 * smoothstep(0.75, 0.95, el) * smoothstep(1.45, 1.05, el), 0.1)
+			s.lathe([Vector2(0.18, 0.07), Vector2(0.26, 0.062), Vector2(0.345, 0.078), Vector2(0.352, 0.088), Vector2(0.342, 0.094), Vector2(0.25, 0.08), Vector2(0.18, 0.092)], straw, Transform3D(Basis(Vector3.RIGHT, -0.06), MID), 0.96)
+			s.wire(_ring(0.222 + big, 0.208 + big, 0.108, 0.0, 28).map(func(p): return p + MID), 0.02, cloth, true, 1.0)
+		"hard_hat":
+			_cap(s, cloth, TOP, func(_az): return 0.36, func(az, el): return 0.044 + big + 0.012 * exp(-pow(sin(az) * cos(el) * 9.0, 2.0)), 0.1)
+			s.lathe([Vector2(0.2, 0.066), Vector2(0.258, 0.06), Vector2(0.264, 0.068), Vector2(0.255, 0.078), Vector2(0.2, 0.084)], cloth, Transform3D(Basis(), MID), 0.96)
+			s.ball(MID + Vector3(0, 0.069, 0.215), Vector3(0.15, 0.0125, 0.085), cloth, Vector3(0.12, 0, 0), 2.3, true)
+			s.box(MID + Vector3(0, 0.142, 0.216 + big), Vector3(0.07, 0.044, 0.012), COAT, Vector3(-0.42, 0, 0), 0.006)
+			s.ball(MID + Vector3(0, 0.143, 0.2235 + big), Vector3(0.011, 0.015, 0.004), Color("#e8a93a"), Vector3(-0.42, 0, 0))
+		"wizard":
+			s.lathe([Vector2(0.16, 0.088), Vector2(0.27, 0.07), Vector2(0.336, 0.092), Vector2(0.338, 0.102), Vector2(0.26, 0.092), Vector2(0.16, 0.11)], cloth, Transform3D(Basis(Vector3.RIGHT, -0.05), MID), 0.96)
+			s.lathe([Vector2(0.226 + big, 0.085), Vector2(0.215 + big, 0.13), Vector2(0.165, 0.235), Vector2(0.115, 0.33), Vector2(0.09, 0.37), Vector2(0.0, 0.4)], cloth, Transform3D(Basis(Vector3.RIGHT, -0.08), MID))
+			s.limb(MID + Vector3(0, 0.355, -0.03), MID + Vector3(0.045, 0.46, -0.07), 0.088, 0.045, cloth)
+			s.limb(MID + Vector3(0.045, 0.46, -0.07), MID + Vector3(0.13, 0.5, -0.09), 0.046, 0.012, cloth)
+			s.wire(_ring(0.224 + big, 0.216 + big, 0.112, 0.0, 28).map(func(p): return p + MID), 0.017, GOLD, true, 1.2)
+			for i in 9:
+				var a := i * 2.4
+				var y := 0.17 + 0.027 * i
+				var r := lerpf(0.2 + big, 0.088, (y - 0.13) / 0.24)
+				for n in 2: s.box(MID + Vector3(sin(a) * r, y, cos(a) * r - 0.014), Vector3(0.026, 0.026, 0.014), GOLD.lightened(0.15), Vector3(-0.5, 0, n * 0.785 + i).rotated(Vector3.UP, 0.0), 0.002)
+		"party":
+			var tip := Transform3D(Basis(Vector3.BACK, -0.16), MID + Vector3(0.03, 0.185 + _hair_high(look), 0))
+			s.lathe([Vector2(0.105, 0.0), Vector2(0.1, 0.012), Vector2(0.052, 0.13), Vector2(0.008, 0.238), Vector2(0.0, 0.24)], cloth, tip, 1.0, _stripe(cloth), 0.05)
+			s.ball(tip * Vector3(0, 0.245, 0), Vector3.ONE * 0.035, _stripe(cloth))
+			for side in [-1, 1]: s.wire([MID + Vector3(side * 0.11, 0.17 + _hair_high(look), 0.0), MID + Vector3(side * 0.222, 0.05, 0.02), MID + Vector3(side * 0.18, -0.12, 0.03), MID + Vector3(0, -0.205, 0.04)], 0.0035, INK.lightened(0.3))
+		"cat_ears":
+			var high := _hair_high(look)
+			var band := []
+			for i in 15:
+				var a := lerpf(-1.45, 1.45, i / 14.0)
+				band.append(MID + Vector3(sin(a) * (HEAD.x + 0.02 + high * 0.7), cos(a) * (HEAD.y + 0.008 + high), 0.02))
+			s.wire(band, 0.011, edge)
+			for side in [-1, 1]:
+				var at := MID + Vector3(side * 0.112, 0.15 + high, 0.02)
+				s.lathe([Vector2(0.07, 0.0), Vector2(0.058, 0.04), Vector2(0.03, 0.092), Vector2(0.0, 0.122)], cloth, Transform3D(Basis(Vector3.BACK, -side * 0.32), at), 0.5)
+				s.lathe([Vector2(0.046, 0.008), Vector2(0.036, 0.04), Vector2(0.017, 0.078), Vector2(0.0, 0.098)], Color("#f3b3b0"), Transform3D(Basis(Vector3.BACK, -side * 0.32), at + Vector3(0, 0.004, 0.018)), 0.42)
+		"crown":
+			var high := _hair_high(look)
+			var at := MID + Vector3(0, 0.162 + high, 0)
+			s.lathe([Vector2(0.128, 0.0), Vector2(0.138, 0.002), Vector2(0.142, 0.05), Vector2(0.132, 0.054)], GOLD, Transform3D(Basis(), at))
+			s.lathe([Vector2(0.0, 0.03), Vector2(0.09, 0.05), Vector2(0.13, 0.03)], Color("#b8405a"), Transform3D(Basis(), at))
+			for i in 7:
+				var a := TAU * i / 7.0
+				var foot := at + Vector3(sin(a) * 0.137, 0.045, cos(a) * 0.137)
+				s.limb(foot, foot + Vector3(sin(a) * 0.014, 0.062, cos(a) * 0.014), 0.024, 0.006, GOLD)
+				s.ball(foot + Vector3(sin(a) * 0.016, 0.07, cos(a) * 0.016), Vector3.ONE * 0.0125, GOLD.lightened(0.2))
+				s.ball(at + Vector3(sin(a + 0.45) * 0.142, 0.026, cos(a + 0.45) * 0.142), Vector3.ONE * 0.012, [Color("#d8503f", 0.3), Color("#3f8fb0", 0.3)][i % 2])
+
+## How far the hair stands up, for things that sit on top of it.
+static func _hair_high(look: Dictionary) -> float:
+	return {"afro": 0.1, "curly": 0.055, "bald": 0.0, "shaved": 0.006, "messy": 0.045}.get(look.hair, 0.034)
 
 static func _on_head(az: float, el: float, out: float) -> Vector3:
 	var d := Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el))
@@ -611,9 +863,24 @@ func _glasses(s: Sculpt, look: Dictionary) -> void:
 	if look.glasses == "none":
 		return
 	var rim := Color(INK, 0.45)
-	var square := 2.0 if look.glasses == "round" else 4.5
-	var size := Vector2(0.046, 0.046) if look.glasses == "round" else Vector2(0.052, 0.04)
+	if look.glasses == "vr":
+		var shell := Color("#eceae6", 0.2)
+		s.box(MID + Vector3(0, -0.002, 0.203), Vector3(0.27, 0.12, 0.085), shell, Vector3.ZERO, 0.032)
+		s.box(MID + Vector3(0, -0.002, 0.245), Vector3(0.215, 0.082, 0.012), INK, Vector3.ZERO, 0.005)
+		for side in [-1, 1]: s.ball(MID + Vector3(side * 0.05, 0.004, 0.2515), Vector3(0.014, 0.014, 0.003), Color("#58d6e6"))
+		s.wire(range(24).map(func(i): return MID + Vector3(sin(TAU * i / 24.0) * (HEAD.x + 0.026), 0.0 + 0.02 * -cos(TAU * i / 24.0), cos(TAU * i / 24.0) * (HEAD.z + 0.022))), 0.013, INK.lightened(0.18), true, 1.6)
+		return
+	var round_ones: bool = look.glasses in ["round", "monocle"]
+	var square := 2.0 if round_ones else (3.0 if look.glasses == "sunglasses" else 4.5)
+	var size := Vector2(0.046, 0.046) if round_ones else (Vector2(0.056, 0.042) if look.glasses == "sunglasses" else Vector2(0.052, 0.04))
+	if look.glasses == "monocle":
+		var eye := MID + Vector3(0.073, -0.01, 0.199)
+		s.wire(range(20).map(func(i): return eye + Vector3(cos(TAU * i / 20.0) * size.x, sin(TAU * i / 20.0) * size.y, -0.02 * cos(TAU * i / 20.0))), 0.0085, GOLD, true)
+		s.wire([eye + Vector3(0.044, -0.012, -0.02), eye + Vector3(0.062, -0.08, -0.05), eye + Vector3(0.058, -0.15, -0.07), eye + Vector3(0.03, -0.2, -0.075)], 0.0038, GOLD)
+		return
 	for side in [-1, 1]:
+		if look.glasses == "sunglasses":
+			s.ball(MID + Vector3(side * 0.073, -0.01, 0.193), Vector3(0.054, 0.04, 0.008), Color("#2d2f3b", 0.15), Vector3(0, side * 0.32, 0), 3.0)
 		var loop := []
 		for i in 20:
 			var a := TAU * i / 20.0

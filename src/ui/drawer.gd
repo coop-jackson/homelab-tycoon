@@ -4,6 +4,7 @@ extends PanelContainer
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
+const Looks := preload("res://src/core/looks.gd")
 
 const PATH_ICONS := {"hosting": "globe", "storage": "database", "ai": "sparkles", "leasing": "key-round"}
 const PATH_NEED := {"cores": "cpu", "tb": "hard-drive", "gpu": "gpu", "mbps": "wifi"}
@@ -785,6 +786,7 @@ func _tab_awards() -> void:
 		r.add_child(info)
 		info.add_child(k.label(a.name, 0, "text" if done else "muted", true))
 		info.add_child(k.label(a.text, -3, "muted", false, true))
+		for o in Looks.rewards(a.id): info.add_child(k.label("Opens: %s" % o.name, -3, "accent" if done else "muted"))
 		if done:
 			r.add_child(k.label("Day %d" % sim.achieved[a.id], -2, "good"))
 		else:

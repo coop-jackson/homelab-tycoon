@@ -252,7 +252,7 @@ func _page_character(v: Control) -> void:
 	_title(v, "Your character", "Lives in your lab, fixes what breaks and drinks the coffee.")
 	var editor := CharacterEditor.new()
 	editor.name = "Character"
-	editor.setup(k, host.sim.character)
+	editor.setup(k, host.sim.character, host.settings.awards)
 	editor.changed.connect(host.set_character)
 	v.add_child(editor)
 	v.add_child(_big("Back", back, "accent"))

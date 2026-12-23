@@ -530,6 +530,22 @@ func _look_tests() -> void:
 		check(Looks.clean(look) == look, "random look is valid: %d" % n)
 		seen[look.hair] = true
 	check(seen.size() == Looks.options("hair").size(), "random looks use every hair style")
+	# Clothes that come with awards.
+	var awards := Content.achievements().map(func(a): return a.id)
+	var gifts := 0
+	for part in Looks.data().shapes:
+		for o in Looks.options(part):
+			if not o.has("earn"): continue
+			gifts += 1
+			check(o.earn in awards, "%s comes with an award that exists" % o.name)
+			check(not Looks.is_open(part, o.id, []) and Looks.is_open(part, o.id, [o.earn]), "%s is locked until it is earned" % o.name)
+			check(Looks.rewards(o.earn).any(func(r): return r.name == o.name), "the award knows about " + o.name)
+	check(gifts >= 10, "there are clothes to earn")
+	for n in range(1, 60):
+		var plain := Looks.random_look(n)
+		check(Looks.only_earned(plain, []) == plain, "random look %d wears nothing locked" % n)
+	var king := usual.merged({"hat": "crown", "extra": "cape"}, true)
+	check(Looks.clean(king) == king and Looks.only_earned(king, ["number_one"]).hat == "crown" and Looks.only_earned(king, ["number_one"]).extra == "none", "locked clothes can be taken off again")
 	check(Looks.random_look(5) == Looks.random_look(5) and Looks.random_look(5) != Looks.random_look(6), "a seed always gives the same look")
 	var lines: Dictionary = Content.table("chatter")
 	for job in Content.staff():

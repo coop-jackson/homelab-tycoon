@@ -151,6 +151,15 @@ func _run() -> void:
 	check(dressed.hair != "messy" and dressed.hat != "none" and dressed.hat_color == "berry" and editor.look == dressed, "picked clothes reach the room")
 	await press("Surprise me")
 	check(main.sim.character != dressed and Looks.clean(main.sim.character) == main.sim.character, "surprise me finds another valid look")
+	editor._pick("hat", "none")
+	editor._pick("hat", "crown")
+	check(editor._shown.hat == "crown" and main.sim.character.hat == "none" and "locked" in editor._hint.text, "a locked hat can be tried on, not kept")
+	editor._pick("top", "tshirt")
+	check(editor._shown.hat == "none" and main.sim.character.top == "tshirt", "picking something else puts it back")
+	main._open_wardrobe(["number_one"])
+	editor._pick("hat", "crown")
+	check(main.sim.character.hat == "crown", "with the award it is yours")
+	editor._pick("hat", "none")
 	await key(KEY_ESCAPE)
 	check(main.menu.page == "new", "back from the character to the new world")
 	dressed = main.sim.character
@@ -461,6 +470,17 @@ func _character(sim: Sim) -> void:
 		await frames(2)
 		live(1.2)
 		check(people.crew.size() == 4 and people.crew.all(func(p): return p.visible and p.job != ""), "four employees at most in room %d" % stage)
+		var mate: Node = people.crew[0]
+		for p in people.crew:
+			p.start({"act": "idle", "seconds": 5.0})
+			p.skip_walk()
+		var chat: Dictionary = people.plan(you, "chat")
+		check(chat.get("with") in people.crew, "there is somebody to talk to in room %d" % stage)
+		mate = chat.get("with", mate)
+		you.start(chat)
+		you.skip_walk()
+		check(you.act == "chat" and mate.act == "chat" and you.position.distance_to(mate.position) < 0.9, "both of them talk")
+		check(live(3.0), "and nobody stands on something while they do")
 		sim.start_incident("fiber_cut")
 		sim._step_staff(0.25)
 		check(live(60.0), "everybody finds a way in room %d" % stage)
@@ -472,6 +492,14 @@ func _character(sim: Sim) -> void:
 	await frames(2)
 	live(1.2)
 	check(people.crew.is_empty() and live(5.0), "back in the bedroom, alone")
+	for id in ["floor", "sweep", "call", "eat", "workout", "selfie"]:
+		var idea: Dictionary = people.plan(you, id)
+		if id == "selfie" and idea.is_empty(): continue       # No rack yet.
+		if idea.is_empty(): idea = {"act": id}                # No room for it.
+		you.start(idea)
+		you.skip_walk()
+		check(you.act == id and live(2.0), "the character can do this: " + id)
+	check(people.plan(you, "chat").is_empty(), "nobody talks to themselves")
 	sleep_check()
 	every_room()
 

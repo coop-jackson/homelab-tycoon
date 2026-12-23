@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (0.6.0)
+
+- 23 new pieces to wear: berets, lab coats, bathrobes, joggers, bunny slippers, sunglasses and more. 12 of them come with
+  awards, like a hard hat for the warehouse or a crown for the best lab. Locked clothes can be tried on, and what you
+  earned stays open in every world.
+- Seven new things to do for people in the lab: sit on the floor with the laptop, sweep, eat, phone, work out, take a
+  picture with a rack, and talk to each other.
+
 ## 0.5.0 (2026-12-23)
 
 - Every later room now follows the design you picked for the world: Warm Study, Rainy Den, Fresh Loft and Clay Toybox

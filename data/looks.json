@@ -46,7 +46,7 @@
     {"name": "Beard", "shape": "beard"},
     {"name": "Top", "shape": "top", "color": "top_color"},
     {"name": "Bottoms", "shape": "bottom", "color": "bottom_color"},
-    {"name": "Shoes", "color": "shoes"},
+    {"name": "Shoes", "shape": "footwear", "color": "shoes"},
     {"name": "Extra", "shape": "extra", "color": "extra_color"}
   ],
 
@@ -70,12 +70,22 @@
       {"id": "none", "name": "None"},
       {"id": "beanie", "name": "Beanie"},
       {"id": "cap", "name": "Cap"},
-      {"id": "bucket", "name": "Bucket hat"}
+      {"id": "bucket", "name": "Bucket hat"},
+      {"id": "beret", "name": "Beret"},
+      {"id": "straw", "name": "Straw hat"},
+      {"id": "party", "name": "Party hat", "earn": "odd_jobs"},
+      {"id": "cat_ears", "name": "Cat ears", "earn": "good_human"},
+      {"id": "hard_hat", "name": "Hard hat", "earn": "big_box"},
+      {"id": "wizard", "name": "Wizard hat", "earn": "nothing_new"},
+      {"id": "crown", "name": "Crown", "earn": "number_one", "color": ""}
     ],
     "glasses": [
       {"id": "none", "name": "None"},
       {"id": "round", "name": "Round"},
-      {"id": "square", "name": "Square"}
+      {"id": "square", "name": "Square"},
+      {"id": "sunglasses", "name": "Sunglasses"},
+      {"id": "vr", "name": "VR headset", "earn": "gpu_rich"},
+      {"id": "monocle", "name": "Monocle", "earn": "millionaire"}
     ],
     "beard": [
       {"id": "none", "name": "None"},
@@ -88,24 +98,40 @@
       {"id": "hoodie", "name": "Hoodie"},
       {"id": "shirt", "name": "Button shirt"},
       {"id": "dungarees", "name": "Dungarees"},
-      {"id": "jumper", "name": "Striped jumper"}
+      {"id": "jumper", "name": "Striped jumper"},
+      {"id": "lab_coat", "name": "Lab coat"},
+      {"id": "bathrobe", "name": "Bathrobe"},
+      {"id": "puffer", "name": "Puffer vest", "earn": "moved_out"},
+      {"id": "suit", "name": "Suit", "earn": "corner_office"}
     ],
     "bottom": [
       {"id": "trousers", "name": "Trousers"},
       {"id": "shorts", "name": "Shorts"},
-      {"id": "skirt", "name": "Skirt"}
+      {"id": "skirt", "name": "Skirt"},
+      {"id": "joggers", "name": "Joggers"}
+    ],
+    "footwear": [
+      {"id": "sneakers", "name": "Sneakers"},
+      {"id": "boots", "name": "Boots"},
+      {"id": "clogs", "name": "Clogs"},
+      {"id": "slippers", "name": "Bunny slippers"}
     ],
     "extra": [
       {"id": "none", "name": "None"},
       {"id": "headphones", "name": "Headphones"},
       {"id": "scarf", "name": "Scarf"},
       {"id": "tool_belt", "name": "Tool belt"},
-      {"id": "backpack", "name": "Backpack"}
+      {"id": "backpack", "name": "Backpack"},
+      {"id": "bow_tie", "name": "Bow tie"},
+      {"id": "cable", "name": "Coil of cable"},
+      {"id": "lanyard", "name": "Lanyard", "earn": "boss"},
+      {"id": "medal", "name": "Medal", "earn": "uptime_10"},
+      {"id": "cape", "name": "Cape", "earn": "firefighter"}
     ]
   },
 
   "default": {"skin": "honey", "hair": "messy", "hair_color": "dark_brown", "hat": "none", "hat_color": "mustard", "glasses": "round", "beard": "none",
-    "top": "hoodie", "top_color": "teal", "bottom": "trousers", "bottom_color": "charcoal", "shoes": "orange", "extra": "none", "extra_color": "mustard"},
+    "top": "hoodie", "top_color": "teal", "bottom": "trousers", "bottom_color": "charcoal", "shoes": "orange", "extra": "none", "extra_color": "mustard", "footwear": "sneakers"},
 
   "outfits": [
     {"top_color": "teal", "bottom_color": "charcoal", "shoes": "orange", "hat_color": "mustard", "extra_color": "mustard"},
@@ -123,11 +149,11 @@
   ],
 
   "crew": {
-    "helper":     {"hat": "cap", "top": "tshirt", "bottom": "shorts", "extra": "none"},
-    "front_desk": {"hat": "none", "top": "shirt", "extra": "scarf", "glasses": "round"},
+    "helper":     {"hat": "cap", "top": "tshirt", "bottom": "shorts", "extra": "cable"},
+    "front_desk": {"hat": "none", "top": "shirt", "extra": "lanyard", "glasses": "round"},
     "technician": {"top": "dungarees", "extra": "tool_belt"},
-    "sales":      {"hat": "none", "top": "shirt", "bottom": "trousers", "extra": "none", "glasses": "square"},
-    "facilities": {"hat": "bucket", "top": "jumper", "extra": "scarf"},
+    "sales":      {"hat": "none", "top": "suit", "bottom": "trousers", "extra": "none", "glasses": "square"},
+    "facilities": {"hat": "hard_hat", "hat_color": "mustard", "top": "puffer", "extra": "none", "footwear": "boots"},
     "night_crew": {"hat": "beanie", "top": "hoodie", "extra": "headphones"}
   }
 }
