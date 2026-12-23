@@ -202,5 +202,49 @@
     "when": {"season": "winter", "min_reputation": 25}, "choices": [
       {"text": "Give a year of free backups", "effects": {"reputation": 6, "buff": {"kind": "income", "path": "storage", "mult": 0.95, "days": 10}}, "result": "They cry a little. Storage pays 5% less for 10 days."},
       {"text": "Knit something", "effects": {"job": {"label": "Knit a cable cozy", "hours": 7}, "reputation": 5}, "result": "It is a sweater for a router. It fits."},
-      {"text": "Buy something shiny: $45", "effects": {"money": -45, "reputation": 3, "item": "usb_drive"}, "result": "You get an external drive back. It was your own, from last year."}]}
+      {"text": "Buy something shiny: $45", "effects": {"money": -45, "reputation": 3, "item": "usb_drive"}, "result": "You get an external drive back. It was your own, from last year."}]},
+  "mia_1": {"title": "A letter from Mia", "icon": "clipboard-list", "text": "\"Hi, I am Mia, I am 9. I want a computer that is a internet. How do I start? P.S. I have $4.\"",
+    "when": {"min_day": 7, "once": true}, "choices": [
+      {"text": "Write back a long, honest answer", "effects": {"job": {"label": "Write to Mia", "hours": 3}, "reputation": 2, "then": {"event": "mia_2", "days": 14}}, "result": "You draw a diagram. It has a cat in it, for scale."},
+      {"text": "Send her an old drive to take apart", "effects": {"money": -15, "reputation": 3, "then": {"event": "mia_2", "days": 14}}, "result": "The thank-you note contains one screw. It is not from your drive."},
+      {"text": "Tell her to finish school first", "effects": {"reputation": -1}, "result": "She writes back: \"I can do two things.\""}]},
+  "mia_2": {"title": "Mia has a question", "icon": "clipboard-list", "text": "\"My homelab works!!! It is two tablets and a toaster. The toaster is not important. Can I see your racks on Saturday?\"",
+    "when": {"chain": true}, "choices": [
+      {"text": "Give her the full tour", "effects": {"job": {"label": "Saturday tour for Mia", "hours": 5}, "reputation": 5, "then": {"event": "mia_3", "days": 30}}, "result": "She finds a loose cable you have been hunting for weeks. In four minutes."},
+      {"text": "Give her a small job, paid in ice cream", "effects": {"money": -10, "reputation": 3, "buff": {"kind": "income", "path": "all", "mult": 1.08, "days": 7}, "then": {"event": "mia_3", "days": 30}}, "result": "Every cable now has a name. One is called Gerald. Everything pays 8% more for 7 days."}]},
+  "mia_3": {"title": "Mia, again", "icon": "sparkles", "text": "She is taller now, or the racks got smaller. She has built something that finds failing drives before they fail. She wants to know if it is any good. It is very good.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Buy it from her for $250", "effects": {"money": -250, "reputation": 8, "then": {"event": "mia_4", "days": 40}}, "result": "She asks for a contract. She has read it twice. She found a typo."},
+      {"text": "Help her start her own lab", "effects": {"job": {"label": "Help Mia set up her lab", "hours": 10}, "reputation": 12, "then": {"event": "mia_4", "days": 40}}, "result": "It is called Gerald Hosting."}]},
+  "mia_4": {"title": "Gerald Hosting calls", "icon": "handshake", "text": "\"Hi, this is Mia. I have more customers than I can handle, and I would only send them to one person.\"",
+    "when": {"chain": true}, "choices": [
+      {"text": "Take the customers, share the income", "effects": {"money_scaled": 2.5, "reputation": 6, "buff": {"kind": "demand", "path": "all", "mult": 1.2, "days": 15}}, "result": "All demand is up 20% for 15 days. The first letter, with the $4, hangs in both offices."},
+      {"text": "Teach her how to handle them all", "effects": {"job": {"label": "Show Mia how to grow", "hours": 8}, "reputation": 20}, "result": "She does two things. She always could."}]},
+
+  "birds_1": {"title": "The bird website", "icon": "globe", "text": "One of your very first customers runs a site about birds. Today they paid for the next ten years. In advance. With a note: \"Please never turn it off.\"",
+    "when": {"min_day": 12, "min_path": {"hosting": 2}, "once": true}, "choices": [
+      {"text": "Promise it", "effects": {"money": 120, "reputation": 2, "then": {"event": "birds_2", "days": 16}}, "result": "You put a small sticker on that server. It is a duck."},
+      {"text": "Ask why", "effects": {"money": 120, "then": {"event": "birds_2", "days": 16}}, "result": "The answer is a photo of a duck."}]},
+  "birds_2": {"title": "Ducks at 3 a.m.", "icon": "globe", "text": "Every night at 3 a.m. the bird website gets forty thousand visitors. They stay for one minute. Then they leave.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Stay up and watch the traffic", "effects": {"job": {"label": "Watch the ducks at 3 a.m.", "hours": 6}, "reputation": 1, "then": {"event": "birds_3", "days": 18}}, "result": "The visitors come from everywhere. The page shows a live camera, pointed at a pond."},
+      {"text": "Give it a faster server and ask nothing", "effects": {"money": -60, "reputation": 4, "then": {"event": "birds_3", "days": 18}}, "result": "The next note says: \"The ducks noticed.\""}]},
+  "birds_3": {"title": "The pond", "icon": "sparkles", "text": "A letter, finally. \"My wife watched that pond every night when she could not sleep. I kept the camera running. It turned out a lot of people can't sleep.\"",
+    "when": {"chain": true}, "choices": [
+      {"text": "Host it for free, forever", "effects": {"money": -120, "reputation": 18, "buff": {"kind": "demand", "path": "hosting", "mult": 1.3, "days": 14}}, "result": "The story gets around, though you never tell it. Hosting demand is up 30% for 14 days."},
+      {"text": "Add a second camera", "effects": {"job": {"label": "Install a camera at the pond", "hours": 7}, "reputation": 14}, "result": "You meet him there. You feed the ducks. Nobody says much, and it is a good afternoon."}]},
+
+  "giant_1": {"title": "A friendly letter", "icon": "dollar-sign", "text": "The Giant Cloud Company \"has noticed your exciting journey\" and would like you to know that it also exists.",
+    "when": {"min_day": 26, "min_reputation": 30, "once": true}, "choices": [
+      {"text": "Write a friendly letter back", "effects": {"job": {"label": "Write a very friendly letter", "hours": 2}, "reputation": 2, "then": {"event": "giant_2", "days": 20}}, "result": "You have noticed their exciting journey too."},
+      {"text": "Use it as a coaster", "effects": {"then": {"event": "giant_2", "days": 20}}, "result": "It is thick, expensive paper. It is an excellent coaster."}]},
+  "giant_2": {"title": "The name", "icon": "triangle-alert", "text": "Their lawyers claim that your logo looks like their logo. Your logo is a cat. Theirs is a cloud. \"A cat-shaped cloud has been seen,\" they write.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Pay a lawyer $180", "effects": {"money": -180, "reputation": 4, "then": {"event": "giant_3", "days": 24}}, "result": "Your lawyer sends one photo of the cat. The case is closed."},
+      {"text": "Post the letter online", "effects": {"gamble": {"chance": 0.7, "win": {"reputation": 9, "buff": {"kind": "demand", "path": "all", "mult": 1.2, "days": 7}}, "win_text": "Thousands of people draw cat-shaped clouds. All demand is up 20% for 7 days.", "lose": {"money": -260, "reputation": 3}, "lose_text": "Funny, but not free. The settlement costs $260."}, "then": {"event": "giant_3", "days": 24}}, "result": ""}]},
+  "giant_3": {"title": "The Giant blinks", "icon": "cloud", "text": "At 4 a.m. the phone rings. The Giant Cloud Company is down. All of it. A very quiet voice asks if you have some room.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Open the doors, at a fair price", "effects": {"job": {"label": "Host a giant for one night", "hours": 10}, "money_scaled": 4, "reputation": 12}, "result": "For one night, a part of the internet lives with you. In the morning they send flowers, and a better letter."},
+      {"text": "Name your price", "effects": {"money_scaled": 9, "reputation": -5}, "result": "They pay without a word. The voice remembers yours."},
+      {"text": "\"Have you tried turning it off and on again?\"", "effects": {"reputation": 7}, "result": "A long silence. Then, somewhere far away, a very large switch. It works."}]}
 }
