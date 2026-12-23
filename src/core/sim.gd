@@ -16,11 +16,10 @@ signal story_event(id: String)             ## waits in story.state.pending until
 
 const SAVE_VERSION := 1
 const STEP_HOURS := 0.25
-const POWER_PRICE := 0.18                 ## dollars per kWh
-const PATH_LEVELS := [0.0, 200.0, 2000.0, 14000.0, 80000.0]
+const PATH_LEVELS := [0.0, 200.0, 2000.0, 14000.0, 80000.0, 800000.0, 8000000.0, 60000000.0]
 const PATH_BONUS := 0.06
 const MAX_JOBS := 4
-const MAX_INCIDENTS := 4
+const STILL_HAPPENS := 0.12               ## share of problems that slip past a precaution
 const GRACE_DAYS := 3.0
 
 var rng := RandomNumberGenerator.new()
@@ -30,7 +29,7 @@ var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
 var room := 0
 var internet := 0
-var upgrades := {}                        ## id -> true
+var upgrades := {}                        ## id -> true, or how many times for the ones that repeat
 var inventory := {}                       ## type -> count
 var furniture := []                       ## {uid, type, x, y, rot, slots:[device uid or 0]}
 var devices := {}                         ## uid -> {uid, type, holder, slot}
@@ -41,11 +40,12 @@ var leases := []                          ## signed: template fields + {uid, day
 var lease_offers := []                    ## template fields + {uid, expires}
 var gig_offers := []                      ## {uid, name, hours, pay, expires}
 var jobs := []                            ## your queue: {kind, label, total, left, ref, pay}
-var helper_job := {}
+var staff := {}                           ## id -> true
+var staff_jobs := []                      ## repairs by employees: job fields + {who}
 var incidents := []                       ## {uid, type, target, text, name, hours, cost, age}
 var achieved := {}
 var goal_index := 0
-var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_signed": 0, "incidents_fixed": 0, "quiet_days": 0.0}
+var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_signed": 0, "incidents_fixed": 0, "covered": 0, "quiet_days": 0.0}
 var history := []                         ## net income per finished day
 var today := 0.0
 var next_uid := 1
@@ -54,9 +54,11 @@ var story := Story.new(self)
 
 var _step_left := 0.0
 var _offer_clock := 0.0
+var _sums := {}                           ## see sums()
 
 
 func _init(seed_value := 0) -> void:
+	layout_changed.connect(_forget)
 	if seed_value != 0:
 		rng.seed = seed_value
 	else:
@@ -112,7 +114,7 @@ func _step(h: float) -> void:
 		if money < -150.0:
 			reputation = maxf(0.0, reputation - 3.0)
 			message.emit("You are in debt. Unpaid bills are hurting your reputation.", "bad")
-	_check_progress()
+	_check_progress(flow.net)
 
 
 # --- Capacity -------------------------------------------------------------------------------------
@@ -143,33 +145,74 @@ func _broken() -> Dictionary:
 			out[i.target] = true
 	return out
 
-func power_used() -> float:
-	var total := 0.0
+func _forget() -> void:
+	_sums = {}
+
+## Totals over all hardware and furniture. Large labs have hundreds of devices, so this is only
+## counted again after something changed. "own_" and "all_" include broken devices.
+func sums() -> Dictionary:
+	if not _sums.is_empty():
+		return _sums
+	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "watts": 0.0, "heat": 0.0, "own_cores": 0.0, "own_tb": 0.0, "own_gpu": 0.0, "all_watts": 0.0,
+		"cooling": 0.0, "net_boost": 0.0, "income_bonus": 0.0, "racks": 0, "rack_servers": 0, "types": {}, "protects": {}}
 	var broken := _broken()
 	for d in devices.values():
-		if not broken.has(d.uid):
-			total += Content.hardware()[d.type].watts
+		var hw: Dictionary = Content.hardware()[d.type]
+		c.types[d.type] = c.types.get(d.type, 0) + 1
+		c.all_watts += hw.watts
+		c.rack_servers += int(hw.form == "rack")
+		for k in ["cores", "tb", "gpu"]:
+			c["own_" + k] += hw[k]
+		if broken.has(d.uid):
+			continue
+		for k in ["cores", "tb", "gpu", "watts"]:
+			c[k] += hw[k]
+		c.heat += hw.get("heat", hw.watts)
+		if hw.has("net_boost") and c.types[d.type] <= hw.net_max:
+			c.net_boost += hw.net_boost
+		for kind in _protects(hw):
+			c.protects[kind] = true
 	for f in furniture:
-		total += Content.furniture()[f.type].get("watts", 0.0)
+		var info: Dictionary = Content.furniture()[f.type]
+		c.types[f.type] = c.types.get(f.type, 0) + 1
+		c.racks += int(f.type.ends_with("_rack"))
+		c.watts += info.get("watts", 0.0)
+		c.all_watts += info.get("watts", 0.0)
+		c.cooling += info.get("cooling", 0.0)
+		c.income_bonus = maxf(c.income_bonus, info.get("income_bonus", 0.0))
+		for kind in _protects(info):
+			c.protects[kind] = true
+	_sums = c
+	return c
+
+## What an item, improvement or employee protects against.
+static func _protects(info: Dictionary) -> Array:
+	var p: Variant = info.get("protects", [])
+	return p if p is Array else [p]
+
+## Adds up one bonus over all improvements and employees, like "demand" or "power_cost".
+func perk(key: String) -> float:
+	var total := 0.0
+	for id in upgrades:
+		total += Content.upgrades()[id].get(key, 0.0) * upgrade_level(id)
+	for id in staff:
+		total += Content.staff()[id].get(key, 0.0)
 	return total
+
+## Broken devices draw nothing, but their share still counts when something new is placed.
+func power_used(with_broken := false) -> float:
+	return sums().all_watts if with_broken else sums().watts
 
 func power_max() -> float:
-	return room_data().power * (1.5 if upgrades.has("circuit") else 1.0)
+	return room_data().power * (1.0 + perk("power_boost"))
 
 func heat() -> float:
-	var total := 0.0
-	if lab_down():
-		return total
-	var broken := _broken()
-	for d in devices.values():
-		if not broken.has(d.uid):
-			total += Content.hardware()[d.type].watts
-	return total
+	return 0.0 if lab_down() else sums().heat
 
 func cooling() -> float:
-	var total: float = room_data().cooling
-	for f in furniture:
-		total += Content.furniture()[f.type].get("cooling", 0.0)
+	var total: float = room_data().cooling + sums().cooling
+	if incidents.any(func(i): return Content.incidents()[i.type].effect == "cooling"):
+		total *= 0.5
 	return total * story.factor("cooling")
 
 ## Hot labs slow down. 1.0 means no slowdown.
@@ -178,20 +221,17 @@ func throttle() -> float:
 	return 1.0 if h <= cooling() else clampf(cooling() / h, 0.4, 1.0)
 
 func protected(kind: String) -> bool:
-	for d in devices.values():
-		if Content.hardware()[d.type].get("protects", "") == kind and device_incident(d.uid).is_empty():
-			return true
-	return false
+	return sums().protects.has(kind) or upgrades.keys().any(func(id): return _protects(Content.upgrades()[id]).has(kind)) \
+		or staff.keys().any(func(id): return _protects(Content.staff()[id]).has(kind))
 
 ## What the lab can offer right now.
 func capacity() -> Dictionary:
 	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "mbps": float(net_plan().mbps) * story.factor("network")}
-	var broken := _broken()
-	for d in ([] if lab_down() else devices.values()):
-		if not broken.has(d.uid):
-			var hw: Dictionary = Content.hardware()[d.type]
-			for k in ["cores", "tb", "gpu"]:
-				c[k] += hw[k]
+	if not lab_down():
+		var all := sums()
+		for k in ["cores", "tb", "gpu"]:
+			c[k] = all[k]
+		c.mbps *= 1.0 + all.net_boost
 	var slow := throttle()
 	c.cores *= slow
 	c.gpu *= slow
@@ -265,7 +305,7 @@ func path_level(path: String) -> int:
 	return level
 
 func path_bonus(path: String) -> float:
-	return (1.0 + PATH_BONUS * (path_level(path) - 1)) * story.factor("income", path)
+	return (1.0 + PATH_BONUS * (path_level(path) - 1)) * (1.0 + sums().income_bonus + perk("income_bonus")) * story.factor("income", path)
 
 ## Daily rates at this moment.
 func income() -> Dictionary:
@@ -274,23 +314,28 @@ func income() -> Dictionary:
 	var by_path := {"hosting": 0.0, "storage": 0.0, "ai": 0.0, "leasing": 0.0}
 	for id in units:
 		var s: Dictionary = Content.services()[id]
-		by_path[s.path] += customers.get(id, 0.0) * s.price * path_bonus(s.path) * service_health(id, cap, dem)
+		by_path[s.path] += customers.get(id, 0.0) * s.price * service_health(id, cap, dem)
+	# Most of the time everything fits, and then nobody has to be asked one by one.
+	var enough := not devices.is_empty() and not lab_down() and cap.keys().all(func(k): return cap[k] >= dem[k])
 	for l in leases:
-		by_path.leasing += l.pay * path_bonus("leasing") * health(l, cap, dem)
+		by_path.leasing += l.pay * (1.0 if enough else health(l, cap, dem))
 	var gross := 0.0
 	for p in by_path:
+		by_path[p] *= path_bonus(p)
 		gross += by_path[p]
-	var power := 0.0 if lab_down() else power_used() / 1000.0 * 24.0 * POWER_PRICE * story.factor("power")
-	var staff: float = Content.upgrades().helper.daily if upgrades.has("helper") else 0.0
-	var costs := {"power": power, "internet": float(net_plan().daily), "rent": float(room_data().rent), "helper": staff}
-	var total: float = power + costs.internet + costs.rent + costs.helper
+	var power: float = 0.0 if lab_down() else power_used() / 1000.0 * room_data().power_price * (1.0 + perk("power_cost")) * story.factor("power")
+	var costs := {"power": power, "internet": float(net_plan().daily), "rent": float(room_data().rent), "staff": perk("daily")}
+	var total: float = power + costs.internet + costs.rent + costs.staff
 	return {"gross": gross, "paths": by_path, "costs": costs, "cost_total": total, "net": gross - total}
 
 func _earn_path(path: String, amount: float) -> void:
 	var before := path_level(path)
 	path_xp[path] += amount
 	if path_level(path) > before:
-		message.emit("%s reached level %d. New work is available." % [Content.paths()[path].name, path_level(path)], "good")
+		var level := path_level(path)
+		var work := Content.leases() if path == "leasing" else Content.services().values().filter(func(s): return s.path == path)
+		message.emit("%s reached level %d. %s" % [Content.paths()[path].name, level,
+			"New work is available." if work.any(func(w): return w.level == level) else "Everything pays a little more."], "good")
 		economy_changed.emit()
 
 func _spend(amount: float) -> bool:
@@ -300,7 +345,12 @@ func _spend(amount: float) -> bool:
 	money -= amount
 	return true
 
+## 12345 becomes "12,345" and 1250000 becomes "1.25M".
 static func commas(value: float) -> String:
+	for unit in [[1.0e12, "T"], [1.0e9, "B"], [1.0e6, "M"]]:
+		if absf(value) >= unit[0]:
+			var n := value / float(unit[0])
+			return ("%.1f" if absf(n) >= 100.0 else "%.2f") % n + unit[1]
 	var s := str(absi(roundi(value)))
 	var out := ""
 	while s.length() > 3:
@@ -313,7 +363,7 @@ static func commas(value: float) -> String:
 
 func market(id: String) -> float:
 	var s: Dictionary = Content.services()[id]
-	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level)) * story.factor("demand", s.path)
+	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level)) * (1.0 + perk("demand")) * story.factor("demand", s.path)
 
 func service_target(id: String) -> float:
 	return minf(units.get(id, 0) * Content.services()[id].cap, market(id))
@@ -340,6 +390,12 @@ func add_unit(id: String) -> bool:
 		customers[id] = 1.0
 	economy_changed.emit()
 	return true
+
+## Launches up to count units, as many as fit.
+func add_units(id: String, count: int) -> void:
+	for n in count:
+		if (n > 0 and missing(Content.services()[id]) != "") or not add_unit(id):
+			return
 
 func remove_unit(id: String) -> void:
 	if units.get(id, 0) <= 0:
@@ -381,7 +437,9 @@ func _refresh_offers(first: bool) -> void:
 	var changed := false
 	var level := path_level("leasing")
 	if not first and lease_offers.size() < 2 + level and rng.randf() < 0.45 + reputation / 250.0:
-		var pool := Content.leases().filter(func(t): return t.level <= level and (t.gpu == 0 or capacity().gpu > 0))
+		# Small tenants stop asking a big lab, and nobody asks for a hall of GPUs when there is one.
+		var gpus := capacity().gpu as float
+		var pool := Content.leases().filter(func(t): return t.level <= level and t.level >= level - 2 and (t.gpu == 0 or gpus >= t.gpu * 0.25))
 		# Prefer bigger tenants as the path grows.
 		var pick: Dictionary = pool[rng.randi() % pool.size()]
 		if pick.level < level and rng.randf() < 0.5:
@@ -389,12 +447,13 @@ func _refresh_offers(first: bool) -> void:
 		var o := pick.duplicate(true)
 		o.uid = uid()
 		o.days_total = rng.randi_range(int(pick.days[0]), int(pick.days[1]))
-		o.pay = roundf(pick.pay * rng.randf_range(0.85, 1.2) * (0.9 + reputation / 250.0))
+		o.pay = roundf(pick.pay * rng.randf_range(0.85, 1.2) * (0.9 + reputation / 250.0) * (1.0 + perk("lease_pay")))
 		o.expires = hours + rng.randf_range(30.0, 72.0)
 		lease_offers.append(o)
 		changed = true
 	if first or (gig_offers.size() < 2 and rng.randf() < 0.3):
-		var g: Dictionary = Content.gigs()[0 if first else rng.randi() % Content.gigs().size()]
+		var fitting := Content.gigs().filter(func(t): return t.tiers[0] <= room_data().tier and t.tiers[1] >= room_data().tier)
+		var g: Dictionary = fitting[0 if first else rng.randi() % fitting.size()]
 		var grow := 1.0 + reputation / 70.0 + room * 0.8
 		gig_offers.append({"uid": uid(), "name": g.name, "hours": g.hours, "expires": hours + 60.0,
 			"pay": roundf(rng.randf_range(g.pay[0], g.pay[1]) * grow)})
@@ -456,19 +515,32 @@ func _step_jobs(h: float) -> void:
 		if j.left <= 0.0:
 			jobs.pop_front()
 			_finish_job(j)
-	if upgrades.has("helper"):
-		if helper_job.is_empty():
-			for i in incidents:
-				if not jobs.any(func(j): return j.kind == "fix" and j.ref == i.uid):
-					helper_job = {"kind": "fix", "label": i.name, "total": i.hours, "left": i.hours, "ref": i.uid}
-					economy_changed.emit()
-					break
-		else:
-			helper_job.left -= h
-			if helper_job.left <= 0.0:
-				var done := helper_job
-				helper_job = {}
-				_finish_job(done)
+	_step_staff(h)
+
+## Every employee who repairs things picks up problems that nobody is working on.
+func _step_staff(h: float) -> void:
+	for j in staff_jobs.duplicate():
+		j.left -= h * Content.staff()[j.who].speed
+		if j.left <= 0.0:
+			staff_jobs.erase(j)
+			_finish_job(j)
+	if incidents.is_empty():
+		return
+	var order := Content.staff().keys()
+	order.reverse()     # The fastest people come last in the file and go first here.
+	for id in order:
+		var free: int = int(Content.staff()[id].get("repairs", 0)) if staff.has(id) else 0
+		free -= staff_jobs.filter(func(j): return j.who == id).size()
+		for i in incidents:
+			if free <= 0:
+				break
+			if not staff_on(i.uid) and not jobs.any(func(j): return j.kind == "fix" and j.ref == i.uid):
+				staff_jobs.append({"kind": "fix", "label": i.name, "total": i.hours, "left": i.hours, "ref": i.uid, "who": id})
+				free -= 1
+				economy_changed.emit()
+
+func staff_on(incident_uid: int) -> bool:
+	return staff_jobs.any(func(j): return j.ref == incident_uid)
 
 func _finish_job(j: Dictionary) -> void:
 	if j.kind == "gig":
@@ -488,7 +560,7 @@ func _finish_job(j: Dictionary) -> void:
 # --- Problems -------------------------------------------------------------------------------------
 
 func incident_rate() -> float:
-	return minf(0.10 + 0.028 * devices.size(), 0.55)
+	return minf(0.10 + 0.028 * devices.size(), room_data().problem_rate)
 
 func _step_incidents(h: float) -> void:
 	for i in incidents.duplicate():
@@ -497,8 +569,8 @@ func _step_incidents(h: float) -> void:
 		if def.has("auto") and i.age >= def.auto:
 			end_incident(i.uid, false)
 		elif def.effect == "reputation":
-			reputation = maxf(0.0, reputation - 0.1 * h)
-	if devices.is_empty() or incidents.size() >= MAX_INCIDENTS:
+			reputation = maxf(0.0, reputation - def.get("drain", 0.1) * h)
+	if devices.is_empty() or incidents.size() >= room_data().max_problems:
 		return
 	var per_day := h / 24.0
 	if power_used() > power_max() * 0.85 and rng.randf() < 0.35 * per_day:
@@ -520,7 +592,12 @@ func _random_incident() -> void:
 	for p in pool:
 		roll -= p[1]
 		if roll <= 0.0:
-			start_incident(p[0])
+			var def: Dictionary = Content.incidents()[p[0]]
+			if def.has("protect") and protected(def.protect) and rng.randf() > STILL_HAPPENS:
+				stats.covered += 1
+				message.emit(def.covered, "good")
+			else:
+				start_incident(p[0])
 			return
 
 func _incident_weight(type: String) -> float:
@@ -530,8 +607,6 @@ func _incident_weight(type: String) -> float:
 		return 0.0
 	if def.has("rooms") and not def.rooms.has(room_data().id):
 		return 0.0
-	if def.has("protect") and protected(def.protect):
-		w *= 0.12
 	if def.has("min_watts") and heat() < def.min_watts:
 		return 0.0
 	match type:
@@ -569,12 +644,13 @@ func start_incident(type: String, target: Variant = null) -> Dictionary:
 		price = hw.price
 	elif def.target == "service":
 		names.service = Content.services()[target].name
-	var cost: float = maxf(def.min_cost * (1.0 + room * 1.5), def.cost * price)
+	var cost: float = maxf(def.min_cost * room_data().money_scale, def.cost * price)
 	if type == "drive_fail" and upgrades.has("backups"):
 		cost *= 0.6
 	var i := {"uid": uid(), "type": type, "target": target, "name": def.name, "text": def.text.format(names),
 		"hours": def.hours * (0.65 if upgrades.has("monitoring") else 1.0), "cost": roundf(cost), "age": 0.0}
 	incidents.append(i)
+	_forget()
 	incident_started.emit(i)
 	layout_changed.emit()
 	economy_changed.emit()
@@ -609,11 +685,11 @@ func diy_fix(incident_uid: int) -> bool:
 func end_incident(incident_uid: int, fixed: bool) -> void:
 	var i := find_incident(incident_uid)
 	jobs = jobs.filter(func(j): return not (j.kind == "fix" and j.ref == incident_uid))
-	if helper_job.get("ref", -1) == incident_uid:
-		helper_job = {}
+	staff_jobs = staff_jobs.filter(func(j): return j.ref != incident_uid)
 	if i.is_empty():
 		return
 	incidents.erase(i)
+	_forget()
 	if fixed:
 		stats.incidents_fixed += 1
 	message.emit("%s: %s" % [i.name, "fixed" if fixed else "cleared up by itself"], "good")
@@ -627,18 +703,24 @@ func end_incident(incident_uid: int, fixed: bool) -> void:
 func item_unlocked(type: String) -> bool:
 	return Content.item(type).tier <= room_data().tier
 
-func buy(type: String) -> bool:
-	if not item_unlocked(type) or not _spend(Content.item(type).price):
+## How many the player has, placed or in storage.
+func owned(type: String) -> int:
+	return sums().types.get(type, 0) + inventory.get(type, 0)
+
+func buy(type: String, count := 1) -> bool:
+	if Content.item(type).get("unique", false) and owned(type) > 0:
+		message.emit("One %s is plenty." % Content.item(type).name, "bad")
 		return false
-	inventory[type] = inventory.get(type, 0) + 1
+	if not item_unlocked(type) or not _spend(Content.item(type).price * count):
+		return false
+	inventory[type] = inventory.get(type, 0) + count
 	economy_changed.emit()
 	return true
 
-func sell(type: String) -> void:
-	if inventory.get(type, 0) <= 0:
-		return
-	_take(type)
-	money += Content.item(type).price * 0.5
+func sell(type: String, count := 1) -> void:
+	for n in mini(count, inventory.get(type, 0)):
+		_take(type)
+		money += Content.item(type).price * 0.5
 	economy_changed.emit()
 
 func _take(type: String) -> void:
@@ -677,17 +759,31 @@ func can_place(type: String, x: int, y: int, rot: int, ignore_uid := 0) -> bool:
 				return false
 	return true
 
+## Ready-made racks draw power for everything inside them.
+static func item_watts(type: String) -> float:
+	var item := Content.item(type)
+	var total: float = item.get("watts", 0.0)
+	for part in item.get("contains", []):
+		total += Content.hardware()[part].watts
+	return total
+
 func power_ok(extra: float) -> bool:
-	if power_used() + extra > power_max():
+	if power_used(true) + extra > power_max():
 		message.emit("Not enough power for that. Remove something or upgrade the circuit.", "bad")
 		return false
 	return true
 
 func place_furniture(type: String, x: int, y: int, rot: int) -> bool:
-	if inventory.get(type, 0) <= 0 or not can_place(type, x, y, rot) or not power_ok(Content.furniture()[type].get("watts", 0.0)):
+	if inventory.get(type, 0) <= 0 or not can_place(type, x, y, rot) or not power_ok(item_watts(type)):
 		return false
 	_take(type)
-	_add_furniture(type, x, y, rot)
+	# A ready-made rack turns into a normal rack with devices in it.
+	var item: Dictionary = Content.furniture()[type]
+	var f := _add_furniture(item.get("becomes", type), x, y, rot)
+	var slot := 0
+	for part in item.get("contains", []):
+		_install(part, f, slot)
+		slot += int(Content.hardware()[part].slots)
 	layout_changed.emit()
 	economy_changed.emit()
 	return true
@@ -698,6 +794,7 @@ func _add_furniture(type: String, x: int, y: int, rot: int) -> Dictionary:
 	slots.fill(0)
 	var f := {"uid": uid(), "type": type, "x": x, "y": y, "rot": rot, "slots": slots}
 	furniture.append(f)
+	_forget()
 	return f
 
 func find_furniture(furniture_uid: int) -> Dictionary:
@@ -725,6 +822,7 @@ func store_furniture(furniture_uid: int) -> void:
 		if d != 0 and devices.has(d):
 			_remove_device(d)
 	furniture.erase(f)
+	_forget()
 	_give(f.type)
 	layout_changed.emit()
 	economy_changed.emit()
@@ -748,13 +846,36 @@ func mount(type: String, furniture_uid: int, slot: int) -> bool:
 	if not power_ok(hw.watts):
 		return false
 	_take(type)
-	var d := {"uid": uid(), "type": type, "holder": furniture_uid, "slot": slot}
-	devices[d.uid] = d
-	for s in range(slot, slot + int(hw.slots)):
-		find_furniture(furniture_uid).slots[s] = d.uid
+	_install(type, find_furniture(furniture_uid), slot)
 	layout_changed.emit()
 	economy_changed.emit()
 	return true
+
+func _install(type: String, f: Dictionary, slot: int) -> void:
+	var d := {"uid": uid(), "type": type, "holder": f.uid, "slot": slot}
+	devices[d.uid] = d
+	for s in range(slot, slot + int(Content.hardware()[type].slots)):
+		f.slots[s] = d.uid
+	_forget()
+
+## Puts everything of one type from storage into the first free spots. Returns how many were placed.
+func install_all(type: String) -> int:
+	var spots := []
+	for f in furniture:
+		for slot in f.slots.size():
+			spots.append([f, slot])
+	var done := 0
+	for spot in spots:
+		if inventory.get(type, 0) > 0 and can_mount(type, spot[0].uid, spot[1]):
+			if not power_ok(Content.hardware()[type].watts):
+				break
+			_take(type)
+			_install(type, spot[0], spot[1])
+			done += 1
+	if done > 0:
+		layout_changed.emit()
+		economy_changed.emit()
+	return done
 
 func _remove_device(device_uid: int) -> void:
 	var i := device_incident(device_uid)
@@ -768,6 +889,7 @@ func _remove_device(device_uid: int) -> void:
 		if f.slots[s] == device_uid:
 			f.slots[s] = 0
 	devices.erase(device_uid)
+	_forget()
 	_give(d.type)
 
 func unmount(device_uid: int) -> void:
@@ -779,18 +901,35 @@ func unmount(device_uid: int) -> void:
 
 # --- Upgrades and rooms ---------------------------------------------------------------------------
 
+func upgrade_level(id: String) -> int:
+	var v: Variant = upgrades.get(id, 0)
+	return int(v)
+
+func upgrade_price(id: String) -> float:
+	var u: Dictionary = Content.upgrades()[id]
+	return u.price * pow(u.get("repeat", 1.0), upgrade_level(id))
+
 func buy_upgrade(id: String) -> bool:
 	var u: Dictionary = Content.upgrades()[id]
-	if upgrades.has(id) or u.tier > room_data().tier or not _spend(u.price):
+	if (upgrades.has(id) and not u.has("repeat")) or u.tier > room_data().tier or not _spend(upgrade_price(id)):
 		return false
-	upgrades[id] = true
+	upgrades[id] = upgrade_level(id) + 1 if u.has("repeat") else true
 	message.emit("%s is ready." % u.name, "good")
 	economy_changed.emit()
 	return true
 
-func dismiss_helper() -> void:
-	upgrades.erase("helper")
-	helper_job = {}
+func hire(id: String) -> bool:
+	var who: Dictionary = Content.staff()[id]
+	if staff.has(id) or who.tier > room_data().tier or not _spend(who.price):
+		return false
+	staff[id] = true
+	message.emit("%s starts today. The coffee supply is at risk." % who.name, "good")
+	economy_changed.emit()
+	return true
+
+func dismiss(id: String) -> void:
+	staff.erase(id)
+	staff_jobs = staff_jobs.filter(func(j): return j.who != id)
 	economy_changed.emit()
 
 func set_internet(index: int) -> bool:
@@ -829,6 +968,8 @@ func move_room() -> bool:
 # --- Goals and achievements -----------------------------------------------------------------------
 
 func stat(key: String) -> float:
+	if key.begins_with("own:"):
+		return sums().types.get(key.trim_prefix("own:"), 0)
 	match key:
 		"devices_placed": return devices.size()
 		"customers": return total_customers()
@@ -840,34 +981,39 @@ func stat(key: String) -> float:
 			var n := 0
 			for id in units: n += units[id]
 			return n
-		"gpus": return _sum_hardware("gpu")
-		"storage_tb": return _sum_hardware("tb")
-		"racks": return furniture.filter(func(f): return f.type.ends_with("_rack")).size()
-		"rack_servers": return devices.values().filter(func(d): return Content.hardware()[d.type].form == "rack").size()
-		"owned_mini_pc": return devices.values().filter(func(d): return d.type == "mini_pc").size()
+		"staff": return staff.size()
+		"cores": return sums().own_cores
+		"gpus": return sums().own_gpu
+		"storage_tb": return sums().own_tb
+		"racks": return sums().racks
+		"rack_servers": return sums().rack_servers
+		"owned_mini_pc": return sums().types.get("mini_pc", 0)
 		"best_path":
 			return ["hosting", "storage", "ai", "leasing"].map(path_level).max()
 		"worst_path":
 			return ["hosting", "storage", "ai", "leasing"].map(path_level).min()
 	return stats.get(key, 0.0)
 
-func _sum_hardware(key: String) -> float:
-	var n := 0.0
-	for d in devices.values():
-		n += Content.hardware()[d.type][key]
-	return n
-
+## The last goal in the file repeats forever, and asks for more every time.
 func current_goal() -> Dictionary:
-	return Content.goals()[goal_index] if goal_index < Content.goals().size() else {}
+	var goals := Content.goals()
+	if goal_index < goals.size() - 1:
+		return goals[goal_index]
+	var g: Dictionary = goals[-1].duplicate()
+	var grow := pow(g.repeat, goal_index - goals.size() + 1)
+	g.goal = snappedf(g.goal * grow, 250000.0)
+	g.reward = snappedf(g.reward * grow, 250000.0)
+	g.text = g.text.replace("{goal}", commas(g.goal))
+	return g
 
-func _check_progress() -> void:
+func _check_progress(net: float) -> void:
 	for a in Content.achievements():
-		if not achieved.has(a.id) and stat(a.stat) >= a.goal:
+		if not achieved.has(a.id) and (net if a.stat == "net_day" else stat(a.stat)) >= a.goal:
 			achieved[a.id] = day()
 			money += a.reward
 			achievement_unlocked.emit(a)
 	var g := current_goal()
-	if not g.is_empty() and stat(g.stat) >= g.goal:
+	if (net if g.stat == "net_day" else stat(g.stat)) >= g.goal:
 		goal_index += 1
 		money += g.reward
 		goal_completed.emit(g)
@@ -876,7 +1022,7 @@ func _check_progress() -> void:
 # --- Saving ---------------------------------------------------------------------------------------
 
 const SAVED := ["money", "hours", "reputation", "room", "internet", "upgrades", "inventory", "furniture", "units",
-	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "helper_job", "incidents", "achieved",
+	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
 
@@ -886,12 +1032,26 @@ func to_save() -> Dictionary:
 		out[k] = get(k)
 	return out
 
+## Saves from before 0.3 keep the one helper among the improvements.
+static func _migrate(data: Dictionary) -> void:
+	if data.get("upgrades", {}).has("helper"):
+		data.upgrades.erase("helper")
+		data.staff = {"helper": true}
+		if not data.get("helper_job", {}).is_empty():
+			data.staff_jobs = [data.helper_job.merged({"who": "helper"})]
+	data.erase("helper_job")
+
 func from_save(data: Dictionary) -> bool:
 	if int(data.get("version", 0)) != SAVE_VERSION:
 		return false
+	_migrate(data)
 	for k in SAVED:
 		if data.has(k):
-			set(k, _fix_types(data[k]))
+			var value: Variant = _fix_types(data[k])
+			if k == "stats" or k == "path_xp":
+				# Keep the starting value of anything that was added after this save was made.
+				value.merge(get(k))
+			set(k, value)
 	devices = {}
 	for d in data.devices:
 		var dev: Dictionary = _fix_types(d)
@@ -907,6 +1067,7 @@ func from_save(data: Dictionary) -> bool:
 	for table in [inventory, units]:
 		for k in table:
 			table[k] = int(table[k])
+	_forget()
 	layout_changed.emit()
 	economy_changed.emit()
 	return true

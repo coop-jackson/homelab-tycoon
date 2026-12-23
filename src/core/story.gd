@@ -100,7 +100,7 @@ func affordable(choice: Dictionary) -> bool:
 ## Small sums stop mattering in bigger rooms, so event money grows with the business.
 func money_scale() -> float:
 	var s: Variant = sim.get_ref()
-	return [1.0, 2.0, 5.0, 12.0, 30.0, 70.0][mini(s.room, 5)]
+	return s.room_data().money_scale
 
 func choose(index: int) -> String:
 	var s: Variant = sim.get_ref()

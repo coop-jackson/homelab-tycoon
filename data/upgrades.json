@@ -3,14 +3,23 @@
     {"id": "basic",    "name": "Home Broadband",  "mbps": 60,    "setup": 0,    "daily": 2,  "tier": 1, "blurb": "Shared with everyone's streaming."},
     {"id": "fast",     "name": "Fast Broadband",  "mbps": 300,   "setup": 180,  "daily": 5,  "tier": 1, "blurb": "Enough for a serious hobby."},
     {"id": "fiber",    "name": "Gigabit Fiber",   "mbps": 1000,  "setup": 900,  "daily": 14, "tier": 2, "blurb": "Fast in both directions."},
-    {"id": "business", "name": "Business Fiber",  "mbps": 5000,  "setup": 6000, "daily": 60, "tier": 3, "blurb": "Comes with a phone number that a human answers."}
+    {"id": "business", "name": "Business Fiber",  "mbps": 5000,  "setup": 6000, "daily": 60, "tier": 3, "blurb": "Comes with a phone number that a human answers."},
+    {"id": "metro",    "name": "Metro Fiber",     "mbps": 8000,  "setup": 45000,   "daily": 800,   "tier": 4, "blurb": "A whole color of light, just for you."},
+    {"id": "carrier",  "name": "Dual Carrier Link", "mbps": 22000,  "setup": 350000,  "daily": 6000,  "tier": 5, "blurb": "Two providers who both send you holiday cards."},
+    {"id": "backbone", "name": "Backbone Peering",  "mbps": 60000, "setup": 3000000, "daily": 25000, "tier": 6, "blurb": "You no longer use the internet. You are part of it."}
   ],
   "upgrades": {
-    "circuit":    {"name": "Dedicated Circuit", "price": 450,  "tier": 1, "daily": 0,  "blurb": "An electrician adds a new line. +50% power in every room."},
+    "circuit":    {"name": "Dedicated Circuit", "price": 450,  "tier": 1, "daily": 0, "power_boost": 0.5,  "blurb": "An electrician adds a new line. +50% power in every room."},
     "monitoring": {"name": "Monitoring Dashboard", "price": 250, "tier": 1, "daily": 0, "blurb": "Graphs on a spare screen. You fix problems 35% faster."},
     "backups":    {"name": "Automatic Backups", "price": 380,  "tier": 1, "daily": 0,  "blurb": "Drive failures cost less and happen half as often."},
     "patching":   {"name": "Automatic Updates", "price": 420,  "tier": 1, "daily": 0,  "blurb": "Bad updates become rare."},
     "soundproof": {"name": "Soundproof Panels", "price": 160,  "tier": 1, "daily": 0,  "blurb": "No more noise complaints."},
-    "helper":     {"name": "Part-time Helper",  "price": 1200, "tier": 2, "daily": 45, "blurb": "Repairs problems for you, one at a time."}
+
+    "second_line": {"name": "Second Fiber Line", "price": 22000, "tier": 4, "daily": 0, "protects": "fiber", "blurb": "Enters from the other side of the building. One digger cannot get both."},
+    "binder":     {"name": "Compliance Binder", "price": 14000,   "tier": 4, "daily": 0, "protects": "audit", "blurb": "Every rule, written down and color coded. Auditors leave smiling."},
+    "pumps":      {"name": "Backup Pumps",      "price": 26000,   "tier": 4, "daily": 0, "protects": "cooling", "blurb": "If one cooling pump stops, another one starts."},
+    "solar":      {"name": "Solar Roof",        "price": 450000,  "tier": 5, "daily": 0, "power_cost": -0.25, "blurb": "The roof finally earns its keep. Power costs 25% less."},
+    "substation": {"name": "Own Substation",    "price": 9000000, "tier": 6, "daily": 0, "power_boost": 0.4, "blurb": "A private line from the power company. +40% power. It hums a little."},
+    "research":   {"name": "Research Lab",      "price": 12000000, "tier": 6, "daily": 0, "income_bonus": 0.05, "repeat": 1.35, "blurb": "Nobody asks what they do in there. +5% income from everything, every time you expand it."}
   }
 }

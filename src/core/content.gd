@@ -18,6 +18,7 @@ static func leases() -> Array: return table("services")["leases"]
 static func gigs() -> Array: return table("services")["gigs"]
 static func internet() -> Array: return table("upgrades")["internet"]
 static func upgrades() -> Dictionary: return table("upgrades")["upgrades"]
+static func staff() -> Dictionary: return table("staff")
 static func incidents() -> Dictionary: return table("incidents")
 static func achievements() -> Array: return table("achievements")
 static func events() -> Dictionary: return table("events")

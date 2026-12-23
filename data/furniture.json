@@ -14,5 +14,24 @@
   "portable_ac":{"name": "Portable AC", "size": [1, 1], "slots": 0, "accepts": [], "price": 420, "tier": 1, "cooling": 1100, "watts": 300,
                  "blurb": "Loud, thirsty for power, and very effective."},
   "rack_ac":    {"name": "In-Row Cooler", "size": [1, 1], "slots": 0, "accepts": [], "price": 3200, "tier": 3, "cooling": 5000, "watts": 750,
-                 "blurb": "Chills the aisle right where the heat is made."}
+                 "blurb": "Chills the aisle right where the heat is made."},
+
+  "row_ac":     {"name": "Row Cooling Unit", "size": [2, 1], "slots": 0, "accepts": [], "price": 17000, "tier": 4, "cooling": 25000, "watts": 2000,
+                 "blurb": "Keeps a whole row of racks cool. Popular meeting spot in summer."},
+  "generator":  {"name": "Diesel Generator", "size": [2, 1], "slots": 0, "accepts": [], "price": 45000, "tier": 4, "protects": ["grid", "power"],
+                 "blurb": "Takes over when the power grid gives up. Covers the whole building."},
+  "chiller":    {"name": "Chiller Plant", "size": [2, 2], "slots": 0, "accepts": [], "price": 160000, "tier": 5, "cooling": 100000, "watts": 6000,
+                 "blurb": "Industrial cooling with two huge fans. Hold on to your hat."},
+  "quantum":    {"name": "Quantum Computer", "size": [1, 1], "slots": 0, "accepts": [], "price": 40000000, "tier": 6, "watts": 9000, "income_bonus": 0.1, "unique": true,
+                 "blurb": "Nobody can explain it, and everybody wants to be near it. +10% income from everything."},
+
+  "kit_compute": {"name": "Ready-Made Blade Rack", "size": [1, 1], "slots": 0, "accepts": [], "price": 140000, "tier": 4, "becomes": "full_rack",
+                 "contains": ["ups_rack", "blade_chassis", "blade_chassis", "blade_chassis"],
+                 "blurb": "A cabinet with three blade chassis, wired and tested."},
+  "kit_storage": {"name": "Ready-Made Storage Rack", "size": [1, 1], "slots": 0, "accepts": [], "price": 107500, "tier": 4, "becomes": "full_rack",
+                 "contains": ["storage_4u", "storage_4u", "storage_4u", "storage_4u"],
+                 "blurb": "A cabinet with four dense storage drawers. Labels included."},
+  "kit_gpu":    {"name": "Ready-Made GPU Rack", "size": [1, 1], "slots": 0, "accepts": [], "price": 276000, "tier": 5, "becomes": "full_rack",
+                 "contains": ["ups_rack", "gpu_liquid", "gpu_liquid", "gpu_liquid"],
+                 "blurb": "A cabinet with 24 liquid-cooled GPUs, already plumbed in."}
 }
