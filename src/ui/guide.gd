@@ -16,7 +16,6 @@ var world: Node
 var k: UiKit
 var target: Variant = null         ## what it points at: a Control, a Vector3 in the room, or null
 var _look := 0.0
-var _age := 0.0                    ## seconds of play since the interface was built
 var _tip_wait := 2.0
 var _shown: Variant = null         ## the button the panel was scrolled to
 
@@ -37,7 +36,6 @@ func _process(delta: float) -> void:
 		visible = false
 		return
 	visible = true
-	_age += delta
 	_look -= delta
 	if _look <= 0.0:
 		_look = 0.1
@@ -205,7 +203,6 @@ func _speak(text: String) -> void:
 func _matters(id: String) -> bool:
 	var cap := sim.capacity()
 	match id:
-		"camera": return _age > 30.0 and not world.turned
 		"cores": return sim.sums().own_cores > 0.0
 		"storage": return sim.sums().own_tb >= 2.0
 		"customers": return sim.total_customers() >= 8 and sim.incidents.is_empty()
@@ -218,7 +215,5 @@ func _matters(id: String) -> bool:
 		"level": return Content.paths().keys().any(func(p): return sim.open_specialty(p) > 0)
 		"gpu": return sim.sums().own_gpu > 0.0
 		"prices": return ["hosting", "storage", "ai"].any(func(p): return sim.path_level(p) >= 2) and sim.open_specialty("hosting") == 0
-		"parts": return sim.fitted.is_empty() and sim.sums().types.get("mini_pc", 0) >= 3 and sim.money > 400.0
-		"clouds": return sim.own_power.has("panel") and sim.sky == "rain"
 		"front_desk": return sim.room >= 2 and not sim.staff.has("front_desk") and sim.lease_offers.size() >= 2
 	return false

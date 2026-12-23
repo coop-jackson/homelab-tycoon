@@ -45,6 +45,7 @@ var _t := 0.0                     ## seconds into the current act
 var _pace := 0.0
 var _step := 0.0
 var _greet := 0.0
+var _noticed := 0.0               ## the mouse is on this person
 var _lie := 0.0                   ## 0 sits at the edge of the bed, 1 lies in it
 var _edge := Vector3.ZERO         ## where it sat before lying down
 var _hop := {}                    ## a quick jump out of the way
@@ -90,6 +91,10 @@ func here() -> Vector2i:
 func wave() -> void:
 	_greet = GREET_SECONDS
 
+## Looks up at whoever holds the mouse.
+func notice() -> void:
+	_noticed = 0.35
+
 
 # --- Deciding -------------------------------------------------------------------------------------
 
@@ -98,6 +103,7 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.1)
 	_t += delta
+	_noticed -= delta
 	_ask -= delta
 	if _ask <= 0.0:
 		_ask = 0.2
@@ -414,6 +420,9 @@ func _pose(delta: float) -> void:
 	if _greet > 0.0 and _hop.is_empty():
 		_pose_wave()
 		speed = 13.0
+	if _noticed > 0.0 and act != "sleep":
+		gaze = Vector3(-0.22, clampf(wrapf(people.camera_side() - rotation.y - turn.y, -PI, PI), -1.15, 1.15), 0.0)
+		speed = maxf(speed, 12.0)
 	if _greet > 0.0 and not busy:
 		rotation.y = lerp_angle(rotation.y, people.camera_side(), 1.0 - exp(-delta * 8.0))
 	elif arrived and plan.has("face"):

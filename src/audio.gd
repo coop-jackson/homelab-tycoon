@@ -75,6 +75,7 @@ func _ready() -> void:
 		_rain.stream.loop = true
 		_rain.volume_linear = 0.0
 	UiKit.on_press = _on_press
+	UiKit.on_hover = hover
 
 func _exit_tree() -> void:
 	silence()
@@ -131,7 +132,7 @@ func play(id: String, extra_db := 0.0) -> void:
 	if now < _ready_at.get(id, 0):
 		return
 	_ready_at[id] = now + int(m.gap * 1000.0)
-	_played = true
+	_played = _played or id != "ui_hover"     # Nobody would miss a click for it.
 	# Take the next free player. If all are busy, the oldest sound makes way.
 	for i in VOICES:
 		if not _voices[_next_voice].playing:
@@ -144,6 +145,10 @@ func play(id: String, extra_db := 0.0) -> void:
 	p.pitch_scale = 1.0 + randf_range(-m.pitch, m.pitch)
 	p.play()
 	played.emit(id)
+
+## The mouse came to something that can be clicked.
+func hover() -> void:
+	play("ui_hover")
 
 ## Lets a long sound that is still playing fade away.
 func fade(id: String, seconds := 0.35) -> void:

@@ -30,6 +30,8 @@ var _wait := 12.0
 var _on_device := 0                   ## uid of the machine it is sitting on because of a problem
 var _tile := Vector2i(2, 2)           ## last floor tile
 var _happy := 0.0
+var _alert := 0.0                     ## 0 to 1: the mouse is on it
+var _noticed := 0.0
 var _on := {}                         ## the piece of decor it is on or walks to: its uid and place
 var _face: Variant = null             ## where to look when it gets there
 var _robot: Node3D                    ## the vacuum it plays with
@@ -150,6 +152,8 @@ func _go(target: Vector3, from_tile: Vector2i, then: String) -> void:
 
 func _process(delta: float) -> void:
 	_happy = maxf(0.0, _happy - delta)
+	_noticed = maxf(0.0, _noticed - delta)
+	_alert = lerpf(_alert, 1.0 if _noticed > 0.0 else 0.0, 1.0 - exp(-delta * 9.0))
 	_animate()
 	if not _path.is_empty():
 		_walk(delta)
@@ -158,7 +162,8 @@ func _process(delta: float) -> void:
 	if _robot:
 		_play(delta)
 		return
-	if _face != null: rotation.y = lerp_angle(rotation.y, _face, 1.0 - exp(-delta * 7.0))
+	if _noticed > 0.0 and pose == "sit" and _on_device == 0: rotation.y = lerp_angle(rotation.y, world.yaw, 1.0 - exp(-delta * 5.0))
+	elif _face != null: rotation.y = lerp_angle(rotation.y, _face, 1.0 - exp(-delta * 7.0))
 	if _on_device == 0:
 		_wait -= delta
 		if _wait <= 0.0:
@@ -309,16 +314,20 @@ func _walk(delta: float) -> void:
 func _animate() -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	if pose == "sleep":
-		_curled.scale = Vector3(1, 1.0 + 0.035 * sin(t * 2.2), 1)
+		_curled.scale = Vector3(1.0 - 0.05 * _alert, 1.0 + 0.035 * sin(t * 2.2) + 0.16 * _alert, 1.0 - 0.05 * _alert)
 		return
 	if pose == "walk":
 		for i in _legs.size():
 			_legs[i].rotation.x = sin(t * 13.0 + (PI if i in [1, 2] else 0.0)) * 0.55
-	_tail.rotation = Vector3(-0.45, 0, sin(t * (5.0 if _happy > 0.0 else 1.6)) * 0.4)
+	_tail.rotation = Vector3(-0.45, 0, sin(t * (5.0 if _happy > 0.0 else 1.6)) * (0.4 + 0.25 * _alert))
 
 ## A box around the cat, for the mouse.
 func bounds() -> AABB:
 	return AABB(global_position + Vector3(-0.24, -0.02, -0.24), Vector3(0.48, 0.42 if pose != "sleep" else 0.28, 0.48))
+
+## The mouse is on it: it stretches in its sleep, or looks up.
+func notice() -> void:
+	_noticed = 0.3
 
 func pet() -> void:
 	_happy = 3.0

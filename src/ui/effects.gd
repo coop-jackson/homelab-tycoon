@@ -74,14 +74,27 @@ func _update_tag() -> void:
 		var a := sim.find_art(on.uid)
 		if a.is_empty(): return
 		text = [Content.item(a.type).name, Content.item(a.type).by, "muted"]
+	elif on.kind in ["person", "cat"]:
+		text = [_who(on), "", "muted"]
+		if text[0] == "":
+			_tag.visible = false
+			return
 	_tag_name.text = text[0]
 	_tag_state.text = text[1]
+	_tag_state.get_parent().visible = text[1] != ""
 	_tag_state.add_theme_color_override("font_color", k.c(text[2]))
 	_tag_icon.modulate = k.c(text[2])
 	_tag_icon.visible = text[2] != "muted"
 	_tag_icon.texture = load("res://assets/icons/%s.svg" % ("triangle-alert" if text[2] == "bad" else "check"))
 	_tag.reset_size()
 	_tag.position = (get_local_mouse_position() + Vector2(18, 20)).clamp(Vector2.ZERO, size - _tag.size)
+
+## Employees have a job on their tag. Everybody knows who the others are.
+func _who(on: Dictionary) -> String:
+	var all: Array = world.people.everyone()
+	var number: int = -2 - int(on.uid)
+	if on.kind == "cat" or number >= all.size(): return ""
+	return Content.staff()[all[number].job].name if Content.staff().has(all[number].job) else ""
 
 
 # --- Money pops -----------------------------------------------------------------------------------

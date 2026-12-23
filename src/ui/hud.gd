@@ -708,11 +708,10 @@ func set_speed(value: int) -> void:
 
 # --- Problems -------------------------------------------------------------------------------------
 
-## Loud when it needs you. A word when it is big and the team has it. Nothing when it is one of many.
+## When it needs you, there is a card and a sound. A word when it is big and the team has it. Nothing when it is one of many.
 func _on_incident(i: Dictionary) -> void:
 	_alerts_dirty = true
-	if not sim.team_copes(): toast(i.name + "!", "bad")
-	elif Content.incidents()[i.type].effect in ["power", "network", "slow", "cooling"]: toast("%s. Your team is on it." % i.name)
+	if sim.team_copes() and Content.incidents()[i.type].effect in ["power", "network", "slow", "cooling"]: toast("%s. Your team is on it." % i.name)
 
 func _hands() -> String:
 	return ",".join(sim.incidents.filter(func(i): return sim.in_good_hands(i.uid)).map(func(i): return str(i.uid)))
@@ -779,7 +778,7 @@ func _team_card(list: Array) -> PanelContainer:
 		update.call()
 	return p
 
-## short leaves out the explanation, which then shows as a tooltip.
+## short leaves out what it does to the lab. The whole story is always in the tooltip.
 func incident_card(i: Dictionary, kit: UiKit, short := false) -> PanelContainer:
 	var p := kit.panel("alert", 11)
 	p.tooltip_text = i.text
@@ -791,7 +790,7 @@ func incident_card(i: Dictionary, kit: UiKit, short := false) -> PanelContainer:
 	head.add_child(kit.icon("triangle-alert", 18, "bad"))
 	head.add_child(kit.label(i.name, 0, "bad", true))
 	if not short:
-		v.add_child(kit.label(i.text, -3, "text", false, true))
+		v.add_child(kit.label(i.get("short", i.text), -3, "text", false, true))
 	var acts := kit.row(6)
 	v.add_child(acts)
 	var diy := kit.button("Fix it (%dh)" % ceili(i.hours), func(): sim.diy_fix(i.uid), "normal", "", "Costs your time")

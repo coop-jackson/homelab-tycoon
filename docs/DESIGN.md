@@ -26,6 +26,9 @@ room, the next rack and a larger daily income.
 - **No filler.** A card shows a name, numbers and a button. It has a line of text only when that line helps to decide
   (what it does, what is missing). Stories, jokes and explanations wait in the tooltip. No instructions on screen for
   things that a mouse pointer over an object already shows.
+- **Things explain themselves.** Whatever can be clicked reacts to the mouse: a line of light, a small move, a hand as pointer
+  and a quiet tick. Machines come a little out of the rack, the cat stretches, people look up, places on the map jump.
+  What is held is green where it fits and red where it does not. A second click on the map button leads back.
 
 ## Resources
 

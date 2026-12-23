@@ -7,6 +7,8 @@ const SMALLEST := -3       ## smallest text, relative to the normal size of the 
 
 static var design := "cards"         ## id from designs.gd, set by main.gd
 static var on_press := Callable()   ## called for every button in the game, whatever the button does
+static var on_hover := Callable()   ## the same when the mouse comes to one
+static var _hover_at := Vector2.INF ## where the mouse was then
 
 var style: Dictionary      ## the whole look, for previews in 3D
 var s: Dictionary          ## the "ui" block of the current art style
@@ -224,8 +226,29 @@ func button(text: String, action: Callable, kind := "normal", icon_name := "", t
 	b.offset_transform_enabled = true
 	b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	b.button_down.connect(func(): _squeeze(b, 0.94, 0.05))
-	b.button_up.connect(func(): _squeeze(b, 1.0, 0.16))
+	b.button_up.connect(func(): _squeeze(b, _hover_size(b) if b.is_hovered() else 1.0, 0.16))
+	b.mouse_entered.connect(_hovered.bind(b))
+	b.mouse_exited.connect(func(): _squeeze(b, 1.0, 0.12))
 	return b
+
+## A few pixels, however long the button is.
+static func _hover_size(b: Button) -> float:
+	return 1.0 + 4.0 / maxf(b.size.x, 44.0)
+
+func _hovered(b: Button) -> void:
+	b.mouse_default_cursor_shape = Control.CURSOR_ARROW if b.disabled else Control.CURSOR_POINTING_HAND
+	if b.disabled: return
+	# Panels are rebuilt while the mouse lies still. That is not a new button.
+	if touch(b): _squeeze(b, _hover_size(b), 0.12)
+	else: b.offset_transform_scale = Vector2.ONE * _hover_size(b)
+
+## Call when the mouse comes to something in the interface. Returns false when the mouse has not moved.
+static func touch(what: Control) -> bool:
+	var at := what.get_global_mouse_position()
+	if at.distance_to(_hover_at) < 1.5: return false
+	_hover_at = at
+	if on_hover.is_valid(): on_hover.call()
+	return true
 
 func _squeeze(b: Button, to: float, time: float) -> void:
 	if b.is_inside_tree():

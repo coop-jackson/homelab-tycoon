@@ -16,8 +16,10 @@ const Outside := preload("res://src/world/outside.gd")
 const PowerModels := preload("res://src/world/power_models.gd")
 const Pieces := preload("res://src/world/pieces.gd")
 const WallSpace := preload("res://src/world/wall_space.gd")
+const Glow := preload("res://src/world/glow.gd")
 
 signal selected(kind: String, uid: int)   ## kind: device, furniture, art or "" for nothing
+signal touched                            ## the mouse came to something that can be clicked
 signal cat_petted(at: Vector2)               ## screen position
 signal person_said(text: String, who: Node3D) ## a line for a speech bubble above someone
 signal placement_changed(type: String)    ## "" when placement ends
@@ -72,9 +74,12 @@ var focus_target := Vector3.ZERO
 var focus := Vector3.ZERO
 var side_shift := 0.0     ## set by the interface when a side panel covers part of the view
 var _dragging := false
+var _turning := false     ## the mouse has moved since the button went down, so this is no click
+var _seen_from := Transform3D()   ## the camera when we last looked what is under the mouse
+var _look_again := 0.0
+var cursor := Input.CURSOR_ARROW
 var _right_at := Vector2.INF      ## where the right button went down. A click there cancels, a drag turns the camera
 var opening := 0.0        ## 1 is far away, 0 the usual view. See open_shot()
-var turned := false       ## the player has moved the camera, so nobody needs to explain it
 var spin := 0.0           ## set by the buttons on screen: -1 or 1 while they are held
 
 # Placement state.
@@ -89,11 +94,9 @@ var _ghost_spot := {}      ## where the held picture would hang: {wall, along, u
 var _slots := []          ## {uid, slot, node, pos}
 var _hover_slot := -1
 var selection := {"kind": "", "uid": 0}
-var hovered := {"kind": "", "uid": 0}
-var _select_box: MeshInstance3D
-var _hover_box: MeshInstance3D
+var hovered := {"kind": "", "uid": 0}      ## also "cat" and "person", with a number below zero
+var glow: Glow             ## the light around both
 
-var _ghost_good: StandardMaterial3D
 var _ghost_bad: StandardMaterial3D
 var _marker: ShaderMaterial        ## free spots for hardware
 var _marker_hot: ShaderMaterial    ## the one at the mouse
@@ -132,17 +135,14 @@ func setup(p_sim: Sim) -> void:
 	view.add_child(people)
 	people.setup(sim, self)
 	people.said.connect(func(text, who): person_said.emit(text, who))
-	_ghost_good = _flat(Color(0.35, 1.0, 0.55, 0.45))
 	_ghost_bad = _flat(Color(1.0, 0.25, 0.2, 0.45))
 	_marker = ShaderMaterial.new()
 	_marker.shader = preload("res://shaders/marker.gdshader")
 	_marker_hot = _marker.duplicate()
 	_marker_hot.set_shader_parameter("color", Color(0.75, 1.0, 0.85))
 	_marker_hot.set_shader_parameter("strength", 1.5)
-	_select_box = MeshInstance3D.new()
-	_hover_box = MeshInstance3D.new()
-	_overlay.add_child(_select_box)
-	_overlay.add_child(_hover_box)
+	glow = Glow.new()
+	view.add_child(glow)
 	sim.layout_changed.connect(refresh)
 	get_tree().root.size_changed.connect(_fit_window)
 	_fit_window()
@@ -152,6 +152,7 @@ func _fit_window() -> void:
 	pixel_scale = maxf(0.1, get_tree().root.get_stretch_transform().get_scale().x)
 	scale = Vector2.ONE / pixel_scale
 	size = logical * pixel_scale
+	if glow: glow.pixels = pixel_scale
 
 ## Between interface positions and positions inside the 3D picture.
 func to_view(screen: Vector2) -> Vector2:
@@ -246,10 +247,10 @@ func refresh() -> void:
 	_hang_pictures(alive, quiet)
 	if selection.uid != 0 and not alive.has(selection.uid):
 		select("", 0)
-	if hovered.uid != 0:
+	if hovered.uid > 0 and not alive.has(hovered.uid):
 		_set_hovered({"kind": "", "uid": 0})
 		_mouse_moved = true
-	_draw_box(_select_box, selection.kind, selection.uid, Color(style.ui.accent))
+	_light_up(true)
 	if mode == "device":
 		_build_slots()
 
@@ -258,7 +259,7 @@ func _put(uid: int, n: Node3D, sig: String, place: String, quiet: bool) -> void:
 	var stays: bool = quiet or (_nodes.has(uid) and _nodes[uid].place == place)
 	_drop(uid)
 	_lab_root.add_child(n)
-	_nodes[uid] = {"node": n, "sig": sig, "place": place, "spin": []}
+	_nodes[uid] = {"node": n, "sig": sig, "place": place, "spin": [], "rest": n.transform}
 	if not stays:
 		var rest := n.position
 		n.position.y += 0.2
@@ -275,7 +276,7 @@ func _hang_pictures(alive: Dictionary, quiet: bool) -> void:
 		var n := Pieces.painting(kit, a.type)
 		_wall(a.wall).node.add_child(n)
 		n.position = _on_wall(a.type, a)
-		_art_nodes[a.uid] = {"node": n, "place": place}
+		_art_nodes[a.uid] = {"node": n, "place": place, "rest": n.transform}
 		if fresh:
 			n.scale = Vector3.ONE * 1.12
 			n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -423,21 +424,37 @@ func _process(delta: float) -> void:
 	var turn := spin
 	if controls and get_viewport().gui_get_focus_owner() == null: turn += float(Input.is_key_pressed(KEY_E)) - float(Input.is_key_pressed(KEY_Q))
 	yaw_target += clampf(turn, -1.0, 1.0) * delta * 1.9
-	if turn != 0.0: turned = true
 	yaw = lerp(yaw, yaw_target, ease_k)
 	pitch = lerpf(pitch, pitch_target, ease_k)
 	dist = lerpf(dist, dist_target, ease_k)
 	focus = focus.lerp(focus_target, ease_k)
 	snap_camera()
-	# Once per frame at most: the mouse can report many moves in a frame.
-	if get_viewport().gui_get_hovered_control() != null or not controls:
-		_set_hovered({"kind": "", "uid": 0})
-	elif _mouse_moved or move != Vector2.ZERO:
-		_hover(_mouse)
-	_mouse_moved = false
+	_look_under_mouse(delta)
 	for uid in _nodes:
 		for part in _nodes[uid].spin:
 			part.rotation.z -= delta * 14.0
+
+## Once per frame at most: the mouse can report many moves in a frame. Things can also come to a mouse that lies still.
+func _look_under_mouse(delta: float) -> void:
+	_look_again -= delta
+	var on_room := controls and visible and get_viewport().gui_get_hovered_control() == null
+	if not on_room or _turning:
+		_set_hovered({"kind": "", "uid": 0})
+	elif _mouse_moved or (_look_again <= 0.0 and (hovered.uid < 0 or not _seen_from.is_equal_approx(camera.transform))):
+		_look_again = 0.06
+		_seen_from = camera.transform
+		_hover(_mouse)
+	_mouse_moved = false
+	_show_cursor(on_room)
+
+func _show_cursor(on_room: bool) -> void:
+	var fits := _hover_slot >= 0 if mode == "device" else _ghost_ok
+	# Panels bring their own.
+	if not on_room: cursor = Input.CURSOR_ARROW
+	elif _turning: cursor = Input.CURSOR_DRAG
+	elif mode != "": cursor = Input.CURSOR_MOVE if fits else Input.CURSOR_FORBIDDEN
+	else: cursor = Input.CURSOR_POINTING_HAND if hovered.uid != 0 else Input.CURSOR_ARROW
+	Input.set_default_cursor_shape(cursor)     # Does nothing when it is the same.
 
 ## Ends placing when the item was sold or put away in the meantime.
 func _check_held() -> void:
@@ -485,6 +502,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			dist_target = minf(maxf(32.0, sim.room_data().size[0] * 2.3), dist_target * 1.1)
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			_dragging = event.pressed
+			_turning = event.pressed
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if event.pressed:
 				_right_at = event.position
@@ -496,6 +514,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					else: select("", 0)
 				_right_at = Vector2.INF
 				_dragging = false
+				_turning = false
+				_mouse_moved = true
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			_mouse = event.position
 			_hover(event.position)
@@ -504,9 +524,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		# The release can happen over a panel, where this function does not hear about it.
 		_dragging = _dragging and event.button_mask & (MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_RIGHT) != 0
 		_mouse = event.position
+		_turning = _dragging and (_turning or event.position.distance_to(_right_at) > 5.0)
 		if _dragging:
 			yaw_target -= event.relative.x * 0.007
-			turned = turned or absf(event.relative.x) > 1.0
 			pitch_target = clampf(pitch_target + event.relative.y * 0.005, 0.24, 1.4)
 		else:
 			_mouse_moved = true
@@ -537,13 +557,55 @@ func _hover(screen: Vector2) -> void:
 		"device":
 			_hover_slots(screen)
 		_:
-			_set_hovered(pick(screen))
+			_set_hovered(_alive_at(screen))
+
+## Like pick(), but with the cat and the people, in the order in which a click asks them.
+func _alive_at(screen: Vector2) -> Dictionary:
+	if _on_cat(screen):
+		_cat.notice()
+		return {"kind": "cat", "uid": -1}
+	var hit := pick(screen)
+	var someone := _on_person(screen)
+	if someone == null: return hit
+	someone.notice()
+	return hit if hit.uid != 0 else {"kind": "person", "uid": -2 - people.everyone().find(someone)}
 
 func _set_hovered(hit: Dictionary) -> void:
 	if hit.uid == hovered.uid:
 		return
 	hovered = hit
-	_draw_box(_hover_box, hit.kind if hit.uid != selection.uid else "", hit.uid, Color(1, 1, 1, 0.8))
+	_light_up()
+	if hit.uid != 0 and hit.uid != selection.uid: touched.emit()
+
+## Tells glow.gd what shines. afresh: some models are new.
+func _light_up(afresh := false) -> void:
+	glow.accent = Color(style.ui.accent)
+	glow.light_up(_shining(hovered), _shining(selection) if _ghost == null else _held(), afresh)
+
+func _held() -> Dictionary:
+	return {"key": "held", "node": _ghost, "least": 0.13, "color": Color(style.ui.good if _ghost_ok else style.ui.bad)}
+
+func _shining(on: Dictionary) -> Dictionary:
+	var thing := {"key": "%s|%d" % [on.kind, on.uid]}
+	match on.kind:
+		"device":
+			if not _nodes.has(on.uid) or not sim.devices.has(on.uid): return {}
+			# Machines come a little out of the rack, others are lifted.
+			var in_rack := Models.is_rack(sim.find_furniture(sim.devices[on.uid].holder).type)
+			thing.merge({"node": _nodes[on.uid].node, "rest": _nodes[on.uid].rest, "step": Vector3(0, 0, 0.05) if in_rack else Vector3(0, 0.02, 0)})
+		"furniture":
+			if not _nodes.has(on.uid): return {}
+			var there: Array = sim.find_furniture(on.uid).slots.filter(func(d): return d != 0 and _nodes.has(d)).map(func(d): return _nodes[d].node)
+			thing.merge({"node": _nodes[on.uid].node, "rest": _nodes[on.uid].rest, "grow": 0.0 if not there.is_empty() else 0.02, "with": there, "least": 0.13})
+		"art":
+			if not _art_nodes.has(on.uid): return {}
+			thing.merge({"node": _art_nodes[on.uid].node, "rest": _art_nodes[on.uid].rest, "step": Vector3(0, 0, 0.03), "grow": 0.03})
+		"cat": thing.node = _cat
+		"person":
+			if -2 - on.uid >= people.everyone().size(): return {}
+			thing.node = people.everyone()[-2 - on.uid]
+		_: return {}
+	return thing
 
 func _hover_floor(screen: Vector2) -> void:
 	var p := _floor_point(screen)
@@ -558,7 +620,7 @@ func _hover_floor(screen: Vector2) -> void:
 	_ghost_ok = sim.can_place(place_type, _ghost_tile.x, _ghost_tile.y, place_rot, move_uid)
 	_ghost.visible = true
 	_ghost.transform = _furniture_transform(place_type, _ghost_tile.x, _ghost_tile.y, place_rot)
-	_tint(_ghost, (null if Content.is_decor(place_type) else _ghost_good) if _ghost_ok else _ghost_bad)
+	_show_fit()
 
 ## Finds the wall under the mouse. Next to other pictures the held one lines up with them.
 func _hover_wall(screen: Vector2) -> void:
@@ -585,8 +647,12 @@ func _hover_wall(screen: Vector2) -> void:
 	_ghost_spot = spot
 	_ghost_ok = sim.can_hang(place_type, spot.wall, spot.along, spot.up, move_uid) and _space(spot.wall).room_for(spot.along, spot.up, info.w, info.h) < INF
 	_ghost.transform = best.wall.node.transform * Transform3D(Basis(), _on_wall(place_type, spot) + Vector3(0, 0, 0.012))
-	# It shows its colors while it fits, because that is what people want to see.
+	_show_fit()
+
+## What is held shows its own colors with a green light while it fits, and is red where it does not.
+func _show_fit() -> void:
 	_tint(_ghost, null if _ghost_ok else _ghost_bad)
+	_light_up()
 
 func _hover_slots(screen: Vector2) -> void:
 	var best := 60.0
@@ -609,6 +675,8 @@ func _hover_slots(screen: Vector2) -> void:
 		_ghost = _device_node(place_type, sim.find_furniture(_slots[found].uid), _slots[found].slot, "ok")
 		_overlay.add_child(_ghost)
 		_slots[found].node.visible = true
+		_ghost_ok = true
+	_light_up()
 
 func _click(screen: Vector2, again := false) -> void:
 	if mode in ["furniture", "move"] and Content.is_art(place_type):
@@ -722,6 +790,7 @@ func cancel_placement(notify := true) -> void:
 		s.node.queue_free()
 	_slots.clear()
 	_hover_slot = -1
+	_light_up()
 	if notify:
 		placement_changed.emit("")
 
@@ -753,6 +822,7 @@ func _build_slots() -> void:
 
 ## Colors everything below a node. Without a material it gets its own look back.
 func _tint(n: Node, m: Material) -> void:
+	if n.has_meta("glow"): return      # Light from glow.gd.
 	if n is GeometryInstance3D:
 		if not n.has_meta("look"): n.set_meta("look", n.material_override)
 		n.material_override = m if m else n.get_meta("look")
@@ -765,9 +835,8 @@ func _tint(n: Node, m: Material) -> void:
 
 func select(kind: String, uid: int) -> void:
 	selection = {"kind": kind, "uid": uid}
-	_draw_box(_select_box, kind, uid, Color(style.ui.accent))
-	_draw_box(_hover_box, "", 0, Color.WHITE)
 	hovered = {"kind": "", "uid": 0}
+	_light_up()
 	_mouse_moved = true
 	selected.emit(kind, uid)
 
@@ -865,23 +934,3 @@ func _ray_box(ray: Array, bounds: Array) -> float:
 	var inv: Transform3D = bounds[0].affine_inverse()
 	var hit: Variant = bounds[1].intersects_ray(inv * ray[0], inv.basis * ray[1])
 	return INF if hit == null else (bounds[0] * (hit as Vector3)).distance_to(ray[0])
-
-func _draw_box(node: MeshInstance3D, kind: String, uid: int, color: Color) -> void:
-	node.visible = kind != ""
-	if kind == "":
-		return
-	var b := _bounds(kind, uid)
-	var box: AABB = b[1].grow(0.015)
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	for e in [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]:
-		im.surface_add_vertex(box.get_endpoint(e[0]))
-		im.surface_add_vertex(box.get_endpoint(e[1]))
-	im.surface_end()
-	node.mesh = im
-	node.transform = b[0]
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = color
-	m.no_depth_test = true
-	node.material_override = m

@@ -384,18 +384,6 @@ func _place_all(type: String) -> void:
 	if sim.inventory.get(type, 0) > 0:
 		sim.message.emit("Placed %d. %s." % [placed, sim.place_problem(type)], "bad")
 
-func _empty(icon_name: String, text: String) -> void:
-	var v := k.col(8)
-	v.add_child(Control.new())
-	var i := k.icon(icon_name, 40, "muted")
-	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(i)
-	var l := k.label(text, -1, "muted", false, true)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
-	v.add_child(Control.new())
-	body.add_child(v)
-
 
 # --- Services and leasing -------------------------------------------------------------------------
 
@@ -637,10 +625,11 @@ func _tenants() -> void:
 		head.add_child(k.label(o.who, 0, "text", true))
 		head.add_child(k.gap())
 		head.add_child(k.label("$%s/day" % Sim.commas(o.pay * sim.path_bonus("leasing")), 0, "good", true))
-		v.add_child(k.label("Wants %s for %d days." % [o.need, o.days_total], -2, "muted", false, true))
 		var foot := k.row()
 		v.add_child(foot)
+		(v.get_parent() as Control).tooltip_text = "Wants %s for %d days" % [o.need, o.days_total]
 		var chips := _need_chips(o)
+		chips.add_child(k.chip("clock", "%d days" % o.days_total))
 		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		foot.add_child(chips)
@@ -853,12 +842,13 @@ func _tab_finance() -> void:
 			_set_money(lines[cost], -i.costs[cost])
 			(lines[cost].get_parent() as Control).visible = i.costs[cost] != 0.0
 		_set_money(lines.net, i.net))
-	_heading("Last 30 days")
-	var chart := Control.new()
-	chart.custom_minimum_size = Vector2(0, 150)
-	chart.draw.connect(func(): _draw_history(chart))
-	_live.append(chart.queue_redraw)
-	_card().add_child(chart)
+	if not sim.history.is_empty():
+		_heading("Last 30 days")
+		var chart := Control.new()
+		chart.custom_minimum_size = Vector2(0, 150)
+		chart.draw.connect(func(): _draw_history(chart))
+		_live.append(chart.queue_redraw)
+		_card().add_child(chart)
 	_loans()
 
 ## The bank: three sizes to pick from, or the one that is running.
@@ -919,9 +909,6 @@ func _set_money(l: Label, v: float) -> void:
 
 func _draw_history(chart: Control) -> void:
 	var data: Array = _sim().history.slice(-30)
-	if data.is_empty():
-		chart.draw_string(k.font, Vector2(0, 80), "The first day is not over yet.", HORIZONTAL_ALIGNMENT_CENTER, chart.size.x, int(k.s.size) - 2, k.c("muted"))
-		return
 	var top: float = maxf(10.0, data.max())
 	var low: float = minf(0.0, data.min())
 	var h := chart.size.y - 18.0
@@ -998,4 +985,4 @@ func _tab_inspect() -> void:
 		acts.add_child(k.button("Move", func(): hud.world.start_move(a.uid), "accent", "move"))
 		acts.add_child(k.button("Put away (X)", func(): sim.take_down(a.uid), "normal", "package"))
 	else:
-		_empty("circle-help", "Click something in the room to see its details.")
+		title.text = ""      # It is gone. The panel closes by itself.

@@ -109,6 +109,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | File | What it does |
 |---|---|
 | `world.gd` | The 3D view: builds the lab from the rules, moves the camera, turns clicks into placing and selecting |
+| `glow.gd` | The light around the thing under the mouse, the selected one, and what is being placed. Also lets them move a little |
 | `kit.gd` | Building blocks for models: boxes, cylinders, materials, screens |
 | `sculpt.gd` | Building blocks for round and colorful shapes, used for people and decor |
 | `models.gd` | Every computer, shelf and rack |
@@ -216,6 +217,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `decor_water.gdshader` | The fish tank and other water |
 | `ground.gdshader` | The soft background under the room |
 | `marker.gdshader` | The glowing free spots while placing |
+| `halo.gdshader`, `mark.gdshader`, `gleam.gdshader` | The line of light around a thing, the mark that keeps the line outside, and the shine on the thing itself. Used by `glow.gd` |
 | `city.gdshader`, `city_water.gdshader` | Houses, streets and the river of the city |
 | `backdrop.gdshader` | The sky behind the ride |
 | `iris.gdshader` | The circle that opens and closes between two scenes |
@@ -263,6 +265,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | change a goal | `data/goals.json` |
 | change what a button does | search its text in `src/ui/drawer.gd` or `src/ui/hud.gd` |
 | change the camera | the section "Camera" in `src/world/world.gd` |
+| change what happens under the mouse | `_look_under_mouse()` in `src/world/world.gd` for the room, `_step_spring()` in `src/ui/city_map.gd` for the map |
 | change colors of the interface | `src/world/styles.gd` and `src/ui/designs.gd` |
 | see what is saved | the section "Saving" in `src/core/sim.gd` |
 

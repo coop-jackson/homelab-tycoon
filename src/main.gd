@@ -94,6 +94,7 @@ func start_session(p_sim: Sim) -> void:
 	_open_wardrobe(sim.achieved.keys())
 	sim.achievement_unlocked.connect(func(a): _open_wardrobe([a.id]))
 	world.cat_petted.connect(func(_at): audio.play("purr"))
+	world.touched.connect(audio.hover)
 	apply_look()
 	if sim.story.state.pending != "":
 		hud.card.ask(sim.story.state.pending)
@@ -348,7 +349,7 @@ func resume() -> void:
 		_away_checked = true
 		var earned := sim.earn_while_away(sim.away_seconds)
 		if earned > 0.0 and not hud.card.is_open():
-			hud.card.note("clock", "Welcome back", "Your lab kept running at half pace while you were away and earned $%s." % Sim.commas(earned))
+			hud.card.note("clock", "Welcome back", "Your lab earned $%s while you were away." % Sim.commas(earned))
 			audio.play("cash")
 
 func quit() -> void:
