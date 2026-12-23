@@ -38,6 +38,7 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 - `Edit.bat` opens the project in Godot.
 - Prices, hardware, services, problems and achievements are plain text in `data/`.
 - Clothes and colors for people are in `data/looks.json`, their lines in `data/chatter.json`.
+- `docs/CODE_GUIDE.md` explains what every folder and file does, and where to look for what.
 - `docs/DESIGN.md` holds the design and roadmap. `CHANGELOG.md` lists what changed.
 
 ## Tests

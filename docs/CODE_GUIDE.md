@@ -1,0 +1,249 @@
+# Code guide
+
+What every folder and file does, and how they work together. No Godot knowledge needed.
+
+Contents: [The big picture](#the-big-picture) · [What happens when you click](#what-happens-when-you-click) ·
+[Folders](#folders) · [Files](#files) · [Where do I find ...?](#where-do-i-find-) ·
+[Reading the code](#reading-the-code) · [Trying a change](#trying-a-change)
+
+## The big picture
+
+The game has three layers and one file that connects them.
+
+```
+                    src/main.gd
+          starts everything, runs the clock
+          /              |               \
+   src/core           src/world         src/ui
+   THE RULES          THE ROOM          THE BUTTONS
+   money, services,   3D models,        panels, menus,
+   problems, saves    people, camera    pop-ups
+         \               |               /
+          `---- both read the rules ----'
+                         |
+                       data/
+           prices, names and texts as plain text
+```
+
+- **The rules know nothing about pictures.** `src/core/sim.gd` is the entire game as numbers. It can be
+  played without a window, which is how the tests and the test bots work.
+- **The room and the interface never change numbers themselves.** They call a function of the rules, for
+  example `sim.buy("nas")`, and draw what comes out.
+- **Numbers and texts are not in the code.** They are in `data/`, so balancing the game means editing text files.
+- **Almost nothing is an image file.** Furniture, rooms, people and patterns are built from simple shapes by code.
+
+## What happens when you click
+
+Buying a NAS and putting it on the desk:
+
+1. `src/ui/drawer.gd` draws the Shop. Its button calls `buy` in `src/ui/hud.gd`.
+2. `hud.gd` calls `sim.buy("nas")`. `src/core/sim.gd` looks up the price in `data/hardware.json`, checks the
+   money, takes it, and puts a NAS into your boxes.
+3. `hud.gd` tells `src/world/world.gd` to start placing. The free spots begin to glow.
+4. You click a spot. `world.gd` works out which one and calls `sim.mount(...)`.
+5. `sim.gd` sends the signal `layout_changed`. Everyone who listens reacts: `world.gd` builds the model with
+   the help of `src/world/models.gd`, `src/audio.gd` plays a sound, and the panels show new numbers.
+
+Time passing works the same way: `main.gd` calls `sim.advance(hours)` every frame, and `sim.gd` adds income,
+moves customers, runs down repairs and rolls the dice for problems.
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `src/core/` | The rules: money, hardware, customers, problems, goals, saving |
+| `src/world/` | Everything in 3D: rooms, furniture, people, the cat, weather, camera |
+| `src/ui/` | Everything flat on top: panels, buttons, menus, messages |
+| `data/` | Prices, names, texts and probabilities as JSON text files |
+| `shaders/` | Small programs for the graphics card: surfaces, water, blinking lights |
+| `scenes/` | One nearly empty scene that starts `src/main.gd` |
+| `assets/` | Sounds, music, fonts and icons |
+| `tests/` | Automatic checks, bots that play the game, and a tool that takes pictures |
+| `tools/` | The script that makes all sounds and music |
+| `docs/` | This guide, the design document, and pictures of the looks |
+| `build/` | The finished `.exe`, when you make one. Not in Git |
+| `.godot/` | Godot's own working files. Not in Git, comes back by itself |
+
+Next to many files there is a second one ending in `.uid` or `.import`. Godot makes these. Leave them alone.
+
+## Files
+
+### Top folder
+
+| File | What it does |
+|---|---|
+| `Play.bat` | Starts the game |
+| `Edit.bat` | Opens the project in the Godot editor |
+| `project.godot` | Project settings: name, version, window size |
+| `export_presets.cfg` | How the Windows and Linux versions are built |
+| `README.md` | Controls and short instructions |
+| `CHANGELOG.md` | What changed in every version |
+
+### `src/` : the connection
+
+| File | What it does |
+|---|---|
+| `main.gd` | Start here. Creates the rules, the room and the interface, runs the clock, saves and loads, switches looks |
+| `audio.gd` | Music, effects and the hum of the lab. Watches the lab and plays what fits |
+| `photographer.gd` | Takes the album pictures of big moments, without the interface in them |
+
+### `src/core/` : the rules
+
+| File | What it does |
+|---|---|
+| `sim.gd` | The whole game as numbers. Its sections, in order: Time, Capacity, Money, Customers and services, Leases and gigs, Problems, Shop and placement, Upgrades and rooms, Goals and achievements, Saving, Time away |
+| `story.gd` | Story events with choices, and the effects that last for some days |
+| `content.gd` | Reads the files in `data/` and hands them out |
+| `looks.gd` | What a person can look like, and random people |
+| `worlds.gd` | The list of saved worlds and their backups |
+| `album.gd` | The pictures that belong to a world |
+| `geo.gd` | The dotted world map and where cities are on it |
+
+### `src/world/` : the room in 3D
+
+| File | What it does |
+|---|---|
+| `world.gd` | The 3D view: builds the lab from the rules, moves the camera, turns clicks into placing and selecting |
+| `kit.gd` | Building blocks for models: boxes, cylinders, materials, screens |
+| `sculpt.gd` | Building blocks for round and colorful shapes, used for people and decor |
+| `models.gd` | Every computer, shelf and rack |
+| `rooms.gd` | Walls, floor and windows of all rooms, and the decoration of the bedroom, garage and basement |
+| `rooms_late.gd` | Decoration of the office suite, the warehouse and the data center |
+| `rooms_styled.gd` | What the room designs (Den, Loft, Toybox) change in the later rooms |
+| `styles.gd` | The list of room designs and lights with their colors |
+| `atmosphere.gd` | Rain, dust, sunbeams, snow, fog and picture quality |
+| `daylight.gd` | Evening, night and morning |
+| `people.gd` | Everyone in the room together: free floor, ways to walk, who does what |
+| `person.gd` | One person: decides what to do next and acts it out |
+| `person_model.gd` | The body of a person and how it bends |
+| `cat.gd` | The cat |
+| `robot.gd` | Dusty, the robot vacuum |
+| `decor.gd` | One piece of decor and its moving parts |
+| `decor_models.gd` | What every piece of decor looks like |
+| `decor_use.gd` | What people and the cat can do with decor |
+
+### `src/ui/` : the interface
+
+| File | What it does |
+|---|---|
+| `hud.gd` | The screen during the game: money, meters, main buttons, problem cards, messages |
+| `drawer.gd` | The side panel with all its pages: Shop, Services, Upgrades, Finances and so on |
+| `menu.gd` | Title screen, pause menu, list of worlds, new world, album |
+| `layouts.gd` | Where the parts sit in each of the four interface designs |
+| `designs.gd` | The list of interface designs |
+| `ui_kit.gd` | How panels, buttons and labels look. Everything flat is made here |
+| `bar.gd` | One meter |
+| `guide.gd` | The arrow for the first goals, and the character's explanations |
+| `event_card.gd` | The card in the middle of the screen for story events |
+| `bubbles.gd` | Speech bubbles |
+| `effects.gd` | Money pops, name tags at the mouse, fading between rooms |
+| `character_editor.gd` | Dressing the character |
+| `settings_panel.gd` | Sound and picture settings |
+| `map_view.gd` | The world map with your offices in other cities |
+| `thumbs.gd` | Draws the small pictures in the Shop |
+
+### `data/` : numbers and texts
+
+| File | What is in it |
+|---|---|
+| `hardware.json` | Computers, drives and GPUs: price, cores, storage, watts |
+| `furniture.json` | Desks, racks, fans, air conditioning |
+| `decor.json` | Decor and how much comfort it gives |
+| `services.json` | What you can sell: services, leases and gigs, with prices and demand |
+| `specialties.json` | The choices when a line of business levels up |
+| `rooms.json` | The six rooms: size, price, power, cooling, how often things break |
+| `upgrades.json` | Internet plans and lab upgrades |
+| `staff.json` | Employees and their wages |
+| `sites.json` | Offices in other cities |
+| `incidents.json` | Problems: what they stop, how long a repair takes, what it costs |
+| `events.json` | Story events, their choices and results |
+| `goals.json` | The list of goals, in order, with rewards |
+| `achievements.json` | Awards |
+| `rivals.json` | The competitors in the ranking |
+| `seasons.json` | What spring, summer, autumn and winter change |
+| `looks.json` | Skin, hair and clothes, with colors |
+| `chatter.json` | What people say |
+| `tips.json` | Explanations the character gives once |
+| `audio.json` | Volumes and the order of the music |
+
+### `shaders/` : surfaces
+
+| File | What it does |
+|---|---|
+| `surface.gdshader` | Walls, floors and furniture |
+| `pattern.gdshaderinc` | The patterns the others use: planks, bricks, tiles, carpet |
+| `person.gdshader` | Skin, hair and clothes |
+| `screen.gdshader` | Computer screens |
+| `led.gdshader` | Blinking lights |
+| `decor_glow.gdshader` | Lamps and the arcade game |
+| `decor_water.gdshader` | The fish tank and other water |
+| `ground.gdshader` | The soft background under the room |
+| `marker.gdshader` | The glowing free spots while placing |
+| `finish.gdshader` | The last touch on the picture: darker corners, color balance |
+
+### `assets/`, `scenes/`, `tools/`, `docs/`
+
+| File | What it does |
+|---|---|
+| `scenes/main.tscn` | The scene Godot opens first. It only holds `src/main.gd` |
+| `assets/audio/` | Sound effects (`.wav`) and music (`.ogg`), all made by `tools/make_audio.py` |
+| `assets/fonts/`, `assets/icons/` | Fonts and icons with their licence texts |
+| `tools/make_audio.py` | Makes every sound and song from scratch, in Python |
+| `tools/spec.png` | A picture of the frequencies in the music, from checking it |
+| `docs/DESIGN.md` | The idea, the rules in words, and the roadmap |
+
+### `tests/` : checks and helpers
+
+| File | What it does |
+|---|---|
+| `run_tests.gd` | Checks the rules: over a thousand small questions like "does selling pay half the price?" |
+| `ui_smoke.gd` | Plays the first minutes with real clicks and looks for anything that does not react |
+| `pacing_bot.gd` | A bot plays 150 days as well as it can. Shows how fast the game can go |
+| `human_bot.gd` | A bot plays slowly and makes mistakes like a person. Shows how the game feels in real minutes |
+| `screenshots.gd` | Takes pictures of any room, panel or time of day |
+
+## Where do I find ...?
+
+| I want to ... | Look in |
+|---|---|
+| change a price or a name | the matching file in `data/` |
+| make problems rarer | `problem_rate` in `data/rooms.json`, and `incident_rate()` in `src/core/sim.gd` |
+| make days longer or shorter | `HOURS_PER_SECOND` in `src/main.gd` |
+| see how income is calculated | `income()` in `src/core/sim.gd` |
+| see how many customers come | `market()` in `src/core/sim.gd` |
+| add a computer | an entry in `data/hardware.json`, and its shape in `src/world/models.gd` |
+| add a story event | an entry in `data/events.json`. No code needed |
+| change a goal | `data/goals.json` |
+| change what a button does | search its text in `src/ui/drawer.gd` or `src/ui/hud.gd` |
+| change the camera | the section "Camera" in `src/world/world.gd` |
+| change colors of the interface | `src/world/styles.gd` and `src/ui/designs.gd` |
+| see what is saved | the section "Saving" in `src/core/sim.gd` |
+
+## Reading the code
+
+The language is GDScript, Godot's own. It looks a lot like Python.
+
+| You see | It means |
+|---|---|
+| `var money := 60.0` | A value that changes. `:=` works out the type by itself |
+| `const MAX_JOBS := 4` | A value that never changes |
+| `func buy(type):` | A function |
+| `signal layout_changed` | An announcement. Others can listen with `.connect(...)` |
+| `layout_changed.emit()` | The announcement is made |
+| `preload("res://src/...")` | Uses another file. `res://` is the project folder |
+| `_name` | For use inside this file only |
+| `## text` | An explanation of the line or function below it. Every file starts with one |
+
+A good order for a first read: `data/hardware.json`, then `src/core/content.gd` (short), then `income()` and
+`buy()` in `src/core/sim.gd`, then `src/main.gd`.
+
+Any text editor works. In Godot (`Edit.bat`) the files are in the panel at the lower left, and Ctrl + click on
+a name jumps to where it is defined.
+
+## Trying a change
+
+1. Edit a file and save it.
+2. Start `Play.bat`.
+3. If something is wrong, Git shows what changed (`git diff`) and brings a file back (`git restore path/to/file`).
+
+A comma too many in a JSON file stops the game from starting. The Godot editor shows the file and the line.
