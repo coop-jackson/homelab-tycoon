@@ -6,17 +6,22 @@ const Geo := preload("res://src/core/geo.gd")
 const SURFACE := preload("res://shaders/surface.gdshader")
 const LED := preload("res://shaders/led.gdshader")
 const SCREEN := preload("res://shaders/screen.gdshader")
+const ROOM := preload("res://shaders/room.gdshader")
 
 var style: Dictionary
 var season := "summer"     ## for decoration on window sills and doors
 var _materials := {}
 var windows := []        ## materials that show the sky, see daylight.gd
 var maps := []           ## materials that show the world map
+var skin := {}           ## "wall" and "floor": their materials. dress() in rooms.gd says what they show
 var _models := {}          ## finished models, one mesh each, see model()
 static var _meshes := {}
 
 func _init(p_style: Dictionary) -> void:
 	style = p_style
+	for part in ["wall", "floor"]:
+		skin[part] = ShaderMaterial.new()
+		skin[part].shader = ROOM
 
 func color(key: String) -> Color:
 	return Color(style.colors[key]) if style.colors.has(key) else Color(key)

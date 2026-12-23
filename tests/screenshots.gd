@@ -9,7 +9,8 @@ extends SceneTree
 ## map=1 opens the city map, map=garage with that card, map=world with the offices in other cities. owned=1 buys the next place first.
 ## trip=0.1,0.5,0.9 shows moments of the ride to the next place, trip=end the welcome there.
 ## look=3 selects one of the paintings from art=1 and goes close.
-## art=1 hangs paintings on every wall and brings in rugs and pieces of which there is only one. shelf=paintings opens that part of the decor shop.
+## art=1 hangs paintings on every wall and brings in rugs and pieces of which there is only one. shelf=paintings opens that part of the decor shop, scroll=500 goes further down.
+## wall=stars floor=lawn put a wallpaper and a floor into the room, and walls=stars,fern+cork,bricks makes one picture of each.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
@@ -64,6 +65,8 @@ func _run() -> void:
 			for source in args.get("own", "").split(";", false): sim.own_power[source.get_slice("*", 0)] = int(source.get_slice("*", 1))
 			if args.has("own"): sim.layout_changed.emit()
 			if args.has("art") and sim.art.is_empty(): hang_art(main, sim, int(args.art))
+			for part in ["wall", "floor"]:
+				if args.has(part): sim.surfaces[args[part]] = true; sim.painter.use(args[part])
 			if args.has("look"):
 				main.world.select("art", sim.art[int(args.look)].uid)
 				main.world.focus_selection()
@@ -110,6 +113,14 @@ func _run() -> void:
 			if args.has("map") or args.has("trip"):
 				await show_move(main, args, style)
 				continue
+			for pair in args.get("walls", "").split(",", false):
+				for id in pair.split("+"):
+					sim.surfaces[id] = true
+					sim.painter.use(id)
+				for i in int(args.get("frames", "4")): await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("%s/%s_%s_%s.png" % [args.out, args.name, style, pair.replace("+", "_")])
+			if args.has("walls"): continue
 			for act in args.get("act", "").split(","):
 				if act != "": show_act(main, act)
 				if args.has("near"): follow(main, float(args.near), float(args.get("side", "0.6")))
@@ -117,6 +128,7 @@ func _run() -> void:
 				if args.has("cash"): sim.money = float(args.cash)
 				for i in int(args.get("frames", "26")):
 					await process_frame
+					if args.has("scroll"): main.hud._drawer.scroll.scroll_vertical = int(args.scroll)
 				await RenderingServer.frame_post_draw
 				if act != "": root.get_texture().get_image().save_png("%s/%s_%s_%s.png" % [args.out, args.name, style, act.replace(":", "_")])
 			if args.has("act"): continue

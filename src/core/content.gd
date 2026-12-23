@@ -16,6 +16,7 @@ static func table(file: String) -> Variant:
 static func hardware() -> Dictionary: return table("hardware")
 static func decor() -> Dictionary: return table("decor")["items"]
 static func comfort() -> Dictionary: return table("decor")["comfort"]
+static func surfaces() -> Dictionary: return table("surfaces")
 static func rooms() -> Array: return table("rooms")
 static func services() -> Dictionary: return table("services")["services"]
 static func paths() -> Dictionary: return table("services")["paths"]

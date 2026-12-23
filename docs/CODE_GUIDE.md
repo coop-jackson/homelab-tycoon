@@ -98,6 +98,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `bank.gd` | Loans |
 | `reviews.gd` | What customers write about the lab |
 | `content.gd` | Reads the files in `data/` and hands them out |
+| `surfaces.gd` | Wallpaper, wall paint and floors: what is owned, and what each room shows |
 | `makers.gd` | Paintings and unique furniture: turns a short code into a thing with a name, a maker and a price |
 | `looks.gd` | What a person can look like, and random people |
 | `worlds.gd` | The list of saved worlds and their backups |
@@ -148,6 +149,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `drawer.gd` | The side panel with all its pages: Shop, Services, Offers, Upgrades, Finances, Awards |
 | `spec_sheet.gd` | The data sheet of a machine and its better parts |
 | `decor_page.gd` | The decor section of the shop: furniture, paintings, rugs, one of a kind |
+| `surface_page.gd` | Walls and floors in the decor section, held up against the room while the mouse is over them |
 | `power_page.gd` | The page about power: grid, solar panels, batteries |
 | `menu.gd` | Title screen, pause menu, list of worlds, new world, album |
 | `layouts.gd` | Where the parts sit in each of the four interface designs |
@@ -177,6 +179,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `power.json` | Solar panels, turbines, generators and batteries |
 | `furniture.json` | Desks, racks, fans, air conditioning |
 | `decor.json` | Decor and how much comfort it gives |
+| `surfaces.json` | Walls and floors: colors, pattern, price |
 | `art.json` | Paintings with their titles, colors, sizes, and the words for names in the gallery |
 | `services.json` | What you can sell: services, leases and gigs, with prices and demand |
 | `specialties.json` | The choices when a line of business levels up |
@@ -203,8 +206,11 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 
 | File | What it does |
 |---|---|
-| `surface.gdshader` | Walls, floors and furniture |
+| `surface.gdshader` | Furniture and nearly everything else |
 | `pattern.gdshaderinc` | The patterns the others use: planks, bricks, tiles, carpet |
+| `room.gdshader` | The walls and the floor of the room |
+| `room_flat.gdshader` | The same on the cards in the shop |
+| `wallpaper.gdshaderinc` | How the wallpapers and floors from the shop are drawn |
 | `outside.gdshader`, `outside_glow.gdshader`, `outside_puff.gdshader` | The world outside: walls and grass, light at night, smoke and leaves |
 | `person.gdshader` | Skin, hair and clothes |
 | `screen.gdshader` | Computer screens |
@@ -256,6 +262,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | see how many customers come | `market()` in `src/core/sim.gd` |
 | add a computer | an entry in `data/hardware.json`, and its shape in `src/world/models.gd` |
 | add a better part for a machine | an entry in `data/parts.json`. No code needed |
+| add a wallpaper or a floor | an entry in `data/surfaces.json`. A new pattern goes into `shaders/wallpaper.gdshaderinc` |
 | add a solar panel or generator | an entry in `data/power.json`, and its shape in `src/world/power_models.gd` |
 | change what stands around a room | `src/world/outside_places.gd` |
 | change when a button appears | `data/steps.json` |

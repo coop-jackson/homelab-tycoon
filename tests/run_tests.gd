@@ -313,6 +313,7 @@ func _init() -> void:
 	_late_game_tests()
 	_edge_tests()
 	_art_tests()
+	_surface_tests()
 	_comfort_tests()
 	_outside_tests()
 
@@ -1123,6 +1124,52 @@ func _art_tests() -> void:
 	s.money = 1.0e6
 	s.move_room()
 	check(s.art.is_empty() and s.inventory.get(type, 0) == 1, "pictures come along in their boxes")
+
+## Walls and floors: bought once, chosen per room, saved, and never a reason to lose a save.
+func _surface_tests() -> void:
+	var Surfaces := preload("res://src/core/surfaces.gd")
+	var names := {}
+	for part in Surfaces.PARTS:
+		check(Surfaces.all(part).size() >= 10, "there is a choice for the %s" % part)
+		for id in Surfaces.all(part):
+			var info := Surfaces.info(id)
+			check(info.has_all(["name", "price", "tier", "comfort", "kind", "colors", "blurb"]) and info.kind >= 30 and info.price >= 40 and info.comfort <= 6, "%s is complete" % id)
+			check(info.colors.all(func(c): return Color.html_is_valid(c)) and not names.has(id) and not names.has(info.name), "%s has real colors and its own name" % id)
+			names[id] = true
+			names[info.name] = true
+			check(Surfaces.all(part).values().all(func(o): return o.tier >= info.tier or o.price < info.price), "%s costs more than everything from smaller rooms" % id)
+	var s := fresh()
+	s.money = 100.0
+	check(s.painter.used("wall") == "" and s.painter.comfort() == 0.0, "a room starts with its own look")
+	check(not s.painter.buy("stars") and not s.painter.buy("marble") and not s.painter.buy("nonsense") and not s.painter.use("sage"), "no money, no room, no such thing, not yours")
+	var cozy: float = s.sums().comfort
+	check(s.painter.buy("sage") and s.money == 60.0 and s.painter.used("wall") == "sage" and s.painter.used("floor") == "", "buying puts it on the walls")
+	check(s.sums().comfort == cozy + 2.0, "and makes the room nicer")
+	check(not s.painter.buy("sage") and s.money == 60.0, "nobody pays twice")
+	s.painter.restore("wall")
+	check(s.painter.used("wall") == "" and s.sums().comfort == cozy and s.painter.use("sage") and s.money == 60.0, "going back and forth is free")
+	s.money = 1.0e6
+	s.painter.buy("cork")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	var copy := Sim.new(8)
+	check(copy.from_save(data.duplicate(true)) and copy.painter.used("wall") == "sage" and copy.painter.used("floor") == "cork" and copy.painter.owns("sage"), "walls and floor are saved")
+	# Saves from before, and saves from a version with other looks.
+	var old: Dictionary = data.duplicate(true)
+	old.erase("surfaces")
+	old.erase("painted")
+	copy = Sim.new(8)
+	check(copy.from_save(old) and copy.painter.used("wall") == "" and copy.surfaces.is_empty(), "older saves keep their rooms")
+	var odd: Dictionary = data.duplicate(true)
+	odd.surfaces["lava"] = true
+	odd.painted = {"bedroom": {"wall": "lava", "floor": "sage", "roof": "sage"}, "garage": {"wall": "stars"}, "moon": {"wall": "sage"}, "office": 3}
+	copy = Sim.new(8)
+	check(copy.from_save(odd) and not copy.surfaces.has("lava") and str(copy.painted) == str({"bedroom": {}, "garage": {}}), "unknown looks are left out")
+	var broken: Dictionary = data.duplicate(true)
+	broken.painted = []
+	check(not Sim.new(8).from_save(broken), "a list in the wrong place is refused")
+	# Every room is a new start, and what was bought comes along.
+	s.move_room()
+	check(s.painter.used("wall") == "" and s.painter.owns("sage") and s.painter.use("sage") and s.painted.bedroom.floor == "cork", "a new room has its own walls")
 
 func _outside_tests() -> void:
 	for room in Content.rooms():

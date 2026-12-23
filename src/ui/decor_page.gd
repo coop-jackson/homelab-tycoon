@@ -1,14 +1,15 @@
 extends RefCounted
-## The decor section of the shop: furniture, paintings, rugs, and a gallery with things of which there is only one.
+## The decor section of the shop: furniture, paintings, rugs, walls, floors, and a gallery with things of which there is only one.
 ## Everything is shown as large pictures, because looks are all that counts here. Stories wait in the tooltips.
 
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const Makers := preload("res://src/core/makers.gd")
 const Pieces := preload("res://src/world/pieces.gd")
+const SurfacePage := preload("res://src/ui/surface_page.gd")
 const FULL := "No free floor space"
 const FLAT := preload("res://shaders/art_flat.gdshader")
-const PARTS := {"furniture": "Furniture", "paintings": "Paintings", "rugs": "Rugs", "unique": "One of a kind"}
+const PARTS := {"furniture": "Furniture", "paintings": "Paintings", "rugs": "Rugs", "walls": "Walls", "floors": "Floors", "unique": "One of a kind"}
 
 static func build(drawer: Control) -> void:
 	var k: RefCounted = drawer.k
@@ -20,6 +21,9 @@ static func build(drawer: Control) -> void:
 		drawer._slim(b)
 		drawer.marks["decor:" + id] = b
 		tabs.add_child(b)
+	if drawer.decor_filter in ["walls", "floors"]:
+		SurfacePage.build(drawer, drawer.decor_filter.trim_suffix("s"))
+		return
 	var sim: Sim = drawer.hud.sim
 	var types := []
 	match drawer.decor_filter:

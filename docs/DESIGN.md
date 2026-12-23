@@ -70,12 +70,16 @@ make the player's own work and reputation growth 1% faster, up to 10%. It is nev
 use what they find: they sit, play, read, water plants, feed fish, and ride the robot vacuum.
 Items, numbers and texts are in `data/decor.json`.
 
-The shop has four shelves: furniture, paintings, rugs and "one of a kind".
+The shop has six shelves: furniture, paintings, rugs, walls, floors and "one of a kind".
 
 - **Paintings** are drawn by a shader: 20 motifs, 12 palettes, any number of variations. 24 of them have a fixed title.
   They hang on any wall at any height. `wall_space.gd` reads the finished wall and keeps windows, shelves and pipes free.
   Pictures hide together with their wall. Moving to another place puts them into the boxes.
 - **Rugs** lie under everything else and block nobody.
+- **Walls and floors** change how the room looks and nothing else: skirting, windows and decoration stay. 17 looks for the
+  walls, 13 for the floor, and the one the room came with is always free. Bought once, kept for good, chosen per room
+  (`painted` in the save). While the mouse is over a card, the room wears it. Better rooms open better looks, up to a floor
+  that costs almost two million. They are patterns in a shader, measured in meters, so they fit every room.
 - **One of a kind** is a gallery with four paintings and five pieces of furniture that never come back. It changes every
   three days, or at once for a small fee. Most are plain, a quarter is rare, a few are masterpieces with gold in them.
   Prices follow the room, so there is always something to want late in the game.

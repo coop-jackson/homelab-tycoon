@@ -10,6 +10,7 @@ const Bank := preload("res://src/core/bank.gd")
 const Reviews := preload("res://src/core/reviews.gd")
 const Makers := preload("res://src/core/makers.gd")
 const Looks := preload("res://src/core/looks.gd")
+const Surfaces := preload("res://src/core/surfaces.gd")
 
 signal layout_changed          ## furniture, devices, room or online state changed
 signal economy_changed         ## services, leases, upgrades or offers changed
@@ -59,6 +60,8 @@ var upgrades := {}                        ## id -> true, or how many times for t
 var inventory := {}                       ## type -> count
 var furniture := []                       ## {uid, type, x, y, rot, slots:[device uid or 0]}
 var art := []                             ## pictures on the walls: {uid, type, wall, along, up}, in meters from the middle of the wall and from the floor
+var surfaces := {}                        ## id -> true, wallpapers and floors that were bought, see surfaces.gd
+var painted := {}                         ## room id -> {"wall": id, "floor": id}. A part that is missing looks like the room came
 var gallery := []                         ## what the gallery shows right now, all of it unique, see makers.gd
 var gallery_day := 0
 var devices := {}                         ## uid -> {uid, type, holder, slot}
@@ -98,6 +101,7 @@ var energy := Energy.new(self)
 var bench := Bench.new(self)
 var bank := Bank.new(self)
 var critics := Reviews.new(self)
+var painter := Surfaces.new(self)
 var tempo := 1.0                          ## above 1 while time runs fast: story events and problems then leave more days in between
 var last_sale := {}                       ## {type, count, paid}, for undo_sale()
 
@@ -263,6 +267,7 @@ func sums() -> Dictionary:
 	for a in art:
 		c.types[a.type] = c.types.get(a.type, 0) + 1
 		c.comfort += Content.item(a.type).comfort * pow(Content.comfort().again, c.types[a.type] - 1)
+	c.comfort += painter.comfort()
 	_sums = c
 	return c
 
@@ -1556,7 +1561,7 @@ func _check_progress(net: float) -> void:
 
 # --- Saving ---------------------------------------------------------------------------------------
 
-const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "gallery", "gallery_day", "units",
+const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "surfaces", "painted", "gallery", "gallery_day", "units",
 	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "opened", "own_power", "fitted", "loan", "pricing", "reviews", "review_clock", "tenant_search", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
@@ -1673,6 +1678,7 @@ func from_save(data: Dictionary) -> bool:
 	for table in [inventory, units]:
 		for k in table:
 			table[k] = int(table[k])
+	painter.clean()
 	stats.best_plan = maxi(int(stats.best_plan), internet)
 	tenant_search = int(tenant_search)
 	_needs = {}

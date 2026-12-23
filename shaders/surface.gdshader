@@ -19,11 +19,5 @@ void fragment() {
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 	SPECULAR = 0.35;
-	if (clay > 0.0) {
-		vec3 q = opos * 11.0;
-		vec3 f = opos * 60.0;
-		vec3 bump = vec3(vnoise(q.yz + 3.0), vnoise(q.zx + 7.0), vnoise(q.xy)) - 0.5;
-		bump += (vec3(vnoise(f.yz), vnoise(f.zx), vnoise(f.xy)) - 0.5) * 0.35;
-		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bump, 0.0)).xyz * clay);
-	}
+	if (clay > 0.0) NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(dents(opos), 0.0)).xyz * clay);
 }
