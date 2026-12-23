@@ -26,6 +26,10 @@ func setup(p_hud: Control, kit: UiKit) -> void:
 	k = kit
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+	if sim.tips.is_empty() and sim.day() > 3:
+		# A world from before there were explanations. Its owner knows the basics.
+		for id in Content.table("tips"):
+			if _matters(id): sim.tips[id] = true
 
 func _process(delta: float) -> void:
 	if not hud.visible or hud.card.is_open() or not world.controls:
