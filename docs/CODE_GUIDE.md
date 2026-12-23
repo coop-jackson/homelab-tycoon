@@ -164,6 +164,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `looks.json` | Skin, hair and clothes, with colors |
 | `chatter.json` | What people say |
 | `tips.json` | Explanations the character gives once |
+| `steps.json` | When the buttons and meters of the interface appear in a new game |
 | `audio.json` | Volumes and the order of the music |
 
 ### `shaders/` : surfaces

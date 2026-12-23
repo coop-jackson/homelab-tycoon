@@ -27,6 +27,7 @@ func _run() -> void:
 	main.start_session(sim)
 	if int(args.stage) > 0:
 		demo_lab(sim, int(args.stage), args.get("decor", "0") == "1")
+		sim._open_steps()
 	if args.menu == "0":
 		main.resume()
 	else:
@@ -54,10 +55,14 @@ func _run() -> void:
 				if args.has("shop"):
 					main.hud._drawer.shop_filter = args.shop
 					main.hud._drawer.upgrade_filter = args.shop
+					if args.shop in ["hosting", "storage", "ai"]: main.hud._drawer.path_filter = args.shop
 					main.hud._drawer.rebuild()
 			main.world.side_shift = main.hud.view_shift() if tab != "" else (0.0 if args.menu == "0" else -2.2)
 			main.world.focus = main.world.focus_target
 			main.world.dist = main.world.dist_target
+			if args.has("pitch"):
+				main.world.pitch = float(args.pitch)
+				main.world.pitch_target = main.world.pitch
 			if args.has("yaw"):
 				main.world.yaw = float(args.yaw) * PI / 4.0
 				main.world.yaw_target = main.world.yaw
