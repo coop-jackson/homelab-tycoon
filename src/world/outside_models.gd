@@ -656,11 +656,12 @@ func _wheels(half: float, zs: Array, r: float) -> void:
 			p.drum(Vector3(s * half - 0.08, r, z), r, r, 0.16, dark.darkened(0.25), Vector3(0, 0, -PI / 2), 12)
 			p.drum(Vector3(s * half - (0.085 if s > 0 else 0.085), r, z), r * 0.5, r * 0.5, 0.17, c("metal").lightened(0.15), Vector3(0, 0, -PI / 2), 8)
 
-func _lights(half: float, y: float, front: float, back: float) -> void:
+## Parked cars have their lights off.
+func _lights(half: float, y: float, front: float, back: float, parked := false) -> void:
 	for s: float in [-1.0, 1.0]:
-		p.kind = Paint.LAMP
+		p.kind = Paint.LAMP if not parked else Paint.PLAIN
 		p.puff_at(Vector3(s * half, y, front), Vector3(0.1, 0.08, 0.05), Color("#fff0cf"))
-		p.kind = Paint.TAIL
+		p.kind = Paint.TAIL if not parked else Paint.PLAIN
 		p.puff_at(Vector3(s * half, y + 0.02, back), Vector3(0.11, 0.07, 0.045), Color("#c93a30"))
 	p.kind = Paint.PLAIN
 
@@ -676,7 +677,7 @@ func car(paint_at := Color.TRANSPARENT, long := 1.22) -> void:
 	p.kind = Paint.PLAIN
 	p.brick(Vector3(0, 0.2, 0), Vector3(1.1, 0.14, long * 2.0 - 0.02), dark, 0.05)
 	_wheels(0.5, [long * 0.6, -long * 0.6], 0.22)
-	_lights(0.38, 0.5, long - 0.03, -long + 0.03)
+	_lights(0.38, 0.5, long - 0.03, -long + 0.03, paint_at.a > 0.0)
 
 func van(paint_at := Color.TRANSPARENT) -> void:
 	p.kind = Paint.PAINT if paint_at.a == 0.0 else Paint.PLAIN
@@ -689,7 +690,7 @@ func van(paint_at := Color.TRANSPARENT) -> void:
 	p.brick(Vector3(0, 0.62, -0.5), Vector3(1.3, 0.28, 1.4), c("paper"), 0.02)
 	p.brick(Vector3(0, 0.2, 0), Vector3(1.16, 0.14, 2.9), dark, 0.05)
 	_wheels(0.55, [0.92, -0.95], 0.24)
-	_lights(0.42, 0.52, 1.47, -1.46)
+	_lights(0.42, 0.52, 1.47, -1.46, paint_at.a > 0.0)
 
 func bus() -> void:
 	var tone := c("yellow").lerp(c("accent"), 0.18)
@@ -721,7 +722,7 @@ func lorry(box: Color, paint_at := Color.TRANSPARENT) -> void:
 	p.kind = Paint.PLAIN
 	p.brick(Vector3(0, 0.3, -0.15), Vector3(1.2, 0.2, 4.6), dark, 0.05)
 	_wheels(0.58, [1.6, -1.4, -2.0], 0.28)
-	_lights(0.45, 0.55, 2.24, -2.4)
+	_lights(0.45, 0.55, 2.24, -2.4, paint_at.a > 0.0)
 
 func bicycle() -> void:
 	var line := c("accent")

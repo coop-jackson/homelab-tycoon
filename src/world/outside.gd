@@ -40,6 +40,7 @@ var _things: Array = []      ## see outside_paint.gd
 var _shown := PackedVector4Array()
 var _goal := PackedFloat32Array()
 var _blocks := PackedFloat32Array([1, 1, 1, 1, 0, 1, 1, 1, 1])
+var _pools: MultiMeshInstance3D
 var _spins := []             ## [node, speed, thing, height, axis]
 var _seen := Vector3.INF     ## where the camera was
 var _settled := false
@@ -100,7 +101,10 @@ func _setup(p_world: Node, p_kit: RefCounted, p_style: Dictionary, p_season: Str
 			m.set_shader_parameter("litter", 0.5 if season == "spring" else 1.0)
 			m.set_shader_parameter("litter_a", Color(litter[0]))
 			m.set_shader_parameter("litter_b", Color(litter[1]))
-	_moving.set_shader_parameter("pit", 1.0 if room_id == "basement" else 0.0)
+	if room_id == "basement":
+		_solid.set_shader_parameter("pit", 1.0)
+		_moving.set_shader_parameter("pit", 2.0)
+		_glow.set_shader_parameter("pit", 1.0)
 	for made in paint.meshes():
 		var mi := MeshInstance3D.new()
 		mi.mesh = made[0]
@@ -188,7 +192,7 @@ func _add_pools() -> void:
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(pool[1], 1, pool[1])), pool[0]))
 		var tone: Color = pool[2]
 		mm.set_instance_custom_data(i, Color(tone.r * 0.42, tone.g * 0.36, tone.b * 0.28, 0.0))
-	_add_many(mm, _glow)
+	_pools = _add_many(mm, _glow)
 
 func _add_smoke() -> void:
 	if paint.smokes.is_empty(): return
@@ -211,7 +215,7 @@ func _add_smoke() -> void:
 		mm.set_instance_color(i, Color(1, 1, 1, 0.5 if list[i][1].b > 0.0 else 0.42))
 	_add_many(mm, _puff)
 
-func _add_many(mm: MultiMesh, mat: Material) -> void:
+func _add_many(mm: MultiMesh, mat: Material) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.material_override = mat
@@ -219,6 +223,7 @@ func _add_many(mm: MultiMesh, mat: Material) -> void:
 	node.custom_aabb = AABB(Vector3(-80, -30, -80), Vector3(180, 60, 180))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	return node
 
 
 # --- Every frame ----------------------------------------------------------------------------------
@@ -264,6 +269,7 @@ func _shine() -> void:
 	_light = now
 	_haze = haze
 	traffic.dark = lamps
+	if _pools: _pools.visible = lamps > 0.01
 	for m in [_solid, _moving, _puff]:
 		m.set_shader_parameter("haze", haze)
 		m.set_shader_parameter("night", day.night)
@@ -286,7 +292,7 @@ func _look(delta: float) -> void:
 			var south := dir.y < 0.05
 			var list := [north or west, north, north or east, west, false, east, south or west, south, south or east]
 			for i in 9: _blocks[i] = 1.0 if list[i] else 0.0
-			_moving.set_shader_parameter("blocks", _blocks)
+			for m in [_solid, _moving, _glow]: m.set_shader_parameter("blocks", _blocks)
 		for i in _things.size():
 			var t: Dictionary = _things[i]
 			var open := true

@@ -44,7 +44,7 @@ uniform vec3 litter_a : source_color = vec3(1.0);
 uniform vec3 litter_b : source_color = vec3(1.0);
 uniform float clay = 0.0;
 uniform float ground = -0.3;   // height of the lawn
-uniform float pit = 0.0;       // 1 for the basement: moving things end where the ground is cut away
+uniform float pit = 0.0;       // for the basement: streets (1) and everything that moves (2) end where the ground is cut away
 uniform float blocks[9];       // which parts of that ground are up
 
 varying flat int kind;
@@ -106,7 +106,7 @@ void vertex() {
 vec3 linear(vec3 c) { return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))); }
 
 void fragment() {
-	if (pit > 0.5) {
+	if (pit > 1.5 || (pit > 0.5 && (kind == ROAD || kind == PAVE))) {
 		int part = (wpos.x < room.x ? 0 : (wpos.x > room.z ? 2 : 1)) + 3 * (wpos.z < room.y ? 0 : (wpos.z > room.w ? 2 : 1));
 		if (blocks[part] < 0.5) discard;
 	}
@@ -124,7 +124,7 @@ void fragment() {
 		float on = smoothstep(0.0, 0.03, awake - data.x);
 		col = mix(col, linear(vec3(0.62, 0.74, 0.8)), 0.35 + 0.3 * smoothstep(0.35, 0.65, vnoise(wpos.xz * 0.9 + wpos.y * 1.7)));
 		col = mix(col * mix(1.0, 0.45, night), pane * 0.3, on);
-		glow = pane * on * (0.75 + 0.35 * data.y);
+		glow = pane * on * (0.45 + 0.4 * data.y);
 		rough = 0.25;
 		spec = 0.5;
 	} else if (kind == LAMP) {
@@ -182,10 +182,10 @@ void fragment() {
 			vec2 cell = floor(g);
 			vec2 e = abs(fract(g) - 0.5);
 			float glass = step(e.x, 0.33) * step(e.y, 0.3);
-			float on = step(hash21(cell + data.x * 37.0 + (abs(wn.x) > abs(wn.z) ? 11.0 : 0.0)), awake * 0.8);
+			float on = step(hash21(cell + data.x * 37.0 + (abs(wn.x) > abs(wn.z) ? 11.0 : 0.0)), awake * 0.55);
 			vec3 dark = mix(col * 0.55, linear(vec3(0.5, 0.64, 0.72)), 0.35) * mix(1.0, 0.5, night);
 			col = mix(col, mix(dark, pane * 0.3, on), glass);
-			glow = pane * on * glass * 0.75;
+			glow = pane * on * glass * (0.35 + 0.35 * hash21(cell + 3.0));
 		}
 	} else if (kind == SOLAR) {
 		vec2 g = abs(fract(data * vec2(1.0, 1.0)) - 0.5);
@@ -221,7 +221,7 @@ void fragment() {
 		if (wpos.y < 0.5) {
 			// The room stands firmly on the ground and gives away some light at night.
 			col *= 1.0 - 0.4 * exp(-edge * 1.7);
-			glow += col * warm * lamps * 1.5 * exp(-edge * 0.9);
+			glow += mix(col, vec3(dot(col, vec3(0.33))), 0.35) * warm * lamps * 0.75 * exp(-edge * 1.25);
 		}
 		if (rain > 0.0 && up > 0.5) {
 			float hard = kind == LAWN || kind == FIELD ? 0.0 : 1.0;

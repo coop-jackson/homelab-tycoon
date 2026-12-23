@@ -383,34 +383,16 @@ func _basement() -> void:
 		p.home = parts[i]
 		p.thing = parts[i]
 	_roots(parts, e)
-	# A street on two sides, cut into pieces like the ground.
+	# A street on two sides. The shader cuts it where the ground is gone.
 	var line := Paint.round_line([Vector2(-50, -4.6), Vector2(16.4, -4.6), Vector2(16.4, 54)], 5.0)
-	var pieces := {0: [], 1: [], 2: [], 5: [], 8: []}
-	var dense := PackedVector2Array()
-	for i in line.size() - 1:
-		var steps := maxi(1, int(line[i].distance_to(line[i + 1]) / 0.4))
-		for s in steps: dense.append(line[i].lerp(line[i + 1], float(s) / steps))
-	# The border between two parts belongs to both, so that no gap is left.
-	for cut in [[0, -INF, -e, 0], [1, -e, w + e, 0], [2, w + e, INF, 0], [5, -e, d + e, 1], [8, d + e, INF, 1]]:
-		var piece := PackedVector2Array()
-		for q in dense:
-			var inside: bool = (q.x >= cut[1] and q.x < cut[2] and (cut[0] != 2 or q.y < -e)) if cut[3] == 0 else (q.x > w + e and q.y >= cut[1] and q.y < cut[2])
-			if inside: piece.append(q)
-		if cut[3] == 0:
-			if cut[1] > -100.0: piece.insert(0, Vector2(cut[1], -4.6))
-			if cut[2] < 100.0: piece.append(Vector2(cut[2], -4.6))
-			else: piece.append(Vector2(16.4, -e))
-		else:
-			piece.insert(0, Vector2(16.4, cut[1]))
-			if cut[2] < 100.0: piece.append(Vector2(16.4, cut[2]))
-		on.call(cut[0])
-		p.kind = Paint.ROAD
-		p.ribbon(piece, -2.8, 1.6, p.level + 0.012, m.road)
-		p.kind = Paint.PAVE
-		p.data = Vector2(0.55, 0)
-		p.ribbon(piece, 1.6, 2.65, p.level + 0.08, inner, 0.08)
-		p.ribbon(piece, -3.85, -2.8, p.level + 0.08, inner, 0.08)
-		p.data = Vector2.ZERO
+	p.kind = Paint.ROAD
+	p.ribbon(line, -2.8, 1.6, p.level + 0.012, m.road)
+	p.kind = Paint.PAVE
+	p.data = Vector2(0.55, 0)
+	p.ribbon(line, 1.6, 2.65, p.level + 0.08, inner, 0.08)
+	p.ribbon(line, -3.85, -2.8, p.level + 0.08, inner, 0.08)
+	p.data = Vector2.ZERO
+	p.kind = Paint.PLAIN
 	for s in [[1.0, 1.6], [-1.0, 2.8]]:
 		for back in [false, true]: walks.append(Traffic.Way.new(line, s[0] * (s[1] + (0.32 if back == (s[0] < 0.0) else 0.72)), p.level + 0.08, back))
 	lanes = [Traffic.Way.new(line, 0.8, p.level + 0.012, false), Traffic.Way.new(line, -0.8, p.level + 0.012, true)]
@@ -454,9 +436,9 @@ func _basement() -> void:
 	var path := Paint.round_line([Vector2(-44, 8.7), Vector2(14.2, 8.7), Vector2(14.2, 48)], 1.2)
 	walks.append(Traffic.Way.new(path, 0.0, p.level + 0.03, false))
 	walks.append(Traffic.Way.new(path, -0.4, p.level + 0.03, true))
-	for r in [[7, -e, w + e], [8, w + e, 13.75], [6, -50.0, -4.6]]:
-		on.call(r[0])
-		_paved(r[1], 8.1, r[2], 9.3, inner.darkened(0.05), 0.0, 0.014)
+	p.home = 0
+	p.end()
+	_paved(-50.0, 8.1, 13.75, 9.3, inner.darkened(0.05), 0.0, 0.014)
 	on.call(7)
 	m.bench(3.0, 7.6, 0.0)
 	m.pond(7.2, 12.0, 1.4, 0.9)
@@ -464,7 +446,7 @@ func _basement() -> void:
 	m.swing_set(4.2, 11.4, 0.3)
 	on.call(8)
 	_parked(18.65, 8.6, 0.0, "yellow")
-	for t in [[1.0, 11.2, 7], [8.0, 14.6, 7], [2.6, 14.0, 7], [11.4, 11.4, 8], [10.4, 7.2, 8], [12.6, 16.6, 8], [-3.9, 8.8, 6], [-1.1, 11.6, 6], [-7.6, 12.4, 6], [-10.0, 7.2, 6], [-1.4, 15.0, 6], [-9.6, 0.6, 3], [-10.4, 4.4, 3], [12.2, 1.6, 5], [12.4, 4.8, 5], [-3.2, -9.2, 0], [-10.6, -9.4, 0], [10.4, -9.3, 2], [8.2, -9.6, 1], [0.6, -9.5, 1], [20.2, -8.6, 2], [20.6, 7.0, 8], [20.6, 16.0, 8], [-1.6, -1.1, 0], [-6.5, -1.3, 0], [3.0, -19.0, 1], [-12.0, -20.0, 0], [16.0, -21.0, 2], [28.0, 7.5, 8], [5.0, 25.0, 7], [-12.0, 22.0, 6]]:
+	for t in [[1.0, 11.2, 7], [8.0, 14.6, 7], [2.6, 14.0, 7], [11.4, 11.4, 8], [11.9, 7.0, 8], [12.6, 16.6, 8], [-3.9, 8.8, 6], [-1.1, 11.6, 6], [-7.6, 12.4, 6], [-10.0, 7.2, 6], [-1.4, 15.0, 6], [-9.6, 0.6, 3], [-10.4, 4.4, 3], [13.0, 3.4, 5], [-3.2, -9.2, 0], [-10.6, -9.4, 0], [10.4, -9.3, 2], [8.2, -9.6, 1], [0.6, -9.5, 1], [20.2, -8.6, 2], [20.6, 7.0, 8], [20.6, 16.0, 8], [-1.6, -1.1, 0], [-6.5, -1.3, 0], [3.0, -19.0, 1], [-12.0, -20.0, 0], [16.0, -21.0, 2], [28.0, 7.5, 8], [5.0, 25.0, 7], [-12.0, 22.0, 6]]:
 		on.call(t[2])
 		m.tree(t[0], t[1], p.rng.randf_range(0.9, 1.25), "fir" if p.rng.randf() < 0.2 else "round")
 	p.block = -1
@@ -624,7 +606,7 @@ func _our_tower(low: float) -> void:
 			var count := int(len / 1.32)
 			for i in count:
 				p.kind = Paint.GLASS
-				p.data = Vector2(p.rng.randf(), p.rng.randf())
+				p.data = Vector2(p.rng.randf() * 1.6, p.rng.randf())
 				p.pane(Vector3((i - (count - 1) / 2.0) * len / count, y + h * 0.2, 0.012), Vector2(len / count * 0.8, h * 0.6), Color("#6b8794"))
 			p.kind = Paint.PLAIN
 			for i in count + 1: p.bar(Vector3((i - count / 2.0) * len / count, y, 0.03), Vector3(0.12, h, 0.08), wall.lightened(0.05))
@@ -658,7 +640,7 @@ func _our_tower(low: float) -> void:
 			var count := int(len / 1.32)
 			for n in count:
 				p.kind = Paint.GLASS
-				p.data = Vector2(p.rng.randf() * 0.6, p.rng.randf())
+				p.data = Vector2(p.rng.randf() * 1.3, p.rng.randf())
 				p.pane(Vector3((n - (count - 1) / 2.0) * len / count, 0.55, 0.012), Vector2(len / count * 0.8, 1.6), Color("#6b8794"))
 			p.kind = Paint.PLAIN
 		# On the roof: machines on the north side, a garden with a view on the west side.

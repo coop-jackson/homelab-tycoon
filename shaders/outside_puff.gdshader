@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, depth_draw_never, cull_disabled, world_vertex_coords;
+render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never, cull_disabled, world_vertex_coords;
 // Smoke, steam and clouds: soft round pictures that always face the camera. Everything moves in here,
 // so nobody has to touch them again. INSTANCE_CUSTOM: start in time, size, how high it rises, how far it drifts.
 // A rise of 0 is a cloud that wanders sideways.
