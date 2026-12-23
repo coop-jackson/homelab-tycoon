@@ -11,7 +11,7 @@ float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32);
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 c = room_size * 0.5;
-	float r = length(wpos.xz - c) / 13.0;
+	float r = length(wpos.xz - c) / max(13.0, room_size.x * 1.3);
 	vec3 col = mix(inner, outer, smoothstep(0.1, 1.0, r));
 	vec2 q = abs(wpos.xz - c) - c;
 	float edge = length(max(q, 0.0));

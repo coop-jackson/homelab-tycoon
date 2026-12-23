@@ -15,7 +15,8 @@ signal cat_petted(at: Vector2)               ## screen position
 signal placement_changed(type: String)    ## "" when placement ends
 signal room_entered(room: Dictionary)      ## after moving to another room
 
-const HEIGHTS := {"desk": 0.76, "shelf": 1.74, "mini_rack": 1.3, "open_rack": 2.0, "full_rack": 2.36, "fan": 1.25, "portable_ac": 0.9, "rack_ac": 2.15}
+const HEIGHTS := {"desk": 0.76, "shelf": 1.74, "mini_rack": 1.3, "open_rack": 2.0, "full_rack": 2.36, "fan": 1.25, "portable_ac": 0.9, "rack_ac": 2.15,
+	"row_ac": 1.85, "generator": 1.25, "chiller": 1.35, "quantum": 2.3}
 
 var sim: Sim
 var kit: Kit
@@ -217,10 +218,13 @@ func refresh() -> void:
 			var n := Models.build_furniture(kit, f.type)
 			n.transform = _furniture_transform(f.type, f.x, f.y, f.rot)
 			_put(f.uid, n, sig, sig, quiet)
-			_nodes[f.uid].spin = n.find_child("Spin", true, false)
+			_nodes[f.uid].spin = n.find_children("Spin*", "Node3D", true, false)
+	var holders := {}
+	for f in sim.furniture:
+		holders[f.uid] = f
 	for d in sim.devices.values():
 		alive[d.uid] = true
-		var f := sim.find_furniture(d.holder)
+		var f: Dictionary = holders[d.holder]
 		var state := "ok" if sim.device_online(d.uid) else ("off" if sim.lab_down() else "bad")
 		var place := "%d|%d|%d|%d|%d" % [d.holder, d.slot, f.x, f.y, f.rot]
 		var sig := place + "|" + state
@@ -243,7 +247,7 @@ func _put(uid: int, n: Node3D, sig: String, place: String, quiet: bool) -> void:
 	var stays: bool = quiet or (_nodes.has(uid) and _nodes[uid].place == place)
 	_drop(uid)
 	_lab_root.add_child(n)
-	_nodes[uid] = {"node": n, "sig": sig, "place": place, "spin": null}
+	_nodes[uid] = {"node": n, "sig": sig, "place": place, "spin": []}
 	if not stays:
 		var rest := n.position
 		n.position.y += 0.2
@@ -286,7 +290,8 @@ func _build_room(room: Dictionary) -> void:
 		lamp.light_energy = style.lamp_energy
 		lamp.omni_range = 5.5
 		lamp.omni_attenuation = 1.4
-		lamp.shadow_enabled = style.shading != "toon" and style.id != "retro"
+		# Every lamp with shadows draws the whole room again, so only the first two have them.
+		lamp.shadow_enabled = i < 2 and style.shading != "toon" and style.id != "retro"
 		_room_root.add_child(lamp)
 	if style.id == "neon":
 		# A second color from the opposite corner.
@@ -310,7 +315,7 @@ func _build_room(room: Dictionary) -> void:
 	_ground.material_override = gm
 	gm.set_shader_parameter("rain", 1.0 if style.get("rain", false) else 0.0)
 	_room_root.add_child(_ground)
-	Atmosphere.decorate(_room_root, style, built.beam, Vector2(w, d))
+	Atmosphere.decorate(_room_root, style, built.beam, Vector2(w, d), built.height)
 	_look_at_room()
 	if focus == Vector3.ZERO:
 		focus = focus_target
@@ -360,8 +365,8 @@ func _process(delta: float) -> void:
 		_hover(_mouse)
 	_mouse_moved = false
 	for uid in _nodes:
-		if _nodes[uid].spin:
-			_nodes[uid].spin.rotation.z -= delta * 14.0
+		for part in _nodes[uid].spin:
+			part.rotation.z -= delta * 14.0
 
 ## Ends placing when the item was sold or put away in the meantime.
 func _check_held() -> void:
@@ -398,7 +403,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			dist_target = maxf(4.0, dist_target * 0.9)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			dist_target = minf(26.0, dist_target * 1.1)
+			dist_target = minf(maxf(26.0, sim.room_data().size[0] * 2.0), dist_target * 1.1)
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			_dragging = event.pressed
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
@@ -602,6 +607,9 @@ func _build_slots() -> void:
 			box.transform = _furniture_transform(f.type, f.x, f.y, f.rot) * Transform3D(Basis(), info.pos + Vector3(0, m.size.y / 2 + 0.01, 0))
 			_overlay.add_child(box)
 			_slots.append({"uid": f.uid, "slot": slot, "node": box, "pos": box.position})
+			# With many racks, one marker per rack is enough. It fills from the bottom.
+			if sim.furniture.size() > 24:
+				break
 
 func _tint(n: Node, m: Material) -> void:
 	if n is GeometryInstance3D:
@@ -643,9 +651,21 @@ func _on_cat(screen: Vector2) -> bool:
 	var near := _ray_box(r, [Transform3D.IDENTITY, _cat.bounds()])
 	if near == INF:
 		return false
-	for uid in sim.devices:
-		if _ray_box(r, _bounds("device", uid)) < near - 0.3: return false
-	return true
+	return not _devices_near(r).any(func(uid): return _ray_box(r, _bounds("device", uid)) < near - 0.3)
+
+## Devices on furniture that the ray passes. Asking every device would be slow in a large lab.
+func _devices_near(ray: Array) -> Array:
+	var out := []
+	for f in sim.furniture:
+		if f.slots.is_empty():
+			continue
+		var s: Array = Content.furniture()[f.type].size
+		var box := AABB(Vector3(-s[0] * 0.5, 0, -s[1] * 0.5), Vector3(s[0], 2.5, s[1]))
+		if _ray_box(ray, [_furniture_transform(f.type, f.x, f.y, f.rot), box]) == INF:
+			continue
+		for uid in f.slots:
+			if uid != 0 and not out.has(uid): out.append(uid)
+	return out
 
 ## Where something could sit on top of a device. INF when the device is gone.
 func device_top(uid: int) -> Vector3:
@@ -659,7 +679,7 @@ func pick(screen: Vector2) -> Dictionary:
 	var r := _ray(screen)
 	var best_device := {"d": INF, "uid": 0, "holder": 0}
 	var best_furniture := {"d": INF, "uid": 0}
-	for uid in sim.devices:
+	for uid in _devices_near(r):
 		var hit := _ray_box(r, _bounds("device", uid))
 		if hit < best_device.d:
 			best_device = {"d": hit, "uid": uid, "holder": sim.devices[uid].holder}

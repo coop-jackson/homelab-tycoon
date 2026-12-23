@@ -12,6 +12,9 @@ const PERCHES := {
 	"bedroom": [[Vector3(4.38, 0.53, 2.2), Vector2i(2, 2)], [Vector3(3.75, 0.53, 1.75), Vector2i(2, 1)]],
 	"garage": [[Vector3(6.05, 0.89, 0.48), Vector2i(6, 1)]],
 	"basement": [[Vector3(8.45, 0.77, 1.5), Vector2i(7, 1)]],
+	"office": [[Vector3(10.22, 0.745, 1.15), Vector2i(10, 2)], [Vector3(10.05, 0.46, 0.38), Vector2i(10, 2)]],
+	"warehouse": [[Vector3(0.84, 0.54, 7.05), Vector2i(2, 7)], [Vector3(11.58, 1.545, 0.5), Vector2i(11, 1)]],
+	"datacenter": [[Vector3(9.9, 0.765, 0.58), Vector2i(9, 1)], [Vector3(7.86, 0.75, 0.55), Vector2i(7, 1)]],
 }
 
 var sim: Sim

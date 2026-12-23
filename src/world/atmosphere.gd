@@ -55,11 +55,11 @@ static func focus(camera: Camera3D, distance: float) -> void:
 	a.dof_blur_far_distance = distance * 1.24
 	a.dof_blur_far_transition = distance * 0.5
 
-static func decorate(root: Node3D, style: Dictionary, beam: Array, size: Vector2) -> void:
+static func decorate(root: Node3D, style: Dictionary, beam: Array, size: Vector2, height := 2.6) -> void:
 	if style.has("beam") and beam.size() == 2:
 		_sunbeam(root, style, beam)
 	if style.get("rain", false):
-		_rain(root, size)
+		_rain(root, size, height)
 
 static func _sunbeam(root: Node3D, style: Dictionary, beam: Array) -> void:
 	var light := SpotLight3D.new()
@@ -132,13 +132,13 @@ static func _motes(beam: Array, color: Color) -> CPUParticles3D:
 	return p
 
 ## Rain falls around the room. An invisible roof keeps the inside dry.
-static func _rain(root: Node3D, size: Vector2) -> void:
+static func _rain(root: Node3D, size: Vector2, height: float) -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 1500
+	p.amount = int(4.4 * (size.x + 14.0) * (size.y + 14.0))
 	p.lifetime = 0.95
 	p.preprocess = 1.0
 	p.position = Vector3(size.x / 2, 8.5, size.y / 2)
-	p.visibility_aabb = AABB(Vector3(-14, -10, -14), Vector3(28, 12, 28))
+	p.visibility_aabb = AABB(Vector3(-size.x, -10, -size.x) - Vector3(8, 0, 8), Vector3(size.x * 2 + 16, 12, size.x * 2 + 16))
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	m.emission_box_extents = Vector3(size.x / 2 + 7.0, 0.5, size.y / 2 + 7.0)
@@ -164,6 +164,6 @@ static func _rain(root: Node3D, size: Vector2) -> void:
 	p.draw_pass_1 = q
 	root.add_child(p)
 	var roof := GPUParticlesCollisionBox3D.new()
-	roof.size = Vector3(size.x + 0.3, 3.2, size.y + 0.3)
-	roof.position = Vector3(size.x / 2, 1.3, size.y / 2)
+	roof.size = Vector3(size.x + 0.3, height + 0.6, size.y + 0.3)
+	roof.position = Vector3(size.x / 2, height / 2, size.y / 2)
 	root.add_child(roof)
