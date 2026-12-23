@@ -308,11 +308,11 @@ func _init() -> void:
 	var broken: Dictionary = s.start_incident("isp")
 	check(s.team_copes() and s.in_good_hands(broken.uid), "a technician takes it")
 	var said := []
-	s.message.connect(func(t, _k): said.append(t))
+	s.message.connect(func(words, _k): said.append(words))
 	for turn in 200:
 		if not s.incidents.is_empty(): s._step_staff(0.25)
 	check(s.incidents.is_empty() and said.is_empty() and s.stats.incidents_fixed == 1, "the repair counts, and nobody makes a fuss")
-	for t in ["isp", "attack", "breaker"]: s.start_incident(t)
+	for problem in ["isp", "attack", "breaker"]: s.start_incident(problem)
 	check(not s.team_copes(), "three problems are too much for one technician")
 
 	# The world map.
