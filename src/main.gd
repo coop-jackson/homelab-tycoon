@@ -23,7 +23,7 @@ var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
 var photographer: Photographer
-var settings := {"quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
+var settings := {"quality": "high", "size": 1.0, "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
@@ -50,6 +50,7 @@ func _ready() -> void:
 	menu.host = self
 	add_child(menu)
 	_restore_window()
+	get_window().content_scale_factor = clampf(float(settings.size), 0.9, 1.15)
 	if persist: Worlds.adopt_old_save()
 	_open_latest()
 	show_title()
@@ -176,6 +177,13 @@ func set_character(who: Dictionary) -> void:
 func set_design(id: String) -> void:
 	sim.world.design = id
 	_apply_interface()
+
+## Size of the interface: 0.9, 1.0 or 1.15.
+func set_interface_size(value: float) -> void:
+	settings.size = value
+	get_window().content_scale_factor = value
+	_store_settings()
+	menu.build.call_deferred(menu.k)
 
 func set_quality(id: String) -> void:
 	settings.quality = id
