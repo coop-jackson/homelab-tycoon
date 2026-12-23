@@ -950,6 +950,8 @@ func _late_rooms(sim: Sim) -> void:
 		await frames(3)
 		check(w._room_id == sim.room_data().id and w._walls.size() == 4, "room builds: " + w._room_id)
 		check(w.Cat.PERCHES.has(w._room_id), "the cat has a place in the " + w._room_id)
+		var worlds: Array = w.view.find_children("Outside*", "Node3D", true, false).filter(func(n): return not n.is_queued_for_deletion())
+		check(worlds.size() == 1 and worlds[0] == w.outside and w.outside.room_id == w._room_id, "the old surroundings are gone: " + w._room_id)
 	sim.money = 1.0e9
 	open_all(sim)
 	await frames(60)

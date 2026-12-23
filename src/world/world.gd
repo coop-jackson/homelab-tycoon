@@ -12,6 +12,7 @@ const Daylight := preload("res://src/world/daylight.gd")
 const Cat := preload("res://src/world/cat.gd")
 const People := preload("res://src/world/people.gd")
 const Looks := preload("res://src/core/looks.gd")
+const Outside := preload("res://src/world/outside.gd")
 
 signal selected(kind: String, uid: int)   ## kind: device, furniture or "" for nothing
 signal cat_petted(at: Vector2)               ## screen position
@@ -34,6 +35,7 @@ var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _ground: MeshInstance3D
 var daylight: Daylight
+var outside: Outside      ## houses, streets, people and weather around the room
 var tempo := 1             ## game speed, from 0 to 3
 var _sites_shown := -1     ## how many offices the world map on the wall knows
 var _room_root: Node3D
@@ -310,6 +312,10 @@ func _build_room(room: Dictionary) -> void:
 		gm.set_shader_parameter("litter_b", Color(litter[1]))
 	_room_root.add_child(_ground)
 	Atmosphere.decorate(_room_root, style, season, built.beam, Vector2(w, d), built.height)
+	_ground.visible = false      # The surroundings bring their own.
+	outside = Outside.build(self, kit, style, season, room, quality)
+	_room_root.add_child(outside)
+	outside.keep_lamps_inside(_room_root)
 	daylight.begin(style, _env.environment, gm, _room_root, kit.windows)
 	_sites_shown = -1
 	_look_at_room()
