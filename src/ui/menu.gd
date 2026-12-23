@@ -3,17 +3,28 @@ extends Control
 
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
+const SettingsPanel := preload("res://src/ui/settings_panel.gd")
 
 signal continue_pressed
 signal new_pressed
 signal quit_pressed
 signal style_picked(id: String)
+signal volume_changed(channel: String, value: float, done: bool)
 
 var k: UiKit
 var is_title := true
 var has_save := false
 var style_id := "cozy"
+var settings: Dictionary       ## shared with main.gd
+var in_settings := false       ## the settings page is open
 var _confirm := false
+
+func _init() -> void:
+	visibility_changed.connect(func(): if not visible: in_settings = false)
+
+func show_settings(on: bool) -> void:
+	in_settings = on
+	build(k)
 
 func build(kit: UiKit) -> void:
 	k = kit
@@ -40,6 +51,13 @@ func build(kit: UiKit) -> void:
 	v.add_child(k.label("Homelab Tycoon", 23, "text", true))
 	v.add_child(k.label("From a spare laptop to a data center." if is_title else "Paused", 0, "muted"))
 	v.add_child(_space(4))
+	if in_settings:
+		var page := SettingsPanel.new()
+		page.setup(k, settings)
+		page.volume_changed.connect(volume_changed.emit)
+		page.back_pressed.connect(show_settings.bind(false))
+		v.add_child(page)
+		return
 	if not is_title or has_save:
 		v.add_child(_big("Continue", func(): continue_pressed.emit(), "accent"))
 	var fresh := _big("New game", Callable(), "normal" if has_save or not is_title else "accent")
@@ -50,7 +68,11 @@ func build(kit: UiKit) -> void:
 		else:
 			new_pressed.emit())
 	v.add_child(fresh)
-	v.add_child(_big("Save and quit" if not is_title else "Quit", func(): quit_pressed.emit(), "normal"))
+	var pair := k.row(12)
+	v.add_child(pair)
+	for b in [_big("Settings", show_settings.bind(true), "normal"), _big("Save and quit" if not is_title else "Quit", func(): quit_pressed.emit(), "normal")]:
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		pair.add_child(b)
 	v.add_child(_space(6))
 	v.add_child(k.label("Art style drafts", 1, "text", true))
 	for i in Styles.LIST.size():

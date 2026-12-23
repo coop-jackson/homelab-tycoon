@@ -3,6 +3,8 @@ extends RefCounted
 
 const Bar := preload("res://src/ui/bar.gd")
 
+static var on_press := Callable()   ## called for every button in the game, whatever the button does
+
 var s: Dictionary          ## the "ui" block of the current art style
 var font: Font
 var bold: Font
@@ -117,9 +119,44 @@ func button(text: String, action: Callable, kind := "normal", icon_name := "", t
 		b.add_theme_constant_override("icon_max_width", 20)
 		b.custom_minimum_size = Vector2(38, 36)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if text == "" else HORIZONTAL_ALIGNMENT_LEFT
+	b.pressed.connect(_pressed)
 	if action.is_valid():
 		b.pressed.connect(action)
 	return b
+
+static func _pressed() -> void:
+	if on_press.is_valid():
+		on_press.call()
+
+## value: 0 to 1
+func slider(value: float) -> HSlider:
+	var h := HSlider.new()
+	h.max_value = 1.0
+	h.step = 0.01
+	h.value = value
+	h.focus_mode = Control.FOCUS_NONE
+	h.scrollable = false
+	h.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	h.custom_minimum_size.y = 30
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for part in ["slider", "grabber_area", "grabber_area_highlight"]:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(c("muted"), 0.25) if part == "slider" else c("accent")
+		st.set_corner_radius_all(5 if s.radius > 0 else 0)
+		st.content_margin_top = 5
+		st.content_margin_bottom = 5
+		h.add_theme_stylebox_override(part, st)
+	for state in ["grabber", "grabber_highlight"]:
+		h.add_theme_icon_override(state, _knob(c("accent") if state == "grabber" else c("accent").lightened(0.15)))
+	return h
+
+## Slider handle: round, rounded or square, to match the corners of the style.
+func _knob(fill: Color) -> Texture2D:
+	var line := c("border") if s.border_w > 0 else c("panel")
+	var w := maxf(s.border_w, 2.0)
+	var corner := minf(s.radius, 12.0)
+	return DPITexture.create_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="#%s" stroke="#%s" stroke-width="%s"/></svg>'
+		% [w / 2.0, w / 2.0, 26.0 - w, 26.0 - w, corner, fill.to_html(false), line.to_html(false), w])
 
 func bar(fill := "accent", height := 8.0) -> Bar:
 	var b := Bar.new(height)
