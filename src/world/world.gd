@@ -336,7 +336,7 @@ func _build_room(room: Dictionary) -> void:
 func _look_at_room() -> void:
 	var room := sim.room_data()
 	focus_target = Vector3(room.size[0] / 2.0, 0.75, room.size[1] / 2.0)
-	dist_target = 8.6 + maxf(room.size[0], room.size[1]) * 1.4
+	dist_target = 10.0 + maxf(room.size[0], room.size[1]) * 1.4
 
 ## Moves the camera close to the selected object, or back to the whole room when nothing is selected.
 func focus_selection() -> void:
