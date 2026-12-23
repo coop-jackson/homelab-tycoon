@@ -197,9 +197,9 @@ func _look_choices(v: Control) -> void:
 	you.add_theme_constant_override("icon_max_width", 20)
 	v.add_child(you)
 	v.add_child(_choices("Room design", Styles.ROOMS, w.room, "", host.set_room))
-	var lights: Array = Styles.LIGHTS + [{"id": "auto", "name": "Changing weather", "text": "A new light every few days"}]
-	v.add_child(_choices("Light", lights, w.light, "F1 to F4", host.set_light))
-	v.add_child(_choices("Interface", Designs.LIST, w.design, "F5 to F8", host.set_design))
+	var lights: Array = Styles.LIGHTS + [{"id": "auto", "name": "Changing weather", "text": "A new light every few days, to fit the season"}]
+	v.add_child(_choices("Light", lights, w.light, "F1 to F6", host.set_light))
+	v.add_child(_choices("Interface", Designs.LIST, w.design, "", host.set_design))
 
 ## Two buttons per row for one kind of look. The descriptions are tooltips.
 func _choices(title: String, list: Array, current: String, keys: String, picked: Callable) -> Control:

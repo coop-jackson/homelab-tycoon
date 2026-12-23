@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (0.4.0)
+
+- Four seasons with their own weather, ground, decoration, story events and one small effect each.
+- Two new lights: Autumn Breeze and Snowy Night. F1 to F6 switch the light. New worlds start with changing weather.
+
 ## 0.3.1 (2026-12-23)
 
 - Ranking: ten rival labs to overtake, in the Awards tab.

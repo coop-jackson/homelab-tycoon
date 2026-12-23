@@ -6,8 +6,21 @@ uniform vec3 ink : source_color = vec3(0.4, 1.0, 0.6);
 uniform float energy = 1.3;
 uniform int mode = 0; // 0 terminal, 1 graph, 2 sky with hills, 3 rainy dusk, 20 city by day, 21 city in the rain, 22 world map
 uniform vec3 far : source_color = vec3(0.4, 0.5, 0.5);
+uniform float snow = 0.0; // night windows: snowflakes instead of running drops
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+float flakes(vec2 p) {
+	float s = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float depth = 1.0 + float(i) * 0.6;
+		vec2 q = p * vec2(9.0, 7.0) * depth + vec2(0.4 * sin(TIME * 0.5 + float(i)), TIME * 0.55 / depth + float(i) * 5.3);
+		vec2 cell = floor(q);
+		vec2 at = 0.25 + 0.5 * vec2(hash21(cell), hash21(cell + 7.7));
+		s += smoothstep(0.13, 0.04, length(fract(q) - at)) * step(0.45, hash21(cell + 3.3)) / depth;
+	}
+	return s;
+}
 
 // One row of buildings. x runs along the wall, so the city continues from window to window.
 vec4 houses(vec2 p, float wide, float low, float high, float seed) {
@@ -44,8 +57,8 @@ void fragment() {
 		if (wet) {
 			vec2 drop = vec2(p.x * 11.0, p.y * 5.0 + TIME * (0.5 + hash21(vec2(floor(p.x * 11.0), 2.0))));
 			float streak = smoothstep(0.75, 1.0, vnoise(drop)) * smoothstep(0.5, 0.1, abs(fract(drop.x) - 0.5));
-			p += streak * 0.04;
-			c += streak * 0.2;
+			p += streak * 0.04 * (1.0 - snow);
+			c += mix(streak * 0.2, flakes(p) * 0.7, snow);
 		} else {
 			float cloud = vnoise(vec2(p.x * 1.2 + TIME * 0.02, p.y * 9.0)) * vnoise(vec2(p.x * 2.8, p.y * 14.0));
 			c = mix(c, vec3(1.0), smoothstep(0.32, 0.6, cloud) * 0.45);
@@ -88,6 +101,7 @@ void fragment() {
 			// Dark houses with a few lit windows, seen through running drops.
 			vec2 drop = vec2(w.x * 26.0, w.y * 5.0 + TIME * (0.5 + hash21(vec2(floor(w.x * 26.0), 2.0))));
 			float streak = smoothstep(0.75, 1.0, vnoise(drop)) * smoothstep(0.5, 0.1, abs(fract(drop.x) - 0.5));
+			streak *= 1.0 - snow;
 			w += streak * 0.05;
 			float roof = 0.25 + 0.2 * hash21(vec2(floor(w.x * 5.0), 5.0));
 			if (w.y < roof) {
@@ -95,9 +109,10 @@ void fragment() {
 				vec2 cell = vec2(w.x * 20.0, w.y * 14.0);
 				vec2 e = fract(cell);
 				float lit = step(0.72, hash21(floor(cell)));
+				c = mix(c, vec3(0.85, 0.9, 1.0), snow * step(roof - 0.035, w.y) * 0.8);
 				c = mix(c, vec3(1.0, 0.72, 0.36), lit * step(0.25, e.x) * step(e.x, 0.75) * step(0.3, e.y) * step(e.y, 0.8));
 			}
-			c += streak * 0.22;
+			c += streak * 0.22 + flakes(vec2(w.x, w.y)) * 0.8 * snow;
 		}
 	}
 	ALBEDO = c * energy;

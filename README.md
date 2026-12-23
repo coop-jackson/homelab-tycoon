@@ -22,8 +22,7 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | B, I, V, L, J, U, T, M | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
 | Space | Pause |
 | 1, 2, 3 | Game speed |
-| F1 to F4 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon |
-| F5 to F8 | Interface: Floating Cards, Lab OS, Notebook, Slim Bar |
+| F1 to F6 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon, Autumn Breeze, Snowy Night |
 | H | Hide or show the interface |
 | F11 | Full screen |
 | F12 | Save a picture to your Pictures folder |

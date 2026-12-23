@@ -8,7 +8,6 @@ const Menu := preload("res://src/ui/menu.gd")
 const Thumbs := preload("res://src/ui/thumbs.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
-const Designs := preload("res://src/ui/designs.gd")
 const Audio := preload("res://src/audio.gd")
 const Worlds := preload("res://src/core/worlds.gd")
 
@@ -147,7 +146,7 @@ func exit_to_title() -> void:
 
 ## The look on screen, as an id for styles.gd. "auto" follows the weather of the current day.
 func look() -> String:
-	return "%s+%s" % [sim.world.room, Styles.weather(sim.day()) if sim.world.light == "auto" else str(sim.world.light)]
+	return "%s+%s" % [sim.world.room, Styles.weather(sim.day(), sim.season().id, sim.world.room) if sim.world.light == "auto" else str(sim.world.light)]
 
 func set_look(id: String) -> void:
 	sim.world.room = id.get_slice("+", 0)
@@ -283,7 +282,7 @@ func _process(delta: float) -> void:
 		if sim.day() != _last_day:
 			_last_day = sim.day()
 			save()
-			if look() != _look_shown and world.mode == "": _change_weather()
+			if (look() != _look_shown or sim.season().id != world.season) and world.mode == "": _change_weather()
 	elif menu.visible and menu.is_title:
 		world.yaw_target += delta * 0.06
 
@@ -291,10 +290,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
 	match event.keycode:
-		KEY_F1, KEY_F2, KEY_F3, KEY_F4:
+		KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6:
 			set_light(Styles.LIGHTS[event.keycode - KEY_F1].id)
-		KEY_F5, KEY_F6, KEY_F7, KEY_F8:
-			set_design(Designs.LIST[event.keycode - KEY_F5].id)
 		KEY_F11:
 			set_fullscreen(not settings.get("fullscreen", false))
 		KEY_ESCAPE:

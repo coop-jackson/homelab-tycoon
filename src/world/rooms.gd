@@ -40,6 +40,9 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		root.add_child(wall)
 		k.box(wall, Vector3(s.len + T * 2, high, T), Vector3(0, 0, -T / 2), wall_mat, 0.0)
 		k.box(wall, Vector3(s.len + T * 2, 0.05, T + 0.02), Vector3(0, high, -T / 2), k.surface("trim"), 0.01)
+		if k.style.get("snow", false):
+			# A little snow stays on top of the walls.
+			k.box(wall, Vector3(s.len + T * 2 + 0.03, 0.07, T + 0.05), Vector3(0, high + 0.045, -T / 2), k.surface("#f7faff"), 0.03)
 		k.box(wall, Vector3(s.len, 0.11, 0.025), Vector3(0, 0, 0.012), k.surface("trim"), 0.008)
 		walls.append({"id": s.id, "node": wall, "normal": s.normal, "len": s.len})
 	var by_id := {}
@@ -91,6 +94,61 @@ static func _window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: float
 	k.box(wall, Vector3(w + 0.26, 0.05, 0.16), Vector3(x, y - 0.08, 0.06), trim, 0.012)
 	k.box(wall, Vector3(0.035, h, 0.03), Vector3(x, y, 0.02), trim, 0.0)
 	k.box(wall, Vector3(w, 0.035, 0.03), Vector3(x, y + h * 0.5, 0.02), trim, 0.0)
+	_sill(k, wall, x - w * 0.36, y - 0.03, 0.08, minf(1.0, h / 0.8))
+
+## A small seasonal still life on a window sill. x is the left end.
+static func _sill(k: Kit, wall: Node3D, x: float, y: float, z: float, size := 1.0) -> void:
+	var s := Node3D.new()
+	s.position = Vector3(x, y, z)
+	s.scale = Vector3.ONE * size
+	wall.add_child(s)
+	match k.season:
+		"spring":
+			for i in 3:
+				k.cyl(s, 0.032, 0.055, Vector3(i * 0.12, 0, 0), k.surface(["accent2", "yellow", "accent"][i]), 0.04)
+				for n in 3:
+					var a := n * TAU / 3.0 + i
+					k.box(s, Vector3(0.006, 0.07, 0.006), Vector3(i * 0.12 + cos(a) * 0.014, 0.05, sin(a) * 0.012), k.surface("leaf"), 0.0)
+					k.ball(s, 0.02, Vector3(i * 0.12 + cos(a) * 0.024, 0.13 + 0.012 * n, sin(a) * 0.018), k.surface(["#f2a0b5", "#fff3d9", "#b9a0e0"][i]), Vector3(1, 0.8, 1))
+		"summer":
+			# A sunflower and a glass of lemonade.
+			k.cyl(s, 0.036, 0.06, Vector3.ZERO, k.surface("accent"), 0.045)
+			k.box(s, Vector3(0.008, 0.19, 0.008), Vector3(0, 0.05, 0), k.surface("leaf"), 0.0)
+			var flower := k.cyl(s, 0.06, 0.012, Vector3(0, 0.235, 0.012), k.surface("yellow"))
+			flower.rotation.x = 1.2
+			var heart := k.cyl(s, 0.03, 0.016, Vector3(0, 0.238, 0.02), k.surface("soil"))
+			heart.rotation.x = 1.2
+			k.cyl(s, 0.024, 0.07, Vector3(0.14, 0, 0.01), k.surface("yellow"), 0.03)
+			k.box(s, Vector3(0.005, 0.1, 0.005), Vector3(0.15, 0.02, 0.01), k.surface("accent"), 0.0).rotation.z = -0.25
+		"autumn":
+			for p in [[0.02, 0.058], [0.15, 0.042], [0.235, 0.032]]:
+				for n in 5:
+					var a := n * TAU / 5.0
+					k.ball(s, p[1] * 0.62, Vector3(p[0] + cos(a) * p[1] * 0.45, p[1] * 0.72, sin(a) * p[1] * 0.45), k.surface("#e07f2e"), Vector3(1, 1.15, 1))
+				k.cyl(s, p[1] * 0.14, p[1] * 0.5, Vector3(p[0], p[1] * 1.3, 0), k.surface("leaf"))
+		"winter":
+			# Candles and a tiny tree.
+			for i in 2:
+				k.cyl(s, 0.02, 0.07 + i * 0.03, Vector3(i * 0.065, 0, 0.012), k.surface("paper"))
+				k.ball(s, 0.012, Vector3(i * 0.065, 0.088 + i * 0.03, 0.012), k.led("fairy", 0), Vector3(0.8, 1.6, 0.8))
+			k.cyl(s, 0.016, 0.03, Vector3(0.2, 0, 0), k.surface("wood2"))
+			for n in 3:
+				k.cyl(s, 0.066 - n * 0.016, 0.075, Vector3(0.2, 0.028 + n * 0.048, 0), k.surface("leaf"), 0.0)
+			k.ball(s, 0.013, Vector3(0.2, 0.205, 0), k.led("yellow", 0))
+			for n in 5:
+				k.ball(s, 0.008, Vector3(0.2 + 0.045 * cos(n * 2.3), 0.05 + n * 0.022, 0.036 - n * 0.004), k.surface(["accent", "yellow", "accent2"][n % 3]))
+
+## A wreath for the door, made of what the season offers.
+static func _wreath(k: Kit, wall: Node3D, pos: Vector3, r := 0.13) -> void:
+	var keys: Array = {"spring": ["leaf", "f2a0b5", "fff3d9"], "summer": ["leaf", "yellow", "leaf"], "autumn": ["d9652b", "e8b23c", "a8432b"], "winter": ["leaf", "leaf", "accent"]}[k.season]
+	for i in 18:
+		var a := i * TAU / 18.0
+		var key: String = keys[[0, 1, 0, 0, 2, 0][i % 6]]
+		k.ball(wall, r * 0.24, pos + Vector3(cos(a) * r, sin(a) * r, 0.01 * (i % 2)), k.surface(key if k.style.colors.has(key) else "#" + key), Vector3(1, 1, 0.6))
+	if k.season == "winter":
+		for side in [-1, 1]:
+			var bow := k.box(wall, Vector3(0.07, 0.035, 0.02), pos + Vector3(side * 0.035, -r - 0.018, 0.03), k.surface("accent"), 0.006)
+			bow.rotation.z = side * 0.4
 
 ## Small warm bulbs on a sagging wire, from x0 to x1 along a wall.
 static func _fairy_lights(k: Kit, wall: Node3D, x0: float, x1: float, y: float, dips: int) -> void:
@@ -153,6 +211,7 @@ static func _bedroom(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float
 	for y in [0.2, 1.08]:
 		k.box(side, Vector3(0.56, 0.72, 0.012), Vector3(-1.2, y, 0.045), k.surface("wood2"), 0.006)
 	k.ball(side, 0.035, Vector3(-0.88, 1.0, 0.08), k.metal("yellow"))
+	_wreath(k, side, Vector3(-1.2, 1.44, 0.075))
 	var back := walls.z0 as Node3D
 	match k.style.get("decor", "study"):
 		"den": _decor_den(k, root, back, side)
