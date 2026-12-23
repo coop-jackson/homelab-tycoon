@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The weather can change by itself every few days ("Let the weather change" in the menu).
+- Rain can be heard during Rainy Evening.
+- Picture quality settings: Fast, Balanced, Beautiful.
+- Play.bat prepares files again after every update.
+
 ## 0.2.0 (2026-12-23)
 
 - Art style chosen: Cozy Diorama. Four moods to compare: Golden Hour, Rainy Evening, Fresh Morning, Clay Toybox (F1 to F4).

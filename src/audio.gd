@@ -29,6 +29,8 @@ var _track := -1
 var _track_left := 0.0
 var _hum: AudioStreamPlayer
 var _hum_level := 0.0
+var _rain: AudioStreamPlayer
+var raining := false         ## set by main.gd from the current mood
 
 var _seen := {}              ## the lab as of the last look
 var _events := {}            ## ids asked for by signals since the last frame
@@ -66,6 +68,11 @@ func _ready() -> void:
 		_hum.stream.loop = true
 		_hum.volume_linear = 0.0
 		_hum.play()
+	_rain = _player("Ambience")
+	_rain.stream = _load("rain.ogg")
+	if _rain.stream:
+		_rain.stream.loop = true
+		_rain.volume_linear = 0.0
 	UiKit.on_press = _on_press
 
 func _exit_tree() -> void:
@@ -73,7 +80,7 @@ func _exit_tree() -> void:
 
 func silence() -> void:
 	set_process(false)
-	for p in _voices + _decks + [_hum]:
+	for p in _voices + _decks + [_hum, _rain]:
 		p.stop()
 
 ## A sound that is missing is skipped, so the game runs without the audio folder.
@@ -136,6 +143,15 @@ func play(id: String, extra_db := 0.0) -> void:
 	p.play()
 	played.emit(id)
 
+func _step_rain(delta: float) -> void:
+	if _rain.stream == null:
+		return
+	if raining and not _rain.playing:
+		_rain.play()
+	_rain.volume_linear = move_toward(_rain.volume_linear, 1.0 if raining else 0.0, delta * 0.7)
+	if not raining and _rain.playing and _rain.volume_linear <= 0.0:
+		_rain.stop()
+
 ## value: 0 to 1, as shown on the slider. Squared, because ears do not hear in straight lines.
 func set_volume(channel: String, value: float) -> void:
 	var bus := AudioServer.get_bus_index(BUSES[channel])
@@ -145,6 +161,7 @@ func set_volume(channel: String, value: float) -> void:
 
 func _process(delta: float) -> void:
 	_step_music(delta)
+	_step_rain(delta)
 	if sim == null:
 		return
 	if _changed or not _events.is_empty() or sim.day() != _seen.day:

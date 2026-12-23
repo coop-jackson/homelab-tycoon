@@ -1,12 +1,14 @@
 extends VBoxContainer
-## Volume sliders. The menu shows this in place of its buttons.
+## Sound and picture settings. The menu shows this in place of its buttons.
 
 const UiKit := preload("res://src/ui/ui_kit.gd")
 
 signal volume_changed(channel: String, value: float, done: bool)   ## done: the slider was let go
+signal quality_picked(id: String)
 signal back_pressed
 
-const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum"]]
+const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum and rain"]]
+const QUALITY := [["low", "Fast"], ["medium", "Balanced"], ["high", "Beautiful"]]
 
 func setup(k: UiKit, settings: Dictionary) -> void:
 	add_theme_constant_override("separation", 10)
@@ -28,6 +30,14 @@ func setup(k: UiKit, settings: Dictionary) -> void:
 			show_number.call(v)
 			volume_changed.emit(id, v, false))
 		s.drag_ended.connect(func(_moved: bool): volume_changed.emit(id, s.value, true))
+	add_child(k.label("Picture", 1, "text", true))
+	var picks := k.row(8)
+	add_child(picks)
+	for q in QUALITY:
+		var b := k.button(q[1], func(): quality_picked.emit(q[0]), "accent" if settings.quality == q[0] else "normal")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picks.add_child(b)
+	add_child(k.label("Pick Fast if the game stutters. F11 switches full screen.", -3, "muted", false, true))
 	var space := Control.new()
 	space.custom_minimum_size.y = 4
 	add_child(space)

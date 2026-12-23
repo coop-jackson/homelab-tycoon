@@ -11,6 +11,7 @@ signal new_pressed
 signal quit_pressed
 signal style_picked(id: String)
 signal design_picked(id: String)
+signal quality_picked(id: String)
 signal volume_changed(channel: String, value: float, done: bool)
 
 var k: UiKit
@@ -64,6 +65,7 @@ func build(kit: UiKit) -> void:
 		var page := SettingsPanel.new()
 		page.setup(k, settings)
 		page.volume_changed.connect(volume_changed.emit)
+		page.quality_picked.connect(quality_picked.emit)
 		page.back_pressed.connect(show_settings.bind(false))
 		v.add_child(page)
 		return
@@ -84,6 +86,10 @@ func build(kit: UiKit) -> void:
 		pair.add_child(b)
 	v.add_child(_space(6))
 	v.add_child(_choices("Mood", Styles.MOODS, style_id, 1, style_picked))
+	var auto := k.button("Let the weather change", func(): style_picked.emit("auto"), "normal", "", "A new mood every few days")
+	auto.custom_minimum_size.y = 42
+	if style_id == "auto": _mark_current(auto)
+	v.add_child(auto)
 	v.add_child(_choices("Interface", Designs.LIST, UiKit.design, 5, design_picked))
 	if not is_title:
 		v.add_child(_space(2))
@@ -104,13 +110,16 @@ func _choices(title: String, list: Array, current: String, first_key: int, picke
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 42
 		if item.id == current:
-			for state in ["normal", "hover", "pressed"]:
-				var on := k.box("panel2", 8, 7)
-				on.set_border_width_all(3)
-				on.border_color = k.c("accent")
-				b.add_theme_stylebox_override(state, on)
+			_mark_current(b)
 		grid.add_child(b)
 	return v
+
+func _mark_current(b: Button) -> void:
+	for state in ["normal", "hover", "pressed"]:
+		var on := k.box("panel2", 8, 7)
+		on.set_border_width_all(3)
+		on.border_color = k.c("accent")
+		b.add_theme_stylebox_override(state, on)
 
 func _space(h: int) -> Control:
 	var s := Control.new()

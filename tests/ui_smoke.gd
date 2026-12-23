@@ -188,6 +188,18 @@ func _run() -> void:
 	sim.end_incident(sim.incidents[0].uid, true)
 	await frames(3)
 	check(heard.has("power_up") and not heard.has("fixed"), "the lab comes back")
+	for q in ["low", "medium", "high"]:
+		main.set_quality(q)
+		await frames(3)
+	main.set_style("auto")
+	var clock: float = sim.hours
+	sim.hours = 24.0 * 10 + 1.0
+	check(main.mood() == "cozy_rain", "weather follows the day")
+	main._change_weather()
+	await create_timer(1.6).timeout
+	check(main.world.style.id == "cozy_rain" and main.audio.raining, "weather change reaches the room and the sound")
+	sim.hours = clock
+	main.set_style("cozy")
 	for id in ["os", "notebook", "slim", "cards"]:
 		main.set_design(id)
 		await frames(4)

@@ -17,6 +17,7 @@ const HEIGHTS := {"desk": 0.76, "shelf": 1.74, "mini_rack": 1.3, "open_rack": 2.
 
 var sim: Sim
 var kit: Kit
+var quality := "high"      ## high, medium or low, from the settings
 var style: Dictionary
 
 var view: SubViewport
@@ -177,8 +178,9 @@ func apply_style(id: String) -> void:
 		e.volumetric_fog_albedo = Color(style.ambient)
 		e.volumetric_fog_length = 30.0
 	Atmosphere.tune(e, style)
+	Atmosphere.limit(e, view, quality)
 	_env.environment = e
-	camera.attributes = Atmosphere.lens(style)
+	camera.attributes = Atmosphere.lens(style) if quality == "high" else null
 	_sun.light_color = Color(style.sun)
 	_sun.light_energy = style.sun_energy
 	_sun.shadow_blur = 0.0 if style.shading == "toon" else 1.6

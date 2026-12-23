@@ -625,6 +625,34 @@ def make_ambience(name):
     save(name + ".ogg", x, 2)
 
 
+def make_rain(name):
+    """Rain heard from inside: a soft wash, plus single drops on the window sill."""
+    rng = rng_for(name)
+    n = 24 * SR
+    f = fft.rfftfreq(n, 1 / SR)
+    f[0] = 1
+    t = np.arange(n) / SR
+    shape = f ** -0.35 / np.sqrt(1 + (260 / f) ** 4) / np.sqrt(1 + (f / 3400) ** 5)
+    def wash():
+        return fft.irfft(shape * np.exp(1j * rng.uniform(0, TAU, len(f))), n)
+    middle, left, right = wash(), wash(), wash()
+    x = np.array([middle + 0.9 * left, middle + 0.9 * right])
+    x /= np.sqrt(np.mean(x ** 2))
+    x *= 1 + 0.12 * np.sin(TAU * 3 * t * SR / n) + 0.07 * np.sin(TAU * 7 * t * SR / n + 2)
+    for _ in range(420):
+        length = int(rng.uniform(0.012, 0.035) * SR)
+        s = np.arange(length) / SR
+        drop = np.sin(TAU * rng.uniform(500, 1700) * s * (1 - 4 * s)) * np.exp(-s * rng.uniform(150, 320)) * np.minimum(1, s * 1500)
+        at = (rng.integers(n) + np.arange(length)) % n      # wraps, so the loop has no seam
+        side = rng.uniform(0.25, 0.75)
+        loud = rng.uniform(0.5, 2.2)
+        x[0, at] += drop * loud * (1 - side) * 2
+        x[1, at] += drop * loud * side * 2
+    x = np.array([band(ch, 140, 5200, 2) for ch in x])
+    x *= db(AMBIENCE_LUFS + 1 - lufs(x))
+    save(name + ".ogg", x, 2)
+
+
 # --- Files ----------------------------------------------------------------------------------------
 
 def save(name, x, quality=4):
@@ -675,6 +703,8 @@ def main():
                 make_effect(fn, room)
         if not names or "server_hum" in names:
             make_ambience("server_hum")
+        if not names or "rain" in names:
+            make_rain("rain")
         for song in MUSIC:
             if not names or song in names:
                 make_music(song)

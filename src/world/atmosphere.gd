@@ -23,6 +23,18 @@ static func tune(e: Environment, style: Dictionary) -> void:
 		e.volumetric_fog_length = 34.0
 		e.volumetric_fog_anisotropy = 0.35
 
+## Cheaper pictures for slower computers. Colors and shapes stay the same.
+static func limit(e: Environment, view: SubViewport, quality: String) -> void:
+	if quality == "high":
+		return
+	e.volumetric_fog_enabled = false
+	view.msaa_3d = Viewport.MSAA_2X
+	if quality == "low":
+		e.ssao_enabled = false
+		e.glow_enabled = false
+		view.msaa_3d = Viewport.MSAA_DISABLED
+		view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+
 ## A slight miniature-photo blur in front of and behind the room.
 static func lens(style: Dictionary) -> CameraAttributes:
 	if not style.has("dof"):

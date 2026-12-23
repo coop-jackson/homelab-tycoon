@@ -20,11 +20,12 @@ var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
-var settings := {"style": "cozy", "design": "cards", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
+var settings := {"style": "cozy", "design": "cards", "quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
 var _last_day := 1
+var _mood_shown := ""
 var _away_checked := false
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func _ready() -> void:
 	menu.quit_pressed.connect(quit)
 	menu.style_picked.connect(set_style)
 	menu.design_picked.connect(set_design)
+	menu.quality_picked.connect(set_quality)
 	menu.volume_changed.connect(set_volume)
 	menu.settings = settings
 	add_child(menu)
@@ -84,22 +86,48 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 func set_design(id: String) -> void:
 	settings.design = id
 	UiKit.design = id
-	var style := Styles.by_id(settings.style)
+	var style := Styles.by_id(mood())
 	hud.apply_style(style)
 	menu.build(UiKit.new(style))
 	if playing: world.side_shift = hud.view_shift()
 	_store_settings()
 
+## The mood on screen. "auto" follows the weather of the current day.
+func mood() -> String:
+	return Styles.weather(sim.day()) if settings.style == "auto" else str(settings.style)
+
+func set_quality(id: String) -> void:
+	settings.quality = id
+	set_style(settings.style)
+
 func set_style(id: String) -> void:
 	settings.style = id
 	UiKit.design = settings.design
-	var style := Styles.by_id(id)
-	world.apply_style(id)
+	_mood_shown = mood()
+	var style := Styles.by_id(_mood_shown)
+	world.quality = settings.quality
+	world.apply_style(_mood_shown)
+	audio.raining = style.get("rain", false)
 	thumbs.apply_style(style)
 	hud.apply_style(style)
 	menu.style_id = id
 	menu.build(UiKit.new(style))
 	_store_settings()
+
+## A short fade hides the moment the room is rebuilt in a new light.
+func _change_weather() -> void:
+	_mood_shown = mood()
+	var cover := ColorRect.new()
+	cover.color = Color(Styles.by_id(_mood_shown).bg_bottom, 0.0)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cover)
+	var t := create_tween()
+	t.tween_property(cover, "color:a", 1.0, 0.45)
+	t.tween_callback(func(): set_style(settings.style))
+	t.tween_interval(0.1)
+	t.tween_property(cover, "color:a", 0.0, 0.7)
+	t.tween_callback(cover.queue_free)
 
 func set_volume(channel: String, value: float, done: bool) -> void:
 	settings["volume_" + channel] = value
@@ -128,7 +156,7 @@ func show_title() -> void:
 	playing = false
 	world.controls = false
 	menu.is_title = true
-	menu.build(UiKit.new(Styles.by_id(settings.style)))
+	menu.build(UiKit.new(Styles.by_id(mood())))
 	menu.visible = true
 	hud.visible = false
 	world.side_shift = -2.2
@@ -141,7 +169,7 @@ func show_menu() -> void:
 	menu.is_title = false
 	menu.has_save = true
 	menu.note = ""
-	menu.build(UiKit.new(Styles.by_id(settings.style)))
+	menu.build(UiKit.new(Styles.by_id(mood())))
 	menu.visible = true
 	audio.play("ui_open")
 
@@ -184,6 +212,7 @@ func _process(delta: float) -> void:
 		if sim.day() != _last_day:
 			_last_day = sim.day()
 			save()
+			if mood() != _mood_shown and world.mode == "": _change_weather()
 	elif menu.visible and menu.is_title:
 		world.yaw_target += delta * 0.06
 

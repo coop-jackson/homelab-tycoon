@@ -98,6 +98,14 @@ const MOODS := [
 			"meter": "#3f8f90", "good": "#35784a", "bad": "#b5342c", "radius": 20}},
 ]
 
+## Weather for the "auto" setting: a new mood every few days, never the same twice in a row.
+const SPELL_DAYS := 5
+const WEATHER := ["cozy_morning", "cozy", "cozy_rain", "cozy", "cozy_morning", "cozy_rain", "cozy_morning", "cozy_rain"]
+
+static func weather(day: int) -> String:
+	@warning_ignore("integer_division")
+	return WEATHER[((day - 1) / SPELL_DAYS) % WEATHER.size()]
+
 static var _built := {}
 
 static func by_id(id: String) -> Dictionary:
