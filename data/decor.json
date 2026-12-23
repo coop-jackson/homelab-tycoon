@@ -1,0 +1,56 @@
+{
+  "comfort": {"per_percent": 5, "most": 0.1, "again": 0.5,
+    "ranks": [[0, "Bare walls"], [1, "A first touch"], [10, "Homely"], [25, "Cozy"], [50, "Pure comfort"], [100, "Never leaving"]]},
+
+  "items": {
+    "big_plant":     {"name": "Big Leafy Plant", "size": [1, 1], "height": 1.25, "price": 28, "tier": 1, "comfort": 3,
+                      "blurb": "Cleans the air and never asks for a password."},
+    "floor_lamp":    {"name": "Reading Lamp", "size": [1, 1], "height": 1.45, "price": 35, "tier": 1, "comfort": 3, "watts": 8,
+                      "blurb": "Warm light for late nights. Much kinder than the monitor."},
+    "beanbag":       {"name": "Beanbag", "size": [1, 1], "height": 0.55, "price": 45, "tier": 1, "comfort": 5,
+                      "blurb": "Easy to get into. Getting out is a project."},
+    "cat_tree":      {"name": "Cat Tree", "size": [1, 1], "height": 1.45, "price": 60, "tier": 1, "comfort": 5,
+                      "blurb": "Three floors, great views, one very picky tenant."},
+    "bookshelf":     {"name": "Bookshelf", "size": [1, 1], "height": 1.6, "price": 75, "tier": 1, "comfort": 5,
+                      "blurb": "Half manuals, half dragons."},
+    "robot_vacuum":  {"name": "Robot Vacuum", "size": [1, 1], "height": 0.55, "price": 140, "tier": 1, "comfort": 5, "watts": 5,
+                      "blurb": "Dusty has a little house and a big job. The cat has opinions."},
+    "telescope":     {"name": "Telescope", "size": [1, 1], "height": 1.6, "price": 160, "tier": 1, "comfort": 6,
+                      "blurb": "For looking at stars, planets and other people's Wi-Fi lights."},
+    "record_player": {"name": "Record Player", "size": [2, 1], "height": 1.0, "price": 190, "tier": 1, "comfort": 8, "watts": 12,
+                      "blurb": "A sideboard full of records. No buffering since 1948."},
+
+    "whiteboard":    {"name": "Whiteboard", "size": [1, 1], "height": 1.45, "price": 150, "tier": 2, "comfort": 4,
+                      "blurb": "Boxes, arrows and one question mark. Everybody nods."},
+    "mini_fridge":   {"name": "Retro Fridge", "size": [1, 1], "height": 1.3, "price": 260, "tier": 2, "comfort": 5, "watts": 60,
+                      "blurb": "The only cooling unit in the lab that also holds snacks."},
+    "fish_tank":     {"name": "Fish Tank", "size": [2, 1], "height": 1.0, "price": 420, "tier": 2, "comfort": 9, "watts": 30,
+                      "blurb": "Five fish, one tiny sunken server, zero downtime."},
+    "arcade":        {"name": "Arcade Cabinet", "size": [1, 1], "height": 1.6, "price": 680, "tier": 2, "comfort": 8, "watts": 90,
+                      "blurb": "Insert coin to postpone work."},
+
+    "coffee_corner": {"name": "Coffee Corner", "size": [1, 1], "height": 1.6, "price": 1200, "tier": 3, "comfort": 7, "watts": 120,
+                      "blurb": "Turns beans into uptime."},
+    "sofa":          {"name": "Sofa", "size": [2, 1], "height": 0.8, "price": 1600, "tier": 3, "comfort": 10,
+                      "blurb": "Seats two people or one cat."},
+    "ping_pong":     {"name": "Ping-Pong Table", "size": [2, 1], "height": 0.72, "price": 2400, "tier": 3, "comfort": 10,
+                      "blurb": "Low latency, high stakes. Needs free space at both ends."},
+
+    "neon_sign":     {"name": "Neon Sign", "size": [1, 1], "height": 1.6, "price": 9000, "tier": 4, "comfort": 6, "watts": 60,
+                      "blurb": "HELLO WORLD in the warmest pink we could find."},
+    "vending":       {"name": "Vending Machine", "size": [1, 1], "height": 1.85, "price": 16000, "tier": 4, "comfort": 7, "watts": 400,
+                      "blurb": "Takes coins, gives joy. Shake gently."},
+    "lounge":        {"name": "Lounge Set", "size": [2, 2], "height": 0.95, "price": 28000, "tier": 4, "comfort": 14,
+                      "blurb": "Two armchairs for very important meetings about nothing."},
+
+    "rubber_duck":   {"name": "Giant Rubber Duck", "size": [1, 1], "height": 1.3, "price": 60000, "tier": 5, "comfort": 10,
+                      "blurb": "Explain your problem to it. It has heard worse."},
+    "indoor_tree":   {"name": "Indoor Tree", "size": [2, 2], "height": 2.6, "price": 140000, "tier": 5, "comfort": 15,
+                      "blurb": "A real tree with a bench around it. Many branches, no merge conflicts."},
+
+    "fountain":      {"name": "Cloud Fountain", "size": [2, 2], "height": 2.0, "price": 900000, "tier": 6, "comfort": 18, "watts": 900,
+                      "blurb": "It rains from the cloud. The engineers had to sit down for a minute."},
+    "statue":        {"name": "Statue of the First Laptop", "size": [1, 1], "height": 1.75, "price": 2500000, "tier": 6, "comfort": 15, "unique": true,
+                      "blurb": "Solid bronze, crack in the lid included. It turns, so everyone gets a good look."}
+  }
+}

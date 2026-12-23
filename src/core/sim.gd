@@ -188,7 +188,7 @@ func sums() -> Dictionary:
 	if not _sums.is_empty():
 		return _sums
 	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "watts": 0.0, "heat": 0.0, "own_cores": 0.0, "own_tb": 0.0, "own_gpu": 0.0, "all_watts": 0.0,
-		"cooling": 0.0, "net_boost": 0.0, "income_bonus": 0.0, "racks": 0, "rack_servers": 0, "types": {}, "protects": {}}
+		"cooling": 0.0, "net_boost": 0.0, "income_bonus": 0.0, "racks": 0, "rack_servers": 0, "comfort": 0.0, "types": {}, "protects": {}}
 	var broken := _broken()
 	for d in devices.values():
 		var hw: Dictionary = Content.hardware()[d.type]
@@ -213,6 +213,7 @@ func sums() -> Dictionary:
 		c.watts += info.get("watts", 0.0)
 		c.all_watts += info.get("watts", 0.0)
 		c.cooling += info.get("cooling", 0.0)
+		c.comfort += info.get("comfort", 0.0) * pow(Content.comfort().again, c.types[f.type] - 1)
 		c.income_bonus = maxf(c.income_bonus, info.get("income_bonus", 0.0))
 		for kind in _protects(info):
 			c.protects[kind] = true
@@ -234,6 +235,10 @@ func perk(key: String) -> float:
 	for id in sites:
 		total += Content.sites()[id].get(key, 0.0)
 	return total
+
+## A nice room makes your own work faster, and people hear about it. 0.04 means 4% more of both.
+func comfort_bonus() -> float:
+	return minf(sums().comfort / Content.comfort().per_percent / 100.0, Content.comfort().most)
 
 ## Broken devices draw nothing, but their share still counts when something new is placed.
 func power_used(with_broken := false) -> float:
@@ -548,7 +553,7 @@ func _step_customers(h: float) -> void:
 	if units.is_empty() and leases.is_empty():
 		return
 	if worst > 0.98:
-		reputation += 0.045 * h * (1.0 - reputation / 100.0) * (1.0 + minf(total_customers(), 600.0) / 300.0)
+		reputation += 0.045 * h * (1.0 - reputation / 100.0) * (1.0 + minf(total_customers(), 600.0) / 300.0) * (1.0 + comfort_bonus())
 		stats.quiet_days += h / 24.0
 	else:
 		reputation -= (1.0 - worst) * 0.22 * h
@@ -658,7 +663,7 @@ func _step_jobs(h: float) -> void:
 			break
 	if not jobs.is_empty():
 		var j: Dictionary = jobs[0]
-		j.left -= h
+		j.left -= h * (1.0 + comfort_bonus())
 		if j.left <= 0.0:
 			jobs.pop_front()
 			_finish_job(j)
@@ -1248,6 +1253,8 @@ func stat(key: String) -> float:
 		"racks": return sums().racks
 		"rack_servers": return sums().rack_servers
 		"owned_mini_pc": return sums().types.get("mini_pc", 0)
+		"comfort": return sums().comfort
+		"decor_kinds": return sums().types.keys().filter(Content.is_decor).size()
 		"best_path":
 			return ["hosting", "storage", "ai", "leasing"].map(path_level).max()
 		"worst_path":

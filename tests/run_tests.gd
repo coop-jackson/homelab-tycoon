@@ -204,6 +204,29 @@ func _init() -> void:
 		var now: String = Styles.weather(d + 1, s.season(d + 1).id, "loft")
 		check(Styles.LIGHTS.any(func(l): return l.id == now), "weather exists on day %d" % (d + 1))
 		check(d >= Styles.SPELL_DAYS or now == "morning", "the first days keep the light of the room")
+	# Decor and comfort.
+	for type in Content.decor():
+		var piece: Dictionary = Content.decor()[type]
+		check(piece.comfort > 0 and piece.tier >= 1 and piece.tier <= Content.rooms().size() and piece.has_all(["name", "blurb", "price", "size", "height"]), "decor is complete: " + type)
+	s = fresh()
+	check(s.comfort_bonus() == 0.0, "bare walls give no comfort")
+	s.money = 1000.0
+	check(s.buy("beanbag") and s.place_furniture("beanbag", 1, 3, 0) and is_equal_approx(s.stat("comfort"), 5.0), "a beanbag brings comfort")
+	s.buy("beanbag")
+	s.place_furniture("beanbag", 2, 3, 0)
+	check(is_equal_approx(s.stat("comfort"), 7.5), "a second one counts half")
+	s.jobs = [{"kind": "errand", "label": "Test", "total": 100.0, "left": 100.0, "ref": 0, "pay": 0}]
+	s._step_jobs(10.0)
+	check(is_equal_approx(s.jobs[0].left, 100.0 - 10.0 * 1.015), "comfort speeds up your own work")
+	var twin := Sim.new(1)
+	twin.from_save(JSON.parse_string(JSON.stringify(s.to_save())))
+	check(is_equal_approx(twin.stat("comfort"), 7.5), "decor survives saving")
+	s.store_furniture(s.furniture[-1].uid)
+	check(is_equal_approx(s.stat("comfort"), 5.0), "putting it away takes the comfort with it")
+	for type in Content.decor():
+		s._add_furniture(type, 0, 0, 0)
+	check(is_equal_approx(s.comfort_bonus(), Content.comfort().most), "comfort has a limit")
+
 	# Album.
 	const Album := preload("res://src/core/album.gd")
 	var place := "user://worlds/zz-album-test.json"

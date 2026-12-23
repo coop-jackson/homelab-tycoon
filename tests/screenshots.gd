@@ -4,6 +4,7 @@ extends SceneTree
 ## act=type,coffee shows the character doing one thing after the other (see IDEAS in person.gd, or fix), who=7 dresses it differently.
 ## near=4.5 follows it from that distance, side=0.6 looks from its front (0) or back (3.1), hud=0 hides the interface.
 ## goal=5 cash=300 set the goal on screen and the money, to see what the pointer does.
+## decor=1 furnishes the room with decor, act=use:arcade shows someone using a piece of it, act=cat:cat_tree puts the cat there.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
@@ -25,7 +26,7 @@ func _run() -> void:
 	sim.new_game()
 	main.start_session(sim)
 	if int(args.stage) > 0:
-		demo_lab(sim, int(args.stage))
+		demo_lab(sim, int(args.stage), args.get("decor", "0") == "1")
 	if args.menu == "0":
 		main.resume()
 	else:
@@ -49,6 +50,9 @@ func _run() -> void:
 		for tab in args.tab.split(","):
 			if tab != "":
 				main.hud.open_tab(tab)
+				if args.has("shop"):
+					main.hud._drawer.shop_filter = args.shop
+					main.hud._drawer.rebuild()
 			main.world.side_shift = main.hud.view_shift() if tab != "" else (0.0 if args.menu == "0" else -2.2)
 			main.world.focus = main.world.focus_target
 			main.world.dist = main.world.dist_target
@@ -72,7 +76,7 @@ func _run() -> void:
 				for i in int(args.get("frames", "26")):
 					await process_frame
 				await RenderingServer.frame_post_draw
-				if act != "": root.get_texture().get_image().save_png("%s/%s_%s_%s.png" % [args.out, args.name, style, act])
+				if act != "": root.get_texture().get_image().save_png("%s/%s_%s_%s.png" % [args.out, args.name, style, act.replace(":", "_")])
 			if args.has("act"): continue
 			if args.has("stats"):
 				var v: SubViewport = main.world.view
@@ -96,6 +100,27 @@ func follow(main: Node, distance: float, side: float) -> void:
 func show_act(main: Node, act: String) -> void:
 	var people: Node = main.world.people
 	var you: Node = people.you
+	if act.begins_with("use:"):
+		# The first way to use it that works. Whoever plays along arrives at once, too.
+		for f in main.sim.furniture:
+			for use in people.uses.USES.get(f.type, []):
+				if f.type != act.trim_prefix("use:"): continue
+				var plan: Dictionary = people.uses.use_plan(you, f, use)
+				if plan.is_empty(): continue
+				you.start(plan)
+				for p in people.crew:
+					if p.plan.get("of", 0) == f.uid: p.skip_walk()
+				you.skip_walk()
+				return
+		return
+	if act.begins_with("cat:"):
+		for spot in people.uses.cat_spots():
+			if spot[4].type == act.trim_prefix("cat:"):
+				main.world._cat._go(spot[0], spot[1], spot[2])
+				main.world._cat._face = spot[3]
+				main.world._cat.position = spot[0]
+				return
+		return
 	if act == "fix":
 		if main.sim.incidents.is_empty(): main.sim.start_incident("crash")
 		main.sim.diy_fix(main.sim.incidents[0].uid)
@@ -108,10 +133,28 @@ func show_act(main: Node, act: String) -> void:
 	you.skip_walk()
 
 ## A furnished lab for pictures: 1 bedroom, 2 garage, 3 basement, 4 office, 5 warehouse, 6 data center.
-static func demo_lab(sim: Sim, stage: int) -> void:
-	if stage > 3:
-		demo_site(sim, stage)
-		return
+static func demo_lab(sim: Sim, stage: int, decor := false) -> void:
+	if stage > 3: demo_site(sim, stage)
+	else: demo_home(sim, stage)
+	if decor: decorate(sim, stage)
+
+const DECOR := {
+	1: [["floor_lamp", 0, 3, 1], ["beanbag", 1, 3, 0], ["robot_vacuum", 3, 3, 3], ["cat_tree", 4, 3, 0]],
+	2: [["arcade", 0, 3, 1], ["mini_fridge", 0, 4, 1], ["fish_tank", 5, 2, 0], ["beanbag", 3, 3, 0], ["big_plant", 6, 4, 0], ["telescope", 5, 4, 0]],
+	3: [["sofa", 0, 4, 1], ["arcade", 6, 0, 0], ["coffee_corner", 7, 0, 0], ["bookshelf", 8, 2, 0], ["ping_pong", 4, 5, 0], ["robot_vacuum", 8, 5, 3], ["cat_tree", 1, 5, 0]],
+	4: [["whiteboard", 3, 0, 0], ["neon_sign", 4, 0, 0], ["vending", 5, 0, 0], ["arcade", 6, 0, 0], ["record_player", 7, 0, 0], ["fish_tank", 0, 2, 1], ["lounge", 1, 5, 1], ["big_plant", 10, 6, 0]],
+	5: [["neon_sign", 2, 0, 0], ["vending", 3, 0, 0], ["coffee_corner", 6, 0, 0], ["arcade", 7, 0, 0], ["sofa", 0, 2, 1], ["rubber_duck", 3, 7, 0], ["ping_pong", 5, 6, 0], ["indoor_tree", 8, 6, 0], ["robot_vacuum", 5, 8, 3]],
+	6: [["statue", 5, 10, 0], ["fountain", 7, 9, 0], ["indoor_tree", 12, 9, 0], ["rubber_duck", 10, 9, 0], ["lounge", 2, 9, 1], ["neon_sign", 5, 0, 0], ["vending", 6, 0, 0], ["arcade", 11, 0, 0], ["fish_tank", 16, 0, 0]]}
+
+## Some comfort for the demo rooms.
+static func decorate(sim: Sim, stage: int) -> void:
+	for d in DECOR[stage]:
+		# These labs are close to their power limit, and a picture does not need to pay the bill.
+		if sim.can_place(d[0], d[1], d[2], d[3]): sim._add_furniture(d[0], d[1], d[2], d[3])
+		else: print("no room for ", d)
+	sim.layout_changed.emit()
+
+static func demo_home(sim: Sim, stage: int) -> void:
 	sim.money = 1.0e7
 	sim.upgrades = {"circuit": true, "monitoring": true}
 	sim.room = 2

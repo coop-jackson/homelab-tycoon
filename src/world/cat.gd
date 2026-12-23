@@ -30,6 +30,12 @@ var _wait := 12.0
 var _on_device := 0                   ## uid of the machine it is sitting on because of a problem
 var _tile := Vector2i(2, 2)           ## last floor tile
 var _happy := 0.0
+var _on := {}                         ## the piece of decor it is on or walks to: its uid and place
+var _face: Variant = null             ## where to look when it gets there
+var _robot: Node3D                    ## the vacuum it plays with
+var _ride := false                    ## on top of it, or behind it
+var _fun := 0.0                       ## seconds until that gets boring
+var _crumbs: Array[Vector3] = []      ## where the robot went, still to run along
 
 func setup(p_sim: Sim, p_world: Node, k: Kit) -> void:
 	sim = p_sim
@@ -40,6 +46,7 @@ func setup(p_sim: Sim, p_world: Node, k: Kit) -> void:
 	_tile = spot[1]
 	rotation.y = 0.5
 	_set_pose("sleep")
+	sim.layout_changed.connect(_floor_changed)
 
 func _build(k: Kit) -> void:
 	var fur := k.surface("cat")
@@ -97,6 +104,7 @@ func _spots() -> Array:
 	if not free.is_empty():
 		var any: Vector2i = free.pick_random()
 		out.append([_floor(any), any])
+	if world.people.uses: out.append_array(world.people.uses.cat_spots())
 	return out
 
 func _floor(tile: Vector2i) -> Vector3:
@@ -135,6 +143,8 @@ func _go(target: Vector3, from_tile: Vector2i, then: String) -> void:
 		_path.append(target)
 	_tile = from_tile
 	_then = then
+	_face = null
+	_on = {}
 	_set_pose("walk")
 
 func _process(delta: float) -> void:
@@ -144,13 +154,24 @@ func _process(delta: float) -> void:
 		_walk(delta)
 		return
 	_check_problem()
+	if _robot:
+		_play(delta)
+		return
+	if _face != null: rotation.y = lerp_angle(rotation.y, _face, 1.0 - exp(-delta * 7.0))
 	if _on_device == 0:
 		_wait -= delta
 		if _wait <= 0.0:
 			_wait = randf_range(NAP_SECONDS[0], NAP_SECONDS[1])
+			var robots: Array = world.people.uses.robots()
+			if not robots.is_empty() and randf() < 0.4:
+				_stalk(robots.pick_random())
+				return
 			var spot: Array = _spots().pick_random()
-			if spot[0].distance_to(position) > 0.3 and not world.people.anyone_on(spot[1]):
-				_go(spot[0], spot[1], "sleep" if randf() < 0.75 else "sit")
+			if spot[0].distance_to(position) > 0.3 and not world.people.anyone_on(spot[1]) and not _taken(spot[0]):
+				_go(spot[0], spot[1], spot[2] if spot.size() > 2 else ("sleep" if randf() < 0.75 else "sit"))
+				if spot.size() > 2:
+					_face = spot[3]
+					_on = {"of": spot[4].uid, "mark": world.people._mark(spot[4])}
 
 ## "Cat on the keyboard" is a real problem in the rules. Here the cat goes and sits there.
 func _check_problem() -> void:
@@ -159,6 +180,7 @@ func _check_problem() -> void:
 		if i.type == "cat": on = int(i.target)
 	if on == _on_device:
 		return
+	_leave_robot()
 	_on_device = on
 	if on == 0:
 		_wait = 1.5
@@ -169,6 +191,95 @@ func _check_problem() -> void:
 	var free := _free_tiles()
 	free.sort_custom(func(a, b): return _floor(a).distance_to(at) < _floor(b).distance_to(at))
 	_go(at, free[0] if not free.is_empty() else _tile, "sit")
+
+
+# --- Decor ----------------------------------------------------------------------------------------
+
+func _taken(at: Vector3) -> bool:
+	return world.people.everyone().any(func(p): return p.visible and (p.plan.get("at", p.position) as Vector3).distance_to(at * Vector3(1, 0, 1)) < 0.5)
+
+## Furniture moved. Jumps off when its place is gone, or when something stands where it was going.
+func _floor_changed() -> void:
+	if _robot or _on_device != 0 or world.people.kit == null:
+		return
+	var free := _free_tiles()
+	var lost: bool = not _on.is_empty() and not world.people.still_there(_on)
+	if position.y < 0.1 and _path.is_empty() and _on.is_empty() and not free.has(_tile): lost = true
+	for p in _path:
+		if p.y < 0.1 and not free.has(Vector2i(floori(p.x), floori(p.z))): lost = true
+	if lost: _down()
+
+func riding() -> bool:
+	return _robot != null
+
+## Sneaks up on the robot vacuum, which holds its breath.
+func _stalk(robot: Node3D) -> void:
+	robot.hold(14.0)
+	_go(robot.position, robot.tile(), "sit")
+	var before: Vector3 = _path[-2] if _path.size() > 1 else position
+	_path[-1] = robot.position + ((before - robot.position) * Vector3(1, 0, 1)).limit_length(0.3)
+	_robot = robot
+	_ride = randf() < 0.6
+	_fun = 0.0
+
+func _play(delta: float) -> void:
+	if not is_instance_valid(_robot) or not _robot.out:
+		_robot = null            # Someone put the toy away.
+		_down()
+		return
+	if _fun <= 0.0:
+		_fun = randf_range(16.0, 28.0) if _ride else randf_range(7.0, 11.0)
+		_crumbs.clear()
+		_robot.trail.clear()
+		_robot.hold(0.4 if _ride else 0.0)
+		if _ride: _robot.guest = self
+		else: _robot.scared = _fun
+	_fun -= delta
+	if _fun <= 0.0:
+		_leave_robot()
+		return
+	_tile = _robot.tile()
+	if _ride:
+		position = _robot.top() if position.distance_to(_robot.top()) < 0.04 else position.move_toward(_robot.top(), delta * 2.2)
+		rotation.y = lerp_angle(rotation.y, _robot.rotation.y, 1.0 - exp(-delta * 5.0))
+		if pose != "sit": _set_pose("sit")
+		return
+	# Runs where the robot has been, so it never cuts through a rack.
+	if not _robot.trail.is_empty() and (_crumbs.is_empty() or _crumbs[-1] != _robot.trail[-1]): _crumbs.append(_robot.trail[-1])
+	var near := position.distance_to(_robot.position) < 0.38
+	while not near and _crumbs.size() > 1 and position.distance_to(_crumbs[0]) < 0.03: _crumbs.pop_front()
+	var goal: Vector3 = _robot.position if near or _crumbs.is_empty() else _crumbs[0]
+	if (goal - position).length() > 0.02: rotation.y = lerp_angle(rotation.y, atan2(goal.x - position.x, goal.z - position.z), 1.0 - exp(-delta * 9.0))
+	if pose != ("sit" if near else "walk"): _set_pose("sit" if near else "walk")
+	if not near and not _crumbs.is_empty(): position = position.move_toward(goal, delta * SPEED * 1.35)
+
+## Steps off to a side with space.
+func _leave_robot() -> void:
+	if _robot == null:
+		return
+	if is_instance_valid(_robot) and _path.is_empty():
+		var from := position
+		_robot.guest = null
+		_robot.scared = 0.0
+		_robot.stop(1.5)
+		_down()
+		for i in 8:
+			var p: Vector3 = _robot.position * Vector3(1, 0, 1) + Vector3(sin(i * PI / 4.0), 0, cos(i * PI / 4.0)) * 0.45
+			if from.y > 0.05 and world.people._clear(p, p):
+				_path.assign([p])
+				_tile = Vector2i(floori(p.x), floori(p.z))
+				break
+	elif is_instance_valid(_robot): _robot.hold(0.0)
+	_robot = null
+
+## To the nearest free floor, from wherever it is.
+func _down() -> void:
+	var free := _free_tiles()
+	if free.is_empty(): return
+	free.sort_custom(func(a, b): return _floor(a).distance_to(position) < _floor(b).distance_to(position))
+	_tile = free[0]
+	_go(_floor(free[0]), free[0], "sit")
+	_wait = randf_range(3.0, 6.0)
 
 
 # --- Moving ---------------------------------------------------------------------------------------

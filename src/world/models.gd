@@ -4,6 +4,7 @@ extends RefCounted
 
 const Kit := preload("res://src/world/kit.gd")
 const Content := preload("res://src/core/content.gd")
+const Decor := preload("res://src/world/decor.gd")
 
 ## Where each slot sits on a piece of furniture: bottom center of the slot, plus its height and width.
 static func slot_info(type: String, slot: int) -> Dictionary:
@@ -18,7 +19,9 @@ static func slot_info(type: String, slot: int) -> Dictionary:
 static func is_rack(type: String) -> bool:
 	return type.ends_with("_rack")
 
-static func build_furniture(k: Kit, type: String) -> Node3D:
+static func build_furniture(k: Kit, type: String, power := true) -> Node3D:
+	if Content.is_decor(type):
+		return Decor.build(k, type, power)
 	if type in ["fan", "chiller"]:
 		# These have moving parts.
 		var n := Node3D.new()

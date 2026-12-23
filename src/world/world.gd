@@ -197,11 +197,14 @@ func refresh() -> void:
 	var alive := {}
 	for f in sim.furniture:
 		alive[f.uid] = true
-		var sig := "%s|%d|%d|%d" % [f.type, f.x, f.y, f.rot]
+		var place := "%s|%d|%d|%d" % [f.type, f.x, f.y, f.rot]
+		var dark := sim.lab_down() and Models.Decor.needs_power(f.type)
+		var sig := place + ("|off" if dark else "")
 		if not _nodes.has(f.uid) or _nodes[f.uid].sig != sig:
-			var n := Models.build_furniture(kit, f.type)
+			var n := Models.build_furniture(kit, f.type, not dark)
 			n.transform = _furniture_transform(f.type, f.x, f.y, f.rot)
-			_put(f.uid, n, sig, sig, quiet)
+			if n is Models.Decor: n.live(self)
+			_put(f.uid, n, sig, place, quiet)
 			_nodes[f.uid].spin = n.find_children("Spin*", "Node3D", true, false)
 	var holders := {}
 	for f in sim.furniture:
@@ -640,7 +643,8 @@ func _bounds(kind: String, uid: int) -> Array:
 		return [_furniture_transform(f.type, f.x, f.y, f.rot), AABB(info.pos + Vector3(-w / 2, 0, -info.d / 2), Vector3(w, h, info.d))]
 	var f := sim.find_furniture(uid)
 	var s: Array = Content.furniture()[f.type].size
-	return [_furniture_transform(f.type, f.x, f.y, f.rot), AABB(Vector3(-s[0] * 0.48, 0, -s[1] * 0.45), Vector3(s[0] * 0.96, HEIGHTS[f.type], s[1] * 0.9))]
+	var high: float = Content.furniture()[f.type].get("height", HEIGHTS.get(f.type, 1.0))
+	return [_furniture_transform(f.type, f.x, f.y, f.rot), AABB(Vector3(-s[0] * 0.48, 0, -s[1] * 0.45), Vector3(s[0] * 0.96, high, s[1] * 0.9))]
 
 ## True when the mouse is on the cat and nothing stands in front of it.
 func _on_cat(screen: Vector2) -> bool:

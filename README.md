@@ -17,6 +17,7 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | Mouse wheel | Zoom |
 | Middle mouse drag | Look around |
 | R | Rotate furniture while placing |
+| Enter | While placing hardware: put all of it into free spots |
 | F | Look at the selected object, or at the whole room |
 | X or Delete | Put the selected object in the inventory |
 | B, I, V, L, J, U, T, M | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
@@ -45,6 +46,7 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 godot --headless --path . -s tests/run_tests.gd     rules
 godot --headless --path . -s tests/ui_smoke.gd      real clicks through the interface
 godot --headless --path . -s tests/pacing_bot.gd    a bot plays 150 days and prints milestones
+godot --headless --path . -s tests/human_bot.gd     plays slowly like a person and reports in real minutes
 ```
 
 ## Sound

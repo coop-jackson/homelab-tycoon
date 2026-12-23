@@ -9,6 +9,7 @@ const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
 const Person := preload("res://src/world/person.gd")
 const Sculpt := preload("res://src/world/sculpt.gd")
+const DecorUse := preload("res://src/world/decor_use.gd")
 
 signal said(text: String, who: Node3D)      ## a short line for a speech bubble
 
@@ -16,6 +17,8 @@ const MAX_STAFF := 4
 const STAFF_ROOM := 3                        ## the office suite
 const CLOSE := 0.2                           ## from the edge of a tile to someone who works on what stands next to it
 const QUIET_SECONDS := 25.0                  ## between lines that nobody asked for
+## Decor worth wiping, and how high. Nobody dusts a beanbag.
+const DUSTY := {"record_player": 0.66, "mini_fridge": 0.85, "arcade": 0.8, "coffee_corner": 0.76, "vending": 0.9, "statue": 0.72}
 
 ## Places that belong to the rooms. window: what to look at. power: where the breakers are. counter: coffee.
 ## bench: something to tinker with. console: keyboards to stand at.
@@ -35,6 +38,7 @@ const PLACES := {
 var sim: Sim
 var world: Node                              ## world.gd
 var you: Person                              ## the player's character
+var uses: DecorUse                           ## what to do with the decor
 var crew: Array[Person] = []
 var _all: Array[Person] = []
 var kit: Kit
@@ -55,6 +59,7 @@ var _stool_at := 0.0                         ## 0 under the desk, 1 pulled out
 func setup(p_sim: Sim, p_world: Node) -> void:
 	sim = p_sim
 	world = p_world
+	uses = DecorUse.new(self)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_last_uid = sim.next_uid
 	sim.layout_changed.connect(func(): _dirty = true)
@@ -104,6 +109,7 @@ func _process(delta: float) -> void:
 	if _roll_call <= 0.0:
 		_roll_call = 1.0
 		_call_crew()
+	uses.step(delta)
 	_slide_stool(delta)
 
 func everyone() -> Array[Person]:
@@ -336,19 +342,21 @@ func plan(who: Person, id: String) -> Dictionary:
 		"type": return _desk(who)
 		"look":
 			var full := sim.furniture.filter(func(f): return f.slots.any(func(u): return u != 0) and f.type != "desk")
-			if full.is_empty(): full = sim.furniture
+			if full.is_empty(): full = sim.furniture.filter(func(f): return not Content.is_decor(f.type))
 			return _at_furniture(who, _nearby_furniture(who, full), id, 0.9) if not full.is_empty() else {}
 		"wipe":
 			if places.has("bench") and randf() < 0.4: return _with(spot(who, places.bench.pick_random(), Vector2i(0, 1)), id)
-			if sim.furniture.is_empty(): return {}
-			var f := _nearby_furniture(who, sim.furniture)
-			return _at_furniture(who, f, id, {"desk": 0.78, "shelf": 0.72, "fan": 0.95, "generator": 0.85, "portable_ac": 0.85}.get(f.type, randf_range(0.7, 1.0)))
+			var dusty := sim.furniture.filter(func(f): return not Content.is_decor(f.type) or DUSTY.has(f.type))
+			if dusty.is_empty(): return {}
+			var f := _nearby_furniture(who, dusty)
+			return _at_furniture(who, f, id, DUSTY.get(f.type, 0.0) if DUSTY.has(f.type) else {"desk": 0.78, "shelf": 0.72, "fan": 0.95, "generator": 0.85, "portable_ac": 0.85}.get(f.type, randf_range(0.7, 1.0)))
 		"coffee":
 			if places.has("counter") and randf() < 0.7: return _with(spot(who, places.counter.pick_random(), Vector2i(1, 0)), id)
 			return _wander(who, id)
 		"window": return _with(spot(who, _some_nearby(who, places.window, func(p): return p), Vector2i(0, 1)), id)
 		"pet": return _pet(who)
 		"sit": return _seat(who)
+		"enjoy": return uses.plan(who)
 	return _wander(who, id)
 
 func _wander(who: Person, id: String) -> Dictionary:
@@ -388,6 +396,9 @@ func _desk_x(f: Dictionary) -> float:
 	return x
 
 func _seat(who: Person) -> Dictionary:
+	if randf() < 0.65:
+		var soft := uses.plan(who, true)
+		if not soft.is_empty(): return soft
 	var seats: Array = PLACES[_room].get("seats", []).duplicate()
 	seats.shuffle()
 	for s in seats:
@@ -404,7 +415,7 @@ func _seat(who: Person) -> Dictionary:
 
 func _pet(who: Person) -> Dictionary:
 	var cat: Node3D = world._cat
-	if cat.pose == "walk" or sim.incidents.any(func(i): return i.type == "cat"):
+	if cat.pose == "walk" or cat.riding() or cat.position.y > 0.95 or sim.incidents.any(func(i): return i.type == "cat"):
 		return {}
 	var best := {}
 	var cost := INF
@@ -497,8 +508,10 @@ func greet(who: Person) -> void:
 func say(who: Person, kind: String, chance: float) -> void:
 	if _quiet > 0.0 or randf() > chance or not world.controls:
 		return
+	var lines: Array = Content.table("chatter").get(kind, [])
+	if lines.is_empty(): return
 	_quiet = QUIET_SECONDS
-	said.emit((Content.table("chatter")[kind] as Array).pick_random(), who)
+	said.emit(lines.pick_random(), who)
 
 ## Something that fits the state of the lab.
 func line(who: Person) -> String:
@@ -516,6 +529,8 @@ func line(who: Person) -> String:
 		if hour > 21.0 or hour < 6.0: kinds.append("night")
 		if world.style.get("rain", false): kinds.append("rain")
 		if who.act == "pet": kinds = ["cat"]
+		var item := uses.model(who.plan.get("of", 0))
+		if item and all.has(item.type) and not who.walking(): kinds = [item.type]
 		if all.crew.has(who.job): return ((all.crew[who.job] + all.fine) as Array).pick_random() if randf() < 0.4 else (all.crew[who.job] as Array).pick_random()
 	return (all[kinds.pick_random()] as Array).pick_random()
 
@@ -554,6 +569,7 @@ func tool(id: String) -> Node3D:
 		"torch":
 			s.limb(Vector3(0, 0, -0.04), Vector3(0, 0, 0.05), 0.015, 0.015, kit.color("yellow"))
 			s.limb(Vector3(0, 0, 0.055), Vector3(0, 0, 0.075), 0.017, 0.026, kit.color("dark"))
+		_: uses.tool(id, s, kit)
 	var n := _finish(s)
 	if id == "torch":
 		kit.quad(n, Vector2(0.036, 0.036), Vector3(0, 0, 0.103), kit.led("fairy", 0))

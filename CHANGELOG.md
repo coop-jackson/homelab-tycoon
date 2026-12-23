@@ -3,7 +3,10 @@
 ## Unreleased (0.4.0)
 
 - Four seasons with their own weather, ground, decoration, story events and one small effect each.
+- Interface size: Small, Normal, Large. Menu pages scroll when the window is small.
 - Three longer stories that return over many days.
+- Decor: 22 things to make the lab your own, in a new shop section. Your character, employees and the cat use them.
+  They bring comfort, which speeds up your own work a little.
 - Photo album: pictures of big moments are taken by themselves, F12 adds your own.
 - Two new lights: Autumn Breeze and Snowy Night. F1 to F6 switch the light. New worlds start with changing weather.
 

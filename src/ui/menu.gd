@@ -56,9 +56,21 @@ func build(kit: UiKit) -> void:
 	p.offset_left = 70
 	p.custom_minimum_size.x = 440
 	add_child(p)
+	# Pages that are taller than the window scroll.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(scroll)
 	var v := k.col(12)
-	p.add_child(v)
+	scroll.add_child(v)
 	call("_page_" + page, v)
+	_fit(scroll, v)
+	v.minimum_size_changed.connect(_fit.bind(scroll, v))     # Wrapped text settles a frame later.
+
+func _fit(scroll: ScrollContainer, v: Control) -> void:
+	var want := v.get_combined_minimum_size().y
+	var room := get_viewport_rect().size.y - 76.0
+	scroll.custom_minimum_size.y = minf(want, room)
+	scroll.clip_contents = want > room     # Clipping would cut off borders and shadows.
 
 func _title(v: Control, text: String, below := "") -> void:
 	v.add_child(k.label(text, 23 if page == "main" else 14, "text", true))
@@ -108,6 +120,7 @@ func _page_settings(v: Control) -> void:
 	panel.guide_picked.connect(host.set_guide)
 	panel.volume_changed.connect(host.set_volume)
 	panel.quality_picked.connect(host.set_quality)
+	panel.size_picked.connect(host.set_interface_size)
 	panel.back_pressed.connect(back)
 	v.add_child(panel)
 
