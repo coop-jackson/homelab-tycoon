@@ -1,0 +1,111 @@
+{
+  "viral_post": {"title": "You went viral", "icon": "globe", "text": "Someone posted a photo of your lab online. The comments are 90% jealous and 10% about your cable management.",
+    "when": {"min_day": 5}, "choices": [
+      {"text": "Post a full tour", "effects": {"reputation": 5, "buff": {"kind": "demand", "path": "hosting", "mult": 1.3, "days": 6}}, "result": "The tour gets shared everywhere. Hosting demand is up 30% for 6 days."},
+      {"text": "Tidy the cables first", "effects": {"job": {"label": "Tidy the cables", "hours": 6}, "reputation": 8}, "result": "Six hours later, the internet approves."},
+      {"text": "Stay anonymous", "effects": {}, "result": "You close the tab. Peace and quiet."}]},
+  "neighbor_wifi": {"title": "The neighbor's deal", "icon": "wifi", "text": "Your neighbor offers $8 a day if they can use your internet. They promise it is only for recipes.",
+    "when": {"min_day": 4, "rooms": ["bedroom", "garage"]}, "choices": [
+      {"text": "Deal", "effects": {"buff": {"kind": "cash", "amount": 8, "days": 10}, "then": {"event": "neighbor_streams", "days": 5}}, "result": "Easy money, for now."},
+      {"text": "Set them up properly for $45", "effects": {"money": 45, "job": {"label": "Neighbor's own router", "hours": 4}}, "result": "They get their own connection. You get paid once."},
+      {"text": "No thanks", "effects": {}, "result": "They nod and go back to their one bar of signal."}]},
+  "neighbor_streams": {"title": "Those are not recipes", "icon": "triangle-alert", "text": "The neighbor's nephew has been downloading games all week. Your network graph looks like a mountain range.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Limit their speed", "effects": {"job": {"label": "Set a speed limit", "hours": 3}}, "result": "He now has time to go outside."},
+      {"text": "Ask for a bigger contribution", "effects": {"money": 40, "reputation": -1}, "result": "They pay, but there will be no cookies this winter."}]},
+  "old_server": {"title": "Free to a good home", "icon": "package", "text": "A local office is throwing out an old workstation. It works, probably. It also smells of coffee.",
+    "when": {"min_day": 6, "max_tier": 2}, "choices": [
+      {"text": "Pick it up", "effects": {"job": {"label": "Collect the workstation", "hours": 5}, "item": "tower"}, "result": "It is in your inventory. It does smell of coffee."},
+      {"text": "Sell it for parts", "effects": {"money": 90, "job": {"label": "Strip it for parts", "hours": 7}}, "result": "$90 for a pile of screws and memory."},
+      {"text": "Pass", "effects": {}, "result": "Someone else's coffee machine now."}]},
+  "gpu_deal": {"title": "Suspiciously cheap GPU", "icon": "gpu", "text": "A stranger online sells a GPU rig for half price. \"Barely used for mining, bro.\"",
+    "when": {"min_day": 12, "min_money": 700}, "choices": [
+      {"text": "Buy it for $625", "effects": {"money": -625, "gamble": {"chance": 0.7, "win": {"item": "gpu_tower"}, "win_text": "It actually works. The rig is in your inventory.", "lose_text": "The box contains a brick. A very nice brick."}}, "result": ""},
+      {"text": "Report the listing", "effects": {"reputation": 2}, "result": "The marketplace thanks you with a badge."}]},
+  "heat_wave": {"title": "Heat wave", "icon": "thermometer", "text": "The forecast says five days of brutal heat. Your cooling will have to work much harder.",
+    "when": {"min_day": 10}, "choices": [
+      {"text": "Rent extra fans for $60", "effects": {"money": -60}, "result": "Loud, but everything stays cool."},
+      {"text": "Open a window and hope", "effects": {"buff": {"kind": "cooling", "mult": 0.7, "days": 5}}, "result": "Cooling is down 30% for 5 days. Keep an eye on the heat."}]},
+  "price_hike": {"title": "Power prices jump", "icon": "zap", "text": "The energy company sends a cheerful letter about \"exciting rate changes\".",
+    "when": {"min_day": 15}, "choices": [
+      {"text": "Lock in a fixed rate for $120", "effects": {"money": -120}, "result": "Your rate stays the same. The letter goes in the bin."},
+      {"text": "Ride it out", "effects": {"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "result": "Power costs more than double for 10 days."}]},
+  "school_visit": {"title": "Class visit", "icon": "users", "text": "A teacher asks if 24 kids can come and see \"where the internet lives\".",
+    "when": {"min_day": 8, "min_reputation": 20}, "choices": [
+      {"text": "Host the class", "effects": {"job": {"label": "Host the class visit", "hours": 5}, "reputation": 6}, "result": "One kid asks a better question than most engineers."},
+      {"text": "Host them and let them press buttons", "effects": {"reputation": 9, "incident": "crash"}, "result": "They loved it. One of them found the power switch."},
+      {"text": "Send a video instead", "effects": {"reputation": 1}, "result": "They watch it twice. Mostly for the cat."}]},
+  "competitor": {"title": "Price war", "icon": "trending-up", "text": "A new hosting company in town undercuts everyone. Some of your customers are asking questions.",
+    "when": {"min_day": 18, "min_path": {"hosting": 2}}, "choices": [
+      {"text": "Match their prices", "effects": {"buff": {"kind": "income", "path": "hosting", "mult": 0.75, "days": 7}, "reputation": 3}, "result": "Hosting pays 25% less for 7 days, but everyone stays."},
+      {"text": "Compete on service", "effects": {"job": {"label": "Call every customer", "hours": 10}, "reputation": 4}, "result": "It takes all day. People remember that you called."},
+      {"text": "Ignore them", "effects": {"buff": {"kind": "demand", "path": "hosting", "mult": 0.7, "days": 7}}, "result": "Hosting demand drops 30% for 7 days."}]},
+  "lost_photos": {"title": "The wedding photos", "icon": "hard-drive", "text": "A stranger's laptop died with their only wedding photos on it. They heard you are good with drives.",
+    "when": {"min_day": 7}, "choices": [
+      {"text": "Help for free", "effects": {"job": {"label": "Rescue wedding photos", "hours": 9}, "reputation": 7}, "result": "You recover every photo. They cry. You pretend it is dusty."},
+      {"text": "Charge $140", "effects": {"money": 140, "job": {"label": "Rescue wedding photos", "hours": 9}, "reputation": 1}, "result": "Fair work, fair price."},
+      {"text": "Too busy", "effects": {"reputation": -2}, "result": "They understand. You feel a bit bad."}]},
+  "crypto_friend": {"title": "A friend with an idea", "icon": "dollar-sign", "text": "An old friend wants to run \"a coin thing\" on your machines for a week. He already designed the logo.",
+    "when": {"min_day": 9, "min_cores": 12}, "choices": [
+      {"text": "Rent him the time for $180", "effects": {"money": 180, "buff": {"kind": "cooling", "mult": 0.8, "days": 7}}, "result": "He pays up front. Your machines run hot all week, so cooling is down 20%."},
+      {"text": "Take a share instead", "effects": {"gamble": {"chance": 0.25, "win": {"money": 900}, "win_text": "Against all reason, it worked. You sell your share for $900.", "lose_text": "The coin lasted four hours. You keep a sticker."}}, "result": ""},
+      {"text": "Say no, kindly", "effects": {}, "result": "He moves on to a food truck."}]},
+  "open_source": {"title": "A project needs a mirror", "icon": "cloud", "text": "A free software project asks you to host copies of their files. No pay, lots of goodwill.",
+    "when": {"min_day": 14, "min_path": {"storage": 2}}, "choices": [
+      {"text": "Host it", "effects": {"buff": {"kind": "network", "mult": 0.85, "days": 12}, "reputation": 10}, "result": "Your name is on their website. Network is down 15% for 12 days."},
+      {"text": "Donate $100 instead", "effects": {"money": -100, "reputation": 4}, "result": "They send a sticker pack."},
+      {"text": "Decline", "effects": {}, "result": "They find someone else within the hour."}]},
+  "journalist": {"title": "A reporter calls", "icon": "clipboard-list", "text": "A local paper is writing about people who run their own servers. \"Is it true you have a rack instead of a dresser?\"",
+    "when": {"min_day": 16, "min_reputation": 35}, "choices": [
+      {"text": "Give the interview", "effects": {"job": {"label": "Newspaper interview", "hours": 4}, "buff": {"kind": "demand", "path": "all", "mult": 1.2, "days": 7}}, "result": "Demand for everything is up 20% for 7 days."},
+      {"text": "Talk only about privacy", "effects": {"job": {"label": "Newspaper interview", "hours": 4}, "buff": {"kind": "demand", "path": "storage", "mult": 1.45, "days": 7}}, "result": "Storage demand is up 45% for 7 days."},
+      {"text": "No comment", "effects": {"reputation": 1}, "result": "The article calls you \"mysterious\"."}]},
+  "mystery_box": {"title": "Unlabelled drive", "icon": "database", "text": "At the bottom of a drawer you find a drive labelled only \"DO NOT\". Do not what?",
+    "when": {"min_day": 5, "rooms": ["bedroom", "garage"], "once": true}, "choices": [
+      {"text": "Plug it in", "effects": {"gamble": {"chance": 0.6, "win": {"money": 160}, "win_text": "It holds a forgotten wallet with $160 in it. Do not lose it, probably.", "lose": {"incident": "attack"}, "lose_text": "It holds a very old, very angry virus."}}, "result": ""},
+      {"text": "Wipe it and use it", "effects": {"item": "usb_drive"}, "result": "One free external drive, freshly erased."},
+      {"text": "Put it back", "effects": {}, "result": "Some questions can stay questions."}]},
+  "startup_equity": {"title": "Paid in promises", "icon": "sparkles", "text": "Three founders in matching hoodies need hosting. They cannot pay, but they offer shares.",
+    "when": {"min_day": 20, "min_cores": 40}, "choices": [
+      {"text": "Take the shares", "effects": {"reputation": 2, "buff": {"kind": "income", "path": "hosting", "mult": 0.9, "days": 14}, "then": {"event": "startup_result", "days": 14}}, "result": "Hosting pays 10% less for 14 days while you carry them."},
+      {"text": "Ask for cash", "effects": {"money": 250}, "result": "They find $250 between the hoodies."},
+      {"text": "Wish them luck", "effects": {}, "result": "They leave a hoodie behind."}]},
+  "startup_result": {"title": "News from the hoodies", "icon": "sparkles", "text": "Remember those three founders? They want to talk about your shares.",
+    "when": {"chain": true}, "choices": [
+      {"text": "Pick up the phone", "effects": {"gamble": {"chance": 0.5, "win": {"money_scaled": 6}, "win_text": "They were bought. Your shares pay out nicely.", "lose_text": "They pivoted to candles. The shares are worthless, but you get a candle."}}, "result": ""}]},
+  "cat_returns": {"title": "The cat has opinions", "icon": "house", "text": "The cat has started sleeping on the warmest machine. It is purring. The machine is not.",
+    "when": {"min_day": 6, "rooms": ["bedroom"]}, "choices": [
+      {"text": "Buy a heated bed for $25", "effects": {"money": -25, "reputation": 1}, "result": "The cat ignores the bed for three days, then loves it."},
+      {"text": "Let the cat stay", "effects": {"buff": {"kind": "cooling", "mult": 0.85, "days": 4}, "reputation": 3}, "result": "Cooling is down 15% for 4 days. The photos do very well."}]},
+  "landlord": {"title": "About that electricity bill", "icon": "house", "text": "\"Why does your room use more power than the rest of the house?\" It is a fair question.",
+    "when": {"min_day": 10, "rooms": ["bedroom"], "min_watts": 200}, "choices": [
+      {"text": "Pay your share: $70", "effects": {"money": -70, "reputation": 2}, "result": "Peace is restored, along with your spot at dinner."},
+      {"text": "Do the dishes for a week", "effects": {"job": {"label": "A week of dishes", "hours": 12}}, "result": "The plates have never been cleaner."},
+      {"text": "Explain passive income", "effects": {"gamble": {"chance": 0.4, "win": {"reputation": 3}, "win_text": "They are impressed. Now they want a website too.", "lose": {"money": -90}, "lose_text": "They are not impressed. You pay $90."}}, "result": ""}]},
+  "render_rush": {"title": "Movie deadline", "icon": "gpu", "text": "A small studio has a premiere on Friday and 4,000 frames left to render.",
+    "when": {"min_day": 15, "min_gpus": 1}, "choices": [
+      {"text": "Work through the night", "effects": {"job": {"label": "Render through the night", "hours": 14}, "money_scaled": 2.5, "reputation": 5}, "result": "The film opens on time. Your name is in the credits, spelled almost right."},
+      {"text": "Raise your rates for the week", "effects": {"buff": {"kind": "income", "path": "ai", "mult": 1.4, "days": 7}}, "result": "AI and render income is up 40% for 7 days."}]},
+  "security_researcher": {"title": "A polite hacker", "icon": "key-round", "text": "\"Hi! I found a hole in your setup. I did not touch anything. A small thank-you would be nice.\"",
+    "when": {"min_day": 11}, "choices": [
+      {"text": "Pay $80 and fix it", "effects": {"money": -80, "job": {"label": "Close the security hole", "hours": 3}, "reputation": 4}, "result": "They write a kind post about how you handled it."},
+      {"text": "Fix it, forget the thank-you", "effects": {"job": {"label": "Close the security hole", "hours": 3}, "reputation": -2}, "result": "Fixed. They tell their friends you are cheap."},
+      {"text": "Ignore the message", "effects": {"gamble": {"chance": 0.45, "win": {}, "win_text": "Nothing happens. This time.", "lose": {"incident": "attack"}, "lose_text": "Someone less polite read the same hole."}}, "result": ""}]},
+  "bulk_drives": {"title": "Pallet of drives", "icon": "hard-drive", "text": "A liquidator has a pallet of used NAS boxes. \"Three for the price of one and a half.\"",
+    "when": {"min_day": 12, "min_money": 750, "min_tier": 1}, "choices": [
+      {"text": "Buy three for $690", "effects": {"money": -690, "items": {"nas": 3}}, "result": "Three NAS boxes arrive. One has a sticker of a dolphin."},
+      {"text": "Buy one for $300", "effects": {"money": -300, "item": "nas"}, "result": "One NAS, no dolphin."},
+      {"text": "Skip it", "effects": {}, "result": "The pallet goes to someone with more shelves."}]},
+  "award_night": {"title": "Local business awards", "icon": "trophy", "text": "You are nominated for \"Most Unusual Small Business\". There is a dinner. There is a dress code.",
+    "when": {"min_day": 25, "min_reputation": 55, "once": true}, "choices": [
+      {"text": "Buy a suit and go: $150", "effects": {"money": -150, "gamble": {"chance": 0.6, "win": {"reputation": 10, "money": 400}, "win_text": "You win! $400 and a glass plate shaped like a cloud.", "lose": {"reputation": 3}, "lose_text": "You lose to a goat yoga studio. It was a good dinner."}}, "result": ""},
+      {"text": "Send your regrets", "effects": {"reputation": 2}, "result": "You watch the uptime graph instead. It is a good graph."}]},
+  "ai_boom": {"title": "Everyone wants AI", "icon": "sparkles", "text": "Overnight, every company in the world needs a chatbot. Nobody is sure why.",
+    "when": {"min_day": 22, "min_path": {"ai": 2}}, "choices": [
+      {"text": "Lean in", "effects": {"buff": {"kind": "demand", "path": "ai", "mult": 1.5, "days": 8}}, "result": "AI demand is up 50% for 8 days. Add GPUs if you can."},
+      {"text": "Charge double, promise nothing", "effects": {"buff": {"kind": "income", "path": "ai", "mult": 1.6, "days": 4}, "reputation": -4}, "result": "AI income is up 60% for 4 days. A few customers grumble."}]},
+  "quiet_night": {"title": "3 a.m.", "icon": "clock", "text": "Everything is green. The fans hum. You could sleep, or you could try that one idea.",
+    "when": {"min_day": 8}, "choices": [
+      {"text": "Try the idea", "effects": {"gamble": {"chance": 0.65, "win": {"buff": {"kind": "income", "path": "all", "mult": 1.15, "days": 5}}, "win_text": "It works. Everything pays 15% more for 5 days.", "lose": {"incident": "bad_update"}, "lose_text": "It was not a good idea."}}, "result": ""},
+      {"text": "Go to sleep", "effects": {"reputation": 2}, "result": "You dream of perfectly labelled cables."}]}
+}

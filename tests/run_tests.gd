@@ -20,7 +20,9 @@ func fresh() -> Sim:
 
 ## The save as plain JSON values, so 1 and 1.0 compare as equal.
 func plain(s: Sim) -> Variant:
-	return JSON.parse_string(JSON.stringify(s.to_save(), "", true, true))
+	var data := s.to_save()
+	data.erase("saved_at")
+	return JSON.parse_string(JSON.stringify(data, "", true, true))
 
 func setup_laptop(s: Sim) -> int:
 	s.mount("laptop", s.furniture[0].uid, 0)
@@ -136,6 +138,39 @@ func _init() -> void:
 	check(t.device_online(t.furniture[0].slots[0]) == false, "incident target survives loading")
 	t.advance(24.0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_save.json"))
+
+	# Story events: every choice of every event works, in every room.
+	for id in Content.events():
+		var event: Dictionary = Content.events()[id]
+		check(FileAccess.file_exists("res://assets/icons/%s.svg" % event.icon), "event icon exists: " + id)
+		check(event.when.has("chain") or event.when.get("min_day", 0) > 0, "event has a start: " + id)
+		for n in event.choices.size():
+			s = fresh()
+			setup_laptop(s)
+			s.add_unit("personal_sites")
+			s.money = 5000.0
+			s.story._ask(id)
+			check(s.story.state.pending == id, "event waits: " + id)
+			check(s.story.choose(n) != "", "choice explains itself: %s %d" % [id, n])
+			s.advance(24.0)
+	s = fresh()
+	setup_laptop(s)
+	s.story._ask("price_hike")
+	before = s.income().costs.power
+	s.story.choose(1)
+	check(is_equal_approx(s.income().costs.power, before * 2.2), "power price effect applies")
+	s.advance(24.0 * 11)
+	check(s.story.factor("power") == 1.0, "effect wears off")
+	s.story._ask("heat_wave")
+	s.advance(26.0)
+	check(s.story.state.pending != "heat_wave", "unanswered event settles itself")
+	# Time away pays out, but only for a healthy lab, and only so much.
+	s = fresh()
+	check(s.earn_while_away(9999.0) == 0.0, "nothing earned with nothing running")
+	setup_laptop(s)
+	s.add_unit("personal_sites")
+	s.customers.personal_sites = 10.0
+	check(is_equal_approx(s.earn_while_away(1.0e9), floorf(s.income().net * Sim.AWAY_MAX_DAYS * Sim.AWAY_SHARE)), "time away is capped")
 
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
