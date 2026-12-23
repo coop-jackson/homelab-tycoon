@@ -36,6 +36,7 @@ var sim: Sim
 var world: Node                              ## world.gd
 var you: Person                              ## the player's character
 var crew: Array[Person] = []
+var _all: Array[Person] = []
 var kit: Kit
 var _room := ""
 var _size := Vector2i.ONE
@@ -64,6 +65,7 @@ func _add(job: String, number: int) -> Person:
 	p.setup(sim, self, job, number)
 	p.visible = false
 	add_child(p)
+	_all.append(p)
 	return p
 
 ## The room was built, for the first time, anew or in other light.
@@ -94,7 +96,7 @@ func _process(delta: float) -> void:
 		return
 	if _dirty:
 		_survey()
-		_furnish()
+		_place_stool()
 		for p in everyone(): p.floor_changed()
 		_look_for_news()
 	_quiet -= delta
@@ -105,9 +107,7 @@ func _process(delta: float) -> void:
 	_slide_stool(delta)
 
 func everyone() -> Array[Person]:
-	var out: Array[Person] = [you]
-	out.append_array(crew)
-	return out
+	return _all
 
 ## Employees show up when there is an office for them. The night crew are several people.
 func _call_crew() -> void:
@@ -121,6 +121,7 @@ func _call_crew() -> void:
 	for p in crew.duplicate():
 		if not due.any(func(d): return d[0] == p.job and d[1] == p.number):
 			crew.erase(p)
+			_all.erase(p)
 			p._drop_steps()
 			p.queue_free()
 	for d in due:

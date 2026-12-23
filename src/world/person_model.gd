@@ -118,8 +118,9 @@ func settle(delta: float, speed := 10.0) -> void:
 		spread = absf(swing - spread) if i == 1 else swing
 		_bend_arm(i)
 	if _has_skirt:
-		_skirt.rotation.x = lift * 0.86
-		_skirt.scale.z = 1.0 + minf(spread, 1.2) * 0.42
+		# Lies on the lap when both legs are up, hangs down otherwise.
+		_skirt.rotation.x = lift * 0.86 * smoothstep(-0.35, -1.0, lift)
+		_skirt.scale.z = 1.0 + minf(spread, 1.2) * 0.26
 	if grip.get_child_count() > 0:
 		if grip_level: grip.global_basis = global_basis * Basis.from_euler(grip_turn)
 		else: grip.basis = Basis.from_euler(grip_turn)
@@ -188,8 +189,7 @@ func dress(kit: Kit, look: Dictionary) -> void:
 	_wear(_hips, seat, mat)
 	var skirt := Sculpt.new()
 	if _has_skirt:
-		skirt.lathe([Vector2(0.12, -0.06), Vector2(0.17, -0.172), Vector2(0.198, -0.178), Vector2(0.203, -0.165), Vector2(0.182, -0.09), Vector2(0.158, -0.01), Vector2(0.15, 0.03)], c.bottom_color, Transform3D.IDENTITY, 0.88)
-		skirt.lathe([Vector2(0.143, 0.026), Vector2(0.155, 0.03), Vector2(0.155, 0.058), Vector2(0.143, 0.064)], c.cuff, Transform3D.IDENTITY, 0.87)
+		skirt.lathe([Vector2(0.12, -0.06), Vector2(0.17, -0.172), Vector2(0.198, -0.178), Vector2(0.203, -0.165), Vector2(0.182, -0.09), Vector2(0.158, -0.01), Vector2(0.142, 0.03), Vector2(0.0, 0.036)], c.bottom_color, Transform3D.IDENTITY, 0.86)
 	_wear(_skirt, skirt, mat)
 	for i in 2:
 		_arm(i, look, c, mat)
@@ -282,6 +282,8 @@ static func _ring(rx: float, rz: float, y: float, dip: float, count: int) -> Arr
 
 func _seat(s: Sculpt, look: Dictionary, c: Dictionary) -> void:
 	s.ball(Vector3(0, -0.02, 0), Vector3(0.13, 0.064, 0.11), c.bottom_color, Vector3.ZERO, 2.4, true)
+	if look.bottom == "skirt":
+		s.lathe([Vector2(0.14, 0.012), Vector2(0.157, 0.016), Vector2(0.158, 0.05), Vector2(0.143, 0.058)], c.cuff, Transform3D.IDENTITY, 0.87)
 	if look.extra == "tool_belt":
 		var belt: Color = c.extra_color
 		var dark := belt.darkened(0.3)
@@ -434,8 +436,8 @@ enum { TOP, CHIN, BACK }
 ## height angle of its edge; depth gets both and returns the thickness. The edge is round, rim wide.
 ## The way around starts at the front (for BACK at the top); it is positive on the left of the person.
 func _cap(s: Sculpt, color: Color, from: int, line: Callable, depth: Callable, rim := 0.16) -> void:
-	var seg := 56
-	var rows := 18
+	var seg := 48
+	var rows := 13
 	var points := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var idx := PackedInt32Array()

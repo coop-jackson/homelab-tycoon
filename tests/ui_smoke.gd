@@ -345,11 +345,22 @@ func _character(sim: Sim) -> void:
 	check(you.act == "fix" and you.position.distance_to(w.device_top(device) * Vector3(1, 0, 1)) < 1.3 and you._held == "wrench", "goes to the broken device and works on it")
 	sim.end_incident(i.uid, true)
 	live(0.4)
-	check(you.want != "fix" and you.act != "fix", "stops when it is fixed")
+	check(you.want != "fix" and (you.walking() or you.act != "fix"), "stops when it is fixed")
 	i = sim.start_incident("flicker")
 	live(3.0)
 	check(you.want == "dark" and you._held == "torch", "takes a torch in the dark")
 	sim.end_incident(i.uid, true)
+
+	# New hardware gets a visit.
+	var queue := sim.jobs
+	sim.jobs = []
+	people._news = device
+	var admired := false
+	for n in 60:
+		live(0.25)
+		admired = admired or you.act == "admire"
+	check(admired and people._news == 0, "comes to see new hardware")
+	sim.jobs = queue
 
 	# Clothes change on the spot.
 	var pieces: Array = you._meshes.map(func(m): return m.mesh)

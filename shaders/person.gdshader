@@ -12,6 +12,7 @@ void fragment() {
 	ALBEDO = mix(pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
 	ROUGHNESS = mix(0.12, roughness, COLOR.a);
 	SPECULAR = 0.3;
+	EMISSION = ALBEDO * 0.06; // Faces stay readable in dark corners.
 	if (clay > 0.0) {
 		vec3 q = opos * 13.0;
 		vec3 f = opos * 60.0;

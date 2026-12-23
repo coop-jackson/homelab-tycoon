@@ -42,14 +42,15 @@ func add(shape: Array, at: Transform3D, color: Color) -> void:
 
 ## An egg. square makes it boxier: 2 is round, 3 is like a soft pillow.
 func ball(at: Vector3, radii: Vector3, color: Color, turn := Vector3.ZERO, square := 2.0, fine := false) -> void:
-	add(unit_ball(square, fine), Transform3D(Basis.from_euler(turn) * Basis.from_scale(radii), at), color)
+	var size := maxf(radii.x, maxf(radii.y, radii.z))
+	add(unit_ball(square, 2 if fine else (1 if size > 0.058 else 0)), Transform3D(Basis.from_euler(turn) * Basis.from_scale(radii), at), color)
 
-static func unit_ball(square: float, fine: bool) -> Array:
-	var key := "%.2f|%s" % [square, fine]
+static func unit_ball(square: float, detail: int) -> Array:
+	var key := "%.2f|%d" % [square, detail]
 	if _units.has(key):
 		return _units[key]
-	var seg := 28 if fine else 16
-	var rows := 18 if fine else 10
+	var seg: int = [10, 16, 28][detail]
+	var rows: int = [7, 10, 18][detail]
 	var out := grid(seg, rows, func(d: Vector3) -> Vector3: return d * puff(d, square))
 	_units[key] = out
 	return out
@@ -93,21 +94,23 @@ func limb(a: Vector3, b: Vector3, ra: float, rb: float, color: Color) -> void:
 	var up := along / h if h > 0.0001 else Vector3.UP
 	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 	var line := PackedVector2Array()
-	for i in 6:
-		var t := -PI / 2 + PI / 2 * i / 5.0
+	for i in 5:
+		var t := -PI / 2 + PI / 2 * i / 4.0
 		line.append(Vector2(cos(t) * ra, sin(t) * ra))
-	for i in 6:
-		var t := PI / 2 * i / 5.0
+	for i in 5:
+		var t := PI / 2 * i / 4.0
 		line.append(Vector2(cos(t) * rb, h + sin(t) * rb))
-	add(_turned(line, 14), Transform3D(Basis(side, up, side.cross(up)), a), color)
+	add(_turned(line, 12 if maxf(ra, rb) > 0.02 else 7), Transform3D(Basis(side, up, side.cross(up)), a), color)
 
 ## A shape from the potter's wheel. outline lists (radius, height) from bottom to top and is smoothed.
 ## flat squeezes the depth. stripes: a second color and the height of one stripe.
 func lathe(outline: Array, color: Color, at := Transform3D.IDENTITY, flat := 1.0, stripe := Color.TRANSPARENT, stripe_h := 0.0) -> void:
 	var line := _smooth(outline)
 	var form := at * Transform3D(Basis.from_scale(Vector3(1, 1, flat)), Vector3.ZERO)
+	var wide := 0.0
+	for p in line: wide = maxf(wide, p.x)
 	if stripe_h <= 0.0:
-		add(_turned(line, 24), form, color)
+		add(_turned(line, 24 if wide > 0.08 else 14), form, color)
 		return
 	# One ring after the other, cut where the color changes.
 	var all := _turned_normals(line)
@@ -130,8 +133,8 @@ static func _smooth(outline: Array) -> PackedVector2Array:
 		var p1: Vector2 = outline[i]
 		var p2: Vector2 = outline[i + 1]
 		var p3: Vector2 = outline[mini(i + 2, outline.size() - 1)]
-		for s in 4:
-			var p := p1.cubic_interpolate(p2, p0, p3, s / 4.0)
+		for s in 3:
+			var p := p1.cubic_interpolate(p2, p0, p3, s / 3.0)
 			out.append(Vector2(maxf(p.x, 0.0), p.y))
 	out.append(outline[-1])
 	return out
@@ -162,7 +165,7 @@ static func _turned(line: PackedVector2Array, seg: int, slopes := []) -> Array:
 
 ## A soft wire through some points, for glasses, smiles and straps. closed joins the ends.
 func wire(through: Array, radius: float, color: Color, closed := false, flat := 1.0) -> void:
-	var seg := 8
+	var seg := 8 if radius > 0.012 else 6
 	var count := through.size()
 	var points := PackedVector3Array()
 	var norms := PackedVector3Array()
