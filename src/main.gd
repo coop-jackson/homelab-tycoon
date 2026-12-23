@@ -15,7 +15,7 @@ const Moving := preload("res://src/ui/moving.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.5, 1.0, 2.5]      ## a day takes 48, 24 or 10 seconds
-const TEMPO := [1.0, 1.0, 1.3, 2.0]    ## fast play leaves more days between story events, so they do not pile up in real time
+const TEMPO := [1.0, 1.0, 1.4, 2.4]    ## fast play leaves more days between story events, so they do not pile up in real time
 const AWAY_AFTER := 40.0               ## seconds without mouse or keys after which an open card no longer stops the lab
 
 var sim: Sim

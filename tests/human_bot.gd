@@ -137,7 +137,7 @@ func tick() -> void:
 	# The game waits while a card is open. Later versions go on when nobody has touched anything for a while.
 	if not card or (not present() and "patient" in s.story):
 		var rate: float = HOURS_PER_SECOND[speed]
-		if "tempo" in s: s.set("tempo", [1.0, 1.0, 1.4, 2.0][speed])
+		if "tempo" in s: s.set("tempo", [1.0, 1.0, 1.4, 2.4][speed])
 		if slow and speed > 1 and s.has_method("needs_you") and s.call("needs_you"):
 			rate = HOURS_PER_SECOND[1]
 			tally.slow += TICK

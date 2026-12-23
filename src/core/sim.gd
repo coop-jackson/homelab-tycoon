@@ -92,7 +92,7 @@ var energy := Energy.new(self)
 var bench := Bench.new(self)
 var bank := Bank.new(self)
 var critics := Reviews.new(self)
-var tempo := 1.0                          ## above 1 while time runs fast: story events then leave more days in between
+var tempo := 1.0                          ## above 1 while time runs fast: story events and problems then leave more days in between
 var last_sale := {}                       ## {type, count, paid}, for undo_sale()
 
 var _step_left := 0.0
@@ -807,6 +807,10 @@ func _finish_job(j: Dictionary) -> void:
 func incident_rate() -> float:
 	return minf(0.04 + 0.008 * devices.size(), room_data().problem_rate) * TROUBLE.get(world.trouble, TROUBLE.some)[0]
 
+## Some quiet days after every problem, and more of them while time runs fast: it is real minutes that people feel.
+func _calm_down() -> void:
+	_calm_until = hours + float(TROUBLE.get(world.trouble, TROUBLE.some)[1]) * 24.0 * tempo
+
 func _step_incidents(h: float) -> void:
 	for i in incidents.duplicate():
 		i.age += h
@@ -815,10 +819,9 @@ func _step_incidents(h: float) -> void:
 			end_incident(i.uid, false)
 		elif def.effect == "reputation":
 			reputation = maxf(0.0, reputation - def.get("drain", 0.1) * h)
-	# After every problem there are some quiet days.
 	if devices.is_empty() or incidents.size() >= room_data().max_problems or hours < _calm_until:
 		return
-	var per_day := h / 24.0
+	var per_day := h / 24.0 / tempo
 	if power_used() > power_max() * 0.85 and rng.randf() < 0.1 * per_day:
 		start_incident("breaker")
 	elif throttle() < 1.0 and rng.randf() < 0.35 * (1.5 - throttle()) * per_day:
@@ -841,7 +844,7 @@ func _random_incident() -> void:
 			var def: Dictionary = Content.incidents()[p[0]]
 			if def.has("protect") and protected(def.protect) and rng.randf() > STILL_HAPPENS:
 				stats.covered += 1
-				_calm_until = hours + float(TROUBLE.get(world.trouble, TROUBLE.some)[1]) * 24.0
+				_calm_down()
 				message.emit(def.covered, "good")
 			else:
 				start_incident(p[0])
@@ -898,7 +901,7 @@ func start_incident(type: String, target: Variant = null) -> Dictionary:
 	var i := {"uid": uid(), "type": type, "target": target, "name": def.name, "text": def.text.format(names),
 		"hours": def.hours * (0.65 if upgrades.has("monitoring") else 1.0), "cost": roundf(cost), "age": 0.0}
 	incidents.append(i)
-	_calm_until = hours + float(TROUBLE.get(world.trouble, TROUBLE.some)[1]) * 24.0
+	_calm_down()
 	_forget()
 	incident_started.emit(i)
 	layout_changed.emit()
