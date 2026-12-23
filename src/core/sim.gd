@@ -8,6 +8,7 @@ const Energy := preload("res://src/core/energy.gd")
 const Bench := preload("res://src/core/bench.gd")
 const Bank := preload("res://src/core/bank.gd")
 const Reviews := preload("res://src/core/reviews.gd")
+const Makers := preload("res://src/core/makers.gd")
 const Looks := preload("res://src/core/looks.gd")
 
 signal layout_changed          ## furniture, devices, room or online state changed
@@ -27,6 +28,8 @@ const STEP_HOURS := 0.25
 const PATH_LEVELS := [0.0, 200.0, 2000.0, 14000.0, 80000.0, 800000.0, 8000000.0, 60000000.0]
 const PATH_BONUS := 0.06
 const MAX_JOBS := 4
+const WALL_TOP := [2.6, 2.6, 2.6, 2.8, 3.7, 3.2]      ## how high the walls are, per room
+const GALLERY_DAYS := 3                   ## how often the gallery shows something new
 ## What prices do: the money per customer, and how many want it at all.
 const PRICES := [{"name": "Low", "pay": 0.8, "demand": 1.4}, {"name": "Fair", "pay": 1.0, "demand": 1.0}, {"name": "High", "pay": 1.25, "demand": 0.65}]
 const STILL_HAPPENS := 0.12               ## share of problems that slip past a precaution
@@ -55,6 +58,9 @@ var internet := 0
 var upgrades := {}                        ## id -> true, or how many times for the ones that repeat
 var inventory := {}                       ## type -> count
 var furniture := []                       ## {uid, type, x, y, rot, slots:[device uid or 0]}
+var art := []                             ## pictures on the walls: {uid, type, wall, along, up}, in meters from the middle of the wall and from the floor
+var gallery := []                         ## what the gallery shows right now, all of it unique, see makers.gd
+var gallery_day := 0
 var devices := {}                         ## uid -> {uid, type, holder, slot}
 var units := {}                           ## service id -> deployed units
 var customers := {}                       ## service id -> float
@@ -95,6 +101,7 @@ var critics := Reviews.new(self)
 var tempo := 1.0                          ## above 1 while time runs fast: story events and problems then leave more days in between
 var last_sale := {}                       ## {type, count, paid}, for undo_sale()
 
+var _taste := RandomNumberGenerator.new()     ## what the gallery picks. On its own, so it never changes the luck of the game
 var _step_left := 0.0
 var _calm_until := 0.0                    ## no random problem before this hour
 var _offer_clock := 0.0
@@ -109,12 +116,14 @@ func _init(seed_value := 0) -> void:
 	layout_changed.connect(_open_steps)
 	if seed_value != 0:
 		rng.seed = seed_value
+		_taste.seed = seed_value
 	else:
 		rng.randomize()
 
 func new_game() -> void:
 	_add_furniture("desk", 0, 0, 0)
 	inventory = {"laptop": 1, "usb_drive": 1}
+	refresh_gallery()
 	_refresh_offers(true)
 	_open_steps()
 	layout_changed.emit()
@@ -169,6 +178,7 @@ func _step(h: float) -> void:
 		_desk_clock = 0.0
 		_desk_work()
 	if day() != was_day:
+		if day() - gallery_day >= GALLERY_DAYS: refresh_gallery()
 		history.append(today)
 		if history.size() > 60:
 			history.pop_front()
@@ -250,6 +260,9 @@ func sums() -> Dictionary:
 		c.income_bonus = maxf(c.income_bonus, info.get("income_bonus", 0.0))
 		for kind in _protects(info):
 			c.protects[kind] = true
+	for a in art:
+		c.types[a.type] = c.types.get(a.type, 0) + 1
+		c.comfort += Content.item(a.type).comfort * pow(Content.comfort().again, c.types[a.type] - 1)
 	_sums = c
 	return c
 
@@ -1023,9 +1036,13 @@ func can_place(type: String, x: int, y: int, rot: int, ignore_uid := 0) -> bool:
 			if int(b[0]) == c.x and int(b[1]) == c.y:
 				return false
 		for f in furniture:
-			if f.uid != ignore_uid and footprint(f.type, f.x, f.y, f.rot).has(c):
+			if f.uid != ignore_uid and is_flat(f.type) == is_flat(type) and footprint(f.type, f.x, f.y, f.rot).has(c):
 				return false
 	return true
+
+## Rugs lie under everything else, and only other rugs are in their way.
+static func is_flat(type: String) -> bool:
+	return Content.item(type).get("flat", false)
 
 ## Ready-made racks draw power for everything inside them.
 static func item_watts(type: String) -> float:
@@ -1037,6 +1054,7 @@ static func item_watts(type: String) -> float:
 
 ## The same with the better parts that sit in it by now.
 func watts_of(type: String) -> float:
+	if Content.is_art(type): return 0.0
 	var item := Content.item(type)
 	var total: float = item.get("watts", 0.0) if Content.is_furniture(type) else bench.hw(type).watts
 	for part in item.get("contains", []): total += bench.hw(part).watts
@@ -1048,8 +1066,9 @@ func place_problem(type: String) -> String:
 	if item.get("unique", false) and owned(type) > 0:
 		return "One is plenty"
 	var free := power_max() - power_used(true)
-	if watts_of(type) > free:
+	if watts_of(type) > maxf(free, 0.0):
 		return "Needs %s W, only %s W free" % [commas(watts_of(type)), commas(maxf(0.0, free))]
+	if Content.is_art(type): return ""
 	if Content.is_furniture(type):
 		return "" if _has_free_tile(type) else "No free floor space"
 	for f in furniture:
@@ -1064,6 +1083,7 @@ func _has_free_tile(type: String) -> bool:
 	for b in r.blocked:
 		taken[Vector2i(int(b[0]), int(b[1]))] = true
 	for f in furniture:
+		if is_flat(f.type) != is_flat(type): continue
 		for c in footprint(f.type, f.x, f.y, f.rot):
 			taken[c] = true
 	for x in int(r.size[0]):
@@ -1074,6 +1094,7 @@ func _has_free_tile(type: String) -> bool:
 	return false
 
 func power_ok(extra: float) -> bool:
+	if extra <= 0.0: return true      # A plant is welcome even in the dark.
 	if power_used(true) + extra > power_max():
 		message.emit("Not enough power for that. Remove something, or see Upgrades, Power.", "bad")
 		return false
@@ -1132,6 +1153,88 @@ func store_furniture(furniture_uid: int) -> void:
 	_give(f.type)
 	layout_changed.emit()
 	economy_changed.emit()
+
+# --- Pictures -------------------------------------------------------------------------------------
+
+func wall_length(wall: String) -> float:
+	return float(room_data().size[0 if wall.begins_with("z") else 1])
+
+## Inside the wall, and not over another picture. What else is on the wall is checked by the 3D view, which knows it.
+func can_hang(type: String, wall: String, along: float, up: float, ignore_uid := 0) -> bool:
+	var info := Content.item(type)
+	if absf(along) + info.w / 2.0 > wall_length(wall) / 2.0 - 0.04 or up - info.h / 2.0 < 0.18 or up + info.h / 2.0 > WALL_TOP[room] - 0.08: return false
+	for a in art:
+		if a.uid == ignore_uid or a.wall != wall: continue
+		var other := Content.item(a.type)
+		if absf(a.along - along) < (info.w + other.w) / 2.0 + 0.06 and absf(a.up - up) < (info.h + other.h) / 2.0 + 0.06: return false
+	return true
+
+func hang(type: String, wall: String, along: float, up: float) -> bool:
+	if inventory.get(type, 0) <= 0 or not can_hang(type, wall, along, up): return false
+	_take(type)
+	art.append({"uid": uid(), "type": type, "wall": wall, "along": along, "up": up})
+	stats.pictures_hung = maxi(int(stats.get("pictures_hung", 0)), art.size())
+	layout_changed.emit()
+	economy_changed.emit()
+	return true
+
+func find_art(art_uid: int) -> Dictionary:
+	for a in art:
+		if a.uid == art_uid: return a
+	return {}
+
+func move_art(art_uid: int, wall: String, along: float, up: float) -> bool:
+	var a := find_art(art_uid)
+	if a.is_empty() or not can_hang(a.type, wall, along, up, art_uid): return false
+	a.wall = wall
+	a.along = along
+	a.up = up
+	layout_changed.emit()
+	return true
+
+func take_down(art_uid: int) -> void:
+	var a := find_art(art_uid)
+	if a.is_empty(): return
+	art.erase(a)
+	_give(a.type)
+	layout_changed.emit()
+	economy_changed.emit()
+
+## New things in the gallery. What nobody bought is gone for good.
+func refresh_gallery() -> void:
+	gallery = []
+	gallery_day = day()
+	for n in 4: gallery.append(Makers.new_art(_taste, room))
+	while gallery.size() < 9:
+		var piece := Makers.new_piece(_taste, room)
+		# A different kind every time, so there is something for everyone.
+		if gallery.any(func(t): return t.get_slice(".", 0) == piece.get_slice(".", 0)): continue
+		Content.learn(piece)
+		gallery.append(piece)
+
+func buy_unique(type: String) -> bool:
+	if not gallery.has(type) or not _spend(Content.item(type).price): return false
+	gallery.erase(type)
+	_give(type)
+	stats.uniques = int(stats.get("uniques", 0)) + 1
+	economy_changed.emit()
+	return true
+
+func gallery_days_left() -> int:
+	return maxi(GALLERY_DAYS - (day() - gallery_day), 1)
+
+## Asking for other things costs a little, because somebody has to carry them in.
+func gallery_fee() -> float:
+	return 10.0 * room_data().money_scale
+
+func ask_gallery() -> bool:
+	if not _spend(gallery_fee()): return false
+	refresh_gallery()
+	economy_changed.emit()
+	return true
+
+
+# --- Hardware in its place ------------------------------------------------------------------------
 
 func can_mount(type: String, furniture_uid: int, slot: int) -> bool:
 	var f := find_furniture(furniture_uid)
@@ -1230,7 +1333,7 @@ func hire(id: String) -> bool:
 	if staff.has(id) or who.tier > room_data().tier or not _spend(who.price):
 		return false
 	staff[id] = true
-	message.emit("%s starts today. The coffee supply is at risk." % who.name, "good")
+	message.emit("%s starts today." % who.name, "good")
 	economy_changed.emit()
 	return true
 
@@ -1282,7 +1385,7 @@ func buy_place() -> bool:
 	if n.is_empty() or owned_room > room or not _spend(n.price):
 		return false
 	owned_room = room + 1
-	message.emit("The %s is yours. The keys are in your pocket." % n.name.to_lower(), "good")
+	message.emit("The %s is yours." % n.name.to_lower(), "good")
 	place_bought.emit(n)
 	economy_changed.emit()
 	return true
@@ -1305,6 +1408,7 @@ func travel(index: int) -> bool:
 	for f in furniture.duplicate():
 		if not can_place(f.type, f.x, f.y, f.rot, f.uid):
 			store_furniture(f.uid)
+	for a in art.duplicate(): take_down(a.uid)     # New walls, new plans.
 	message.emit("Welcome to the %s." % n.name.to_lower(), "good")
 	moved_in.emit(n)
 	layout_changed.emit()
@@ -1355,6 +1459,7 @@ func stat(key: String) -> float:
 		"own_watts": return energy.weather_power() + energy.steady_power()
 		"own_share": return energy.share() if energy.weather_power() + energy.steady_power() > 0.0 else 0.0
 		"power_share": return power_used() / maxf(1.0, power_max())
+		"pictures": return art.size()
 		"parts": return fitted.values().reduce(func(sum, v): return sum + int(v), 0)
 		"stars": return critics.average() if reviews.size() >= Reviews.KEEP else 0.0
 		"rack_servers": return sums().rack_servers
@@ -1450,14 +1555,14 @@ func _check_progress(net: float) -> void:
 
 # --- Saving ---------------------------------------------------------------------------------------
 
-const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "units",
+const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "gallery", "gallery_day", "units",
 	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "opened", "own_power", "fitted", "loan", "pricing", "reviews", "review_clock", "tenant_search", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
 
 ## What every entry of a list must contain. A save that misses any of it is treated as damaged.
 const SHAPES := {
-	"furniture": ["uid", "type", "x", "y", "rot", "slots"], "devices": ["uid", "type", "holder", "slot"],
+	"furniture": ["uid", "type", "x", "y", "rot", "slots"], "art": ["uid", "type", "wall", "along", "up"], "devices": ["uid", "type", "holder", "slot"],
 	"incidents": ["uid", "type", "target", "name", "text", "hours", "cost", "age"], "jobs": ["kind", "label", "total", "left", "ref"], "staff_jobs": ["label", "total", "left", "ref", "who"],
 	"leases": ["uid", "who", "pay", "cores", "tb", "gpu", "mbps", "days_left", "days_total"],
 	"lease_offers": ["uid", "who", "need", "pay", "cores", "tb", "gpu", "mbps", "days_total", "expires"], "gig_offers": ["uid", "name", "hours", "pay", "expires"]}
@@ -1503,7 +1608,7 @@ func save_ok(data: Dictionary) -> bool:
 		return false
 	var known := {}
 	for f in data.furniture:
-		if not Content.furniture().has(f.type) or not f.slots is Array:
+		if not Content.known(f.type) or not Content.is_furniture(f.type) or not f.slots is Array:
 			return false
 		known[int(f.uid)] = true
 	for d in data.devices:
@@ -1523,7 +1628,8 @@ func save_ok(data: Dictionary) -> bool:
 		var at: PackedStringArray = key.split(":")
 		if at.size() != 2 or not Content.specialties().has(at[0]) or not Content.specialties()[at[0]].has(at[1]) or not int(data.specialties[key]) in [0, 1]:
 			return false
-	return data.get("inventory", {}).keys().all(func(t): return Content.hardware().has(t) or Content.furniture().has(t))
+	if not data.get("art", []).all(func(a): return Makers.is_art(a.type) and Content.known(a.type) and a.wall in ["x0", "x1", "z0", "z1"]): return false
+	return data.get("inventory", {}).keys().all(func(t): return Content.known(t))
 
 func _story_ok(data: Variant) -> bool:
 	if not data is Dictionary or not data.get("state", {}) is Dictionary or not data.get("buffs", []) is Array:
@@ -1570,6 +1676,7 @@ func from_save(data: Dictionary) -> bool:
 	tenant_search = int(tenant_search)
 	_needs = {}
 	bench.forget()
+	if gallery.is_empty(): refresh_gallery()
 	_forget()
 	_open_steps()
 	layout_changed.emit()

@@ -21,9 +21,6 @@ var time := 0.0
 var _cover: ColorRect
 var _hole: ShaderMaterial
 var _caption: Control
-var _remark: Label
-var _remarks: Array = []
-var _shown := -1
 var _names := []
 var _line: Control
 var _over := false
@@ -63,11 +60,7 @@ func setup(sim: Sim, style: Dictionary, quality: String, nights: bool, index: in
 	stage.env.adjustment_contrast = 1.12
 	stage.env.adjustment_brightness = 0.97
 	stage.weather(stage.camera, Vector3(0, -2, -20), Vector3(17, 9, 12), 1.0)
-	var kind: String = Content.table("city").places[to.id].ride
-	_remarks = (texts.remarks[kind] as Array).duplicate()
-	# Another pair of remarks for every move.
-	for n in index: _remarks.push_back(_remarks.pop_front())
-	_words(texts, to.name.to_lower())
+	_words(texts)
 	_cover = ColorRect.new()
 	_cover.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_cover.mouse_filter = MOUSE_FILTER_IGNORE
@@ -81,13 +74,13 @@ func setup(sim: Sim, style: Dictionary, quality: String, nights: bool, index: in
 	stage.fit(Rect2(Vector2.ZERO, get_viewport_rect().size))
 	show_moment(0.0)
 
-func _words(texts: Dictionary, place: String) -> void:
+func _words(texts: Dictionary) -> void:
 	var top := k.col(0)
 	top.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	top.grow_horizontal = GROW_DIRECTION_BOTH
 	top.offset_top = 40
 	add_child(top)
-	for part in [[texts.title, 22], [texts.to.format({"place": place}), 6]]:
+	for part in [[texts.title, 22]]:
 		var l := k.label(part[0], part[1], "#ffffff", true)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("outline_size", 12)
@@ -106,26 +99,12 @@ func _words(texts: Dictionary, place: String) -> void:
 	below.add_child(_caption)
 	var v := k.col(8)
 	_caption.add_child(v)
-	_remark = k.label("", 1, "text", true)
-	_remark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_remark)
 	_line = Control.new()
 	_line.custom_minimum_size = Vector2(470, 24)
 	_line.size_flags_horizontal = SIZE_SHRINK_CENTER
 	_line.mouse_filter = MOUSE_FILTER_IGNORE
 	_line.draw.connect(_draw_line)
 	v.add_child(_line)
-	var hint := k.label(texts.skip, -3, "#ffffff")
-	hint.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
-	hint.grow_horizontal = GROW_DIRECTION_BEGIN
-	hint.grow_vertical = GROW_DIRECTION_BEGIN
-	hint.offset_right = -20
-	hint.offset_bottom = -14
-	hint.offset_left = -20
-	hint.offset_top = -14
-	hint.add_theme_constant_override("outline_size", 7)
-	hint.add_theme_color_override("font_outline_color", Color(0.1, 0.09, 0.12, 0.5))
-	add_child(hint)
 
 ## The way so far, from the old name to the new one.
 func _draw_line() -> void:
@@ -166,13 +145,6 @@ func show_moment(t: float, delta := 0.0) -> void:
 	var pan := 0.05 * sin(part * PI * 2.0)
 	stage.camera.position = Vector3(x - pan * 10.0, 3.6 + 0.9 * sin(part * PI), back)
 	stage.camera.look_at_from_position(stage.camera.position, Vector3(x, 1.55 + 1.0 * sin(part * PI), 0))
-	var n := mini(int(t / (SECONDS * 0.5)), 1)
-	if n != _shown:
-		_shown = n
-		_remark.text = _remarks[n]
-		if n > 0:
-			_remark.modulate.a = 0.0
-			_remark.create_tween().tween_property(_remark, "modulate:a", 1.0, 0.25)
 	_line.queue_redraw()
 	var open := minf(smoothstep(0.0, OPEN, t), smoothstep(SECONDS, SECONDS - OPEN, t))
 	_hole.set_shader_parameter("open", open)

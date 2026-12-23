@@ -5,7 +5,7 @@
                  "blurb": "Cheap extra storage. Plug it in and forget about it.", "nerd": "No redundancy: if it dies, whatever was on it goes too."},
   "mini_pc":    {"name": "Mini PC", "form": "small", "slots": 1, "cores": 6, "tb": 0.5, "gpu": 0, "watts": 25, "price": 230, "tier": 1,
                  "blurb": "Tiny, quiet, and sips power. The home lab classic.", "nerd": "Ex-office mini PCs are the best performance per watt you can get used."},
-  "firewall":   {"name": "Firewall Box", "form": "small", "slots": 1, "cores": 0, "tb": 0, "gpu": 0, "watts": 12, "price": 190, "tier": 1, "protects": "security",
+  "firewall":   {"name": "Firewall Box", "does": "Stops most attacks", "form": "small", "slots": 1, "cores": 0, "tb": 0, "gpu": 0, "watts": 12, "price": 190, "tier": 1, "protects": "security",
                  "blurb": "Sits between you and the internet. Far fewer attacks get through.", "nerd": "Filters traffic before it ever reaches your servers."},
   "nas":        {"name": "4-Bay NAS", "form": "small", "slots": 1, "cores": 1, "tb": 12, "gpu": 0, "watts": 35, "price": 460, "tier": 1,
                  "blurb": "A box full of drives that work as a team.", "nerd": "NAS = network attached storage. One drive can fail without data loss."},
@@ -13,7 +13,7 @@
                  "blurb": "Big, loud, and strong. Pulled from an office clear-out.", "nerd": "Plenty of cores, but it uses six times the power of a mini PC."},
   "gpu_tower":  {"name": "GPU Rig", "form": "large", "slots": 1, "cores": 8, "tb": 1, "gpu": 1, "watts": 380, "price": 1250, "tier": 1,
                  "blurb": "A gaming PC with a new career. Unlocks AI and rendering work.", "nerd": "GPUs do thousands of small calculations at once, which is what AI needs."},
-  "ups_small":  {"name": "Desk UPS", "form": "small", "slots": 1, "cores": 0, "tb": 0, "gpu": 0, "watts": 8, "price": 160, "tier": 1, "protects": "power",
+  "ups_small":  {"name": "Desk UPS", "does": "Bridges power flickers", "form": "small", "slots": 1, "cores": 0, "tb": 0, "gpu": 0, "watts": 8, "price": 160, "tier": 1, "protects": "power",
                  "blurb": "A battery that keeps things running through power flickers.", "nerd": "UPS = uninterruptible power supply."},
 
   "server_1u":  {"name": "1U Server", "form": "rack", "slots": 1, "cores": 28, "tb": 2, "gpu": 0, "watts": 190, "price": 1100, "tier": 2,
@@ -24,7 +24,7 @@
                  "blurb": "Two processors, lots of memory, and fans like a jet.", "nerd": "Runs dozens of virtual machines side by side."},
   "gpu_4u":     {"name": "GPU Server", "form": "rack", "slots": 3, "cores": 24, "tb": 4, "gpu": 4, "watts": 1200, "price": 13500, "tier": 3,
                  "blurb": "Four data-center GPUs in one very hot box.", "nerd": "Puts out as much heat as a space heater. Plan your cooling."},
-  "ups_rack":   {"name": "Rack UPS", "form": "rack", "slots": 2, "cores": 0, "tb": 0, "gpu": 0, "watts": 25, "price": 900, "tier": 2, "protects": "power",
+  "ups_rack":   {"name": "Rack UPS", "does": "Bridges power flickers", "form": "rack", "slots": 2, "cores": 0, "tb": 0, "gpu": 0, "watts": 25, "price": 900, "tier": 2, "protects": "power",
                  "blurb": "Battery backup for the whole rack.", "nerd": "Buys enough time for the grid to recover."},
 
   "switch":     {"name": "Network Switch", "form": "rack", "slots": 1, "cores": 0, "tb": 0, "gpu": 0, "watts": 150, "price": 6000, "tier": 4, "net_boost": 0.2, "net_max": 5,

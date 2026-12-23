@@ -14,6 +14,8 @@ var _textures := {}
 var _queue := []
 var _busy := false
 var _run := 0
+var _asked_at := -1
+var _next := 0             ## where the next picture that somebody asks for goes in the queue
 
 func _ready() -> void:
 	_view = SubViewport.new()
@@ -52,12 +54,19 @@ func apply_style(style: Dictionary) -> void:
 	if not _busy:
 		_work()
 
-## Pictures that are looked at are painted first.
+## Pictures that are looked at are painted first, in the order in which somebody asked for them.
 func texture(type: String) -> Texture2D:
-	if _queue.has(type):
+	var fresh := not _textures.has(type)      # Something from the gallery, seen for the first time.
+	if fresh: _textures[type] = ImageTexture.create_from_image(Image.create_empty(168, 168, false, Image.FORMAT_RGBA8))
+	if fresh or _queue.has(type):
+		if _asked_at != Engine.get_process_frames():
+			_asked_at = Engine.get_process_frames()
+			_next = 0
 		_queue.erase(type)
-		_queue.push_front(type)
-	return _textures.get(type)
+		_queue.insert(mini(_next, _queue.size()), type)
+		_next += 1
+		if not _busy and _kit: _work()
+	return _textures[type]
 
 func _work() -> void:
 	_busy = true
@@ -74,8 +83,10 @@ func _work() -> void:
 		_view.add_child(model)
 		var bounds := _measure(model, Transform3D.IDENTITY)
 		var center := bounds.get_center()
-		var dir := Vector3(0.62, 0.5, 1.0).normalized()
-		_camera.position = center + dir * bounds.size.length() * 2.35
+		# Rugs are looked at from above.
+		var flat: bool = Content.item(type).get("flat", false)
+		var dir := (Vector3(0.2, 1.0, 0.45) if flat else Vector3(0.62, 0.5, 1.0)).normalized()
+		_camera.position = center + dir * bounds.size.length() * (2.0 if flat else 2.35)
 		_camera.look_at(center)
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw

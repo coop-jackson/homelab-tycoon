@@ -52,7 +52,6 @@ func _celebrate() -> void:
 
 func _card(room: Dictionary) -> void:
 	var texts: Dictionary = Content.table("city").arrive
-	var place: Dictionary = Content.table("city").places[room.id]
 	var f := k.frame("Welcome", "house", "panel", 26)
 	card = f.panel
 	card.custom_minimum_size.x = 430
@@ -64,11 +63,6 @@ func _card(room: Dictionary) -> void:
 	var v: VBoxContainer = f.body
 	v.add_theme_constant_override("separation", 12)
 	v.add_child(k.label(texts.title.format({"place": room.name.to_lower()}), 14, "text", true, true))
-	var i := sim.room
-	var days := sim.days_in(i - 1) if i > 0 else []
-	var words: String = texts.days if not days.is_empty() and days[1] > days[0] else texts.first
-	v.add_child(k.label(words.format({"day": sim.day(), "before": Content.rooms()[maxi(0, i - 1)].name.to_lower(), "days": days[1] - days[0] if not days.is_empty() else 0}).replace(" 1 days", " one day"), -1, "accent", true, true))
-	v.add_child(k.label(place.get("arrive", room.blurb), 1, "text", false, true))
 	v.add_child(HSeparator.new())
 	v.add_child(k.label(texts.new, -1, "muted", true))
 	var flow := HFlowContainer.new()

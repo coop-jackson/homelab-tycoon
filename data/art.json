@@ -1,0 +1,70 @@
+{
+  "palettes": [
+    ["#f3e6cf", "#2f2a3a", "#e0664a", "#f0b34c", "#3f8f8a", "#7a4f6b"],
+    ["#efe9dc", "#1f3044", "#f08a5d", "#2f7f9e", "#f4c95d", "#8fb7a5"],
+    ["#fbeadf", "#3b2338", "#d9476a", "#ff9e6d", "#6b4e9b", "#f6c7b3"],
+    ["#e8efe6", "#23372f", "#5b9a68", "#c7d36f", "#e08e45", "#2f6b6f"],
+    ["#f7f3e8", "#20242e", "#e4572e", "#17bebb", "#ffc914", "#76b041"],
+    ["#f2e3e6", "#2a2140", "#8e6bbf", "#f29ca3", "#4ea1d3", "#f6d186"],
+    ["#f5efe4", "#2b2b2b", "#b98b5e", "#d8b48a", "#8c5a3c", "#c9c2b2"],
+    ["#e9f1f5", "#16324a", "#3d7ea6", "#7fb7d4", "#f2a65a", "#c7dbe6"],
+    ["#fff4e0", "#4a2c2a", "#c8553d", "#f28f3b", "#588b8b", "#ffd5c2"],
+    ["#f1f0ea", "#263238", "#ff6f61", "#6b8e9e", "#f7cac9", "#92a8d1"],
+    ["#f7ead9", "#1d2b2a", "#2a9d8f", "#e9c46a", "#f4a261", "#e76f51"],
+    ["#eeeae0", "#31263e", "#a23b72", "#f18f01", "#2e86ab", "#c73e1d"]
+  ],
+  "sizes": {
+    "s": {"name": "Small",  "w": 0.5,  "h": 0.62, "price": 35},
+    "q": {"name": "Square", "w": 0.8,  "h": 0.8,  "price": 60},
+    "m": {"name": "Medium", "w": 0.8,  "h": 1.0,  "price": 75},
+    "w": {"name": "Wide",   "w": 1.25, "h": 0.8,  "price": 95},
+    "l": {"name": "Large",  "w": 1.05, "h": 1.32, "price": 130},
+    "x": {"name": "Huge",   "w": 2.1,  "h": 1.25, "price": 280}
+  },
+  "collection": [
+    {"id": "0.10.1.w.1",       "name": "Late Shift Sunset",      "price": 45,    "by": "Odile Marrow",  "blurb": "Painted from the last window with the lights on."},
+    {"id": "10.390.0.m.0",     "name": "Sleep Mode",             "price": 60,    "by": "Pim Halloway",  "blurb": "The model was paid in tuna."},
+    {"id": "18.676.1.m.1",   "name": "To the Cloud",           "price": 65,    "by": "Odile Marrow",  "blurb": "The first reliable cloud provider."},
+    {"id": "16.612.0.q.0",   "name": "It Remembers Your Birthday", "price": 70, "by": "Bento Kreuz",  "blurb": "A portrait of the only colleague who never took a day off."},
+    {"id": "11.417.0.m.3",   "name": "Still Life with Uptime", "price": 75,    "by": "Ines Varga",    "blurb": "The flowers are plastic. That is how they do it."},
+    {"id": "19.723.3.q.4",   "name": "Spaghetti Code",         "price": 80,    "by": "Bento Kreuz",   "blurb": "It works. Nobody is allowed to touch it."},
+    {"id": "1.47.2.w.0",     "name": "Load Balancing",         "price": 90,    "by": "Tuva Lindqvist", "blurb": "Every shape carries exactly its share. Except the triangle."},
+    {"id": "17.639.0.w.1",   "name": "Against the Stream",     "price": 95,    "by": "Pim Halloway",  "blurb": "There is always one."},
+    {"id": "13.491.2.w.3",   "name": "Three Containers",       "price": 100,   "by": "Odile Marrow",  "blurb": "Two arrived. The third says it is still starting."},
+    {"id": "8.306.3.m.1",    "name": "Root Access",            "price": 110,   "by": "Ines Varga",    "blurb": "Grows best when left alone."},
+    {"id": "12.454.1.q.3",   "name": "Defragmented",           "price": 120,   "by": "Tuva Lindqvist", "blurb": "It took her nine years and a hammer."},
+    {"id": "7.269.2.l.1",    "name": "Throughput at Dawn",     "price": 160,   "by": "Haru Setogawa", "blurb": "Every wave was counted. Twice."},
+    {"id": "5.195.0.m.0",    "name": "Self-Portrait of a Chip", "price": 180,  "by": "Bento Kreuz",   "blurb": "The chip asked for a slightly larger square."},
+    {"id": "10.380.5.l.2",   "name": "The Cat Who Was Told No", "price": 220,  "by": "Pim Halloway",  "blurb": "One second before the vase."},
+    {"id": "3.121.4.l.4",    "name": "Layers of Abstraction",  "price": 260,   "by": "Tuva Lindqvist", "blurb": "At the bottom there is a man with a screwdriver."},
+    {"id": "15.565.4.w.0",   "name": "Ping to Saturn",         "price": 340,   "by": "Haru Setogawa", "blurb": "Two hours and forty minutes. Still better than the old router."},
+    {"id": "14.528.3.q.1",   "name": "Cable Management",       "price": 480,   "by": "Tuva Lindqvist", "blurb": "People stand in front of it and sigh."},
+    {"id": "2.84.3.w.3",     "name": "Where the Packets Go",   "price": 650,   "by": "Haru Setogawa", "blurb": "A map of a place nobody has been to."},
+    {"id": "9.353.5.l.0",    "name": "Echo, Reply",            "price": 900,   "by": "Tuva Lindqvist", "blurb": "Look at it long enough and it looks back."},
+    {"id": "4.158.5.x.1",    "name": "Cold Storage",           "price": 2400,  "by": "Haru Setogawa", "blurb": "Keeps everything. Even the moon."},
+    {"id": "6.242.2.x.0",    "name": "Night Deploy",           "price": 6500,  "by": "Odile Marrow",  "blurb": "Every lit window is someone who said it would only take a minute."},
+    {"id": "4.168.0.x.2",    "name": "The Red Lake",           "price": 24000, "by": "Haru Setogawa", "blurb": "Bidding started at a coffee and got out of hand."},
+    {"id": "17.649.1.x.2",   "name": "Go Fish",                "price": 95000, "by": "Pim Halloway",  "blurb": "Not one of them clicked the link."},
+    {"id": "10.427.1.x.2",   "name": "Portrait of the Founder", "price": 900000, "by": "Unknown",     "blurb": "Everyone agrees that the eyes follow you. Everyone feeds it."}
+  ],
+  "first": ["Quiet", "Second", "Blue", "Warm", "Restless", "Last", "Honest", "Unplugged", "Sleeping", "Polite", "Accidental", "Eleventh", "Slow", "Borrowed", "Cheerful", "Distant", "Undocumented", "Sunday", "Humming", "Invisible"],
+  "nouns": {
+    "0": ["Hill", "Valley", "Horizon", "Field"], "1": ["Grid", "Order", "Puzzle", "Agreement"], "2": ["River", "Map", "Drift", "Thought"], "3": ["Layer", "Letter", "Ridge", "Memory"],
+    "4": ["Lake", "Night", "Moon", "Winter"], "5": ["Circuit", "Signal", "Route", "Chip"], "6": ["City", "Window", "Commute", "Evening"], "7": ["Tide", "Wave", "Sea", "Rhythm"],
+    "8": ["Leaf", "Garden", "Fern", "Houseplant"], "9": ["Echo", "Orbit", "Ripple", "Answer"], "10": ["Cat", "Neighbor", "Critic", "Roommate"], "11": ["Bouquet", "Vase", "Gift", "Kitchen"],
+    "12": ["Mosaic", "Path", "Pebble", "Crowd"], "13": ["Harbor", "Crossing", "Regatta", "Breeze"], "14": ["Basket", "Pattern", "Blanket", "Promise"], "15": ["Planet", "Transit", "Visitor", "Sky"],
+    "16": ["Machine", "Friend", "Clerk", "Terminal"], "17": ["School", "Current", "Aquarium", "Rumor"], "18": ["Balloon", "Departure", "Holiday", "Idea"], "19": ["Knot", "Tunnel", "Detour", "Conversation"]
+  },
+  "makers": ["Odile Marrow", "Pim Halloway", "Bento Kreuz", "Ines Varga", "Tuva Lindqvist", "Haru Setogawa", "Mo Fairweather", "Zelda Quick", "Anton Brill", "Ruth Applegarth", "Ziggy Okafor", "the neighbor's daughter, age 6"],
+  "kinds": {
+    "chair":     {"names": ["Armchair", "Lounge Chair", "Reading Chair"], "price": 70,  "height": 0.95, "blurbs": ["Somebody put a lot of thought into these legs.", "Tested by three people and one cat.", "Surprisingly comfortable. The maker is surprised too."]},
+    "stool":     {"names": ["Stool", "Pouf", "Perch"],                   "price": 35,  "height": 0.5,  "blurbs": ["For sitting, standing and reaching the top shelf.", "Small, round and always in the way."]},
+    "table":     {"names": ["Side Table", "Tea Table", "Pedestal"],      "price": 50,  "height": 0.6,  "blurbs": ["Holds one book and one idea.", "Comes with a ring from somebody's mug."]},
+    "lamp":      {"names": ["Lamp", "Glow", "Lantern"],                  "price": 60,  "height": 1.4,  "watts": 8, "blurbs": ["Makes everyone in the room look rested.", "The switch is where you least expect it."]},
+    "vase":      {"names": ["Vase", "Jug", "Urn"],                       "price": 45,  "height": 0.95, "blurbs": ["Survived the cat, so far.", "Thrown by hand. Then caught."]},
+    "sculpture": {"names": ["Form", "Figure", "Balance"],                "price": 90,  "height": 1.35, "blurbs": ["Nobody knows what it is. Everybody has a theory.", "Do not lean on it. It is thinking.", "The title took longer than the sculpture."]},
+    "planter":   {"names": ["Planter", "Garden", "Jungle"],              "price": 40,  "height": 1.1,  "blurbs": ["Needs water once a week and praise twice.", "It has a name. It will not tell you."]},
+    "rug":       {"names": ["Rug", "Carpet", "Runner"],                  "price": 80,  "height": 0.03, "flat": true, "blurbs": ["Ties the room together.", "Soft enough to drop a server on. Please do not."]}
+  },
+  "ranks": [{"name": "", "price": 1.0, "comfort": 2}, {"name": "Rare", "price": 3.5, "comfort": 4}, {"name": "Masterpiece", "price": 14.0, "comfort": 7}]
+}

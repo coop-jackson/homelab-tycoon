@@ -64,6 +64,11 @@ func press(text: String, node: Node = null, skip := 0) -> bool:
 	if b == null:
 		check(false, "button exists: " + text)
 		return false
+	# A player scrolls to it.
+	var list: ScrollContainer = main.hud._drawer.scroll
+	if list and list.is_ancestor_of(b):
+		list.ensure_control_visible(b)
+		await frames(2)
 	# Panels may still be moving. Click once the button has come to rest.
 	var at := Rect2()
 	for i in 30:
@@ -294,6 +299,7 @@ func _run() -> void:
 	sim.sell("beanbag")
 	await create_timer(1.0).timeout
 	check(people.you.plan.get("of", 0) != bag.uid, "putting it away ends the visit")
+	await _art(sim)
 	sim.money = savings
 	for big in [1.15, 0.9, 1.0]:
 		main.set_interface_size(big)
@@ -447,6 +453,72 @@ func live(seconds: float) -> bool:
 			var on_floor: bool = people.is_open(Vector2i(floori(p.position.x), floori(p.position.z)))
 			if p.visible and p._hop.is_empty() and not p.plan.has("seat") and p._exit.is_empty() and not on_floor: fine = false
 	return fine
+
+## Pictures: buy, hang, select, move, look at, put away. And the gallery.
+func _art(sim: Sim) -> void:
+	var w: Node = main.world
+	sim.money = 5000.0
+	w.yaw_target = PI / 4
+	w.yaw = PI / 4
+	w._look_at_room()
+	await frames(20)
+	await press("Shop")
+	if main.hud._drawer.shop_filter != "decor": await press("Decor")
+	await press("Paintings")
+	await press("$60")
+	check(w.mode == "furniture" and w.place_type.begins_with("art:"), "buying a painting puts it into the hand")
+	main.hud.close_tab()
+	await create_timer(0.7).timeout
+	var wall: Transform3D = w._wall("x0").node.transform
+	var info: Dictionary = load("res://src/core/content.gd").item(w.place_type)
+	await click(on_screen(wall * Vector3(-1.2, 1.2, 0)))
+	check(sim.art.is_empty(), "the door is no place for a painting")
+	var free := Vector2.INF
+	for x in range(-18, 19):
+		for y in [1.4, 1.6]:
+			if free == Vector2.INF and sim.can_hang(w.place_type, "x0", x * 0.1, y) and w._space("x0").room_for(x * 0.1, y, info.w, info.h) < INF: free = Vector2(x * 0.1, y)
+	check(free != Vector2.INF, "there is a free place on the wall")
+	await click(on_screen(wall * Vector3(free.x, free.y, 0)))
+	check(sim.art.size() == 1 and w.mode == "", "the painting hangs")
+	if sim.art.is_empty(): return
+	check(absf(sim.art[0].along - free.x) < 0.11, "where the mouse was")
+	await frames(20)
+	check(w._art_nodes.size() == 1 and w._art_nodes[sim.art[0].uid].node.is_visible_in_tree(), "and can be seen")
+	w.select("art", sim.art[0].uid)
+	await frames(4)
+	check(find_button("Move") != null, "a painting has a page with details")
+	var plan: Dictionary = w.people.uses.picture_plan(w.people.you, sim.art[0])
+	if not plan.is_empty():
+		w.people.you.start(plan)
+		w.people.you.skip_walk()
+	await frames(4)
+	await press("Move")
+	check(w.mode == "move" and not w._art_nodes[sim.art[0].uid].node.visible, "it comes off the wall to move")
+	await key(KEY_ESCAPE)
+	check(w.mode == "" and w._art_nodes[sim.art[0].uid].node.visible, "escape puts it back")
+	w.select("art", sim.art[0].uid)
+	await frames(4)
+	await key(KEY_X)
+	await frames(4)
+	check(sim.art.is_empty() and w._art_nodes.is_empty(), "X puts it into the boxes")
+	await press("Shop")
+	if main.hud._drawer.shop_filter != "decor": await press("Decor")
+	await press("One of a kind")
+	await frames(12)
+	var seen := str(sim.gallery)
+	await press("Show others")
+	check(str(sim.gallery) != seen, "the gallery brings other things")
+	var piece: String = sim.gallery.filter(func(t): return t.begins_with("piece:"))[0]
+	sim.money = 100000.0
+	main.hud.buy(piece)
+	check(w.mode == "furniture" and w.place_type == piece and not sim.gallery.has(piece), "a unique piece can be placed")
+	await frames(6)
+	w.cancel_placement()
+	for t in sim.inventory.keys():
+		if t.begins_with("piece:") or t.begins_with("art:"): sim.inventory.erase(t)
+	sim.economy_changed.emit()
+	await press("Furniture")
+	await press("Shop")
 
 func _character(sim: Sim) -> void:
 	var w: Node = main.world

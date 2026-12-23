@@ -38,8 +38,8 @@ static func build(drawer: Control) -> void:
 		now.visible = makes
 		(own.get_child(1) as Label).text = "Own " + drawer.with_unit(energy.added(), "W")
 		(now.get_child(1) as Label).text = "Making %s now" % drawer.with_unit(roundf(energy.now()), "W")
-		hint.visible = not makes or energy.wasted() > 1.0
-		hint.text = "More sources raise the limit, so more hardware fits." if not makes else "%s of it is lost at night. A battery would keep it." % drawer.with_unit(energy.wasted(), "W"))
+		hint.visible = energy.wasted() > 1.0
+		hint.text = "%s lost at night without a battery" % drawer.with_unit(energy.wasted(), "W"))
 
 	# The grid first: one purchase each, for every room.
 	for id in Content.upgrades():
@@ -67,14 +67,13 @@ static func _source(drawer: Control, id: String) -> void:
 	var have: int = sim.energy.count(id)
 	var most: int = maxi(sim.energy.most(id), have)
 	var v: Control = drawer._card()
-	(v.get_parent() as Control).tooltip_text = "Nerd note: " + s.nerd
+	(v.get_parent() as Control).tooltip_text = "%s\n%s" % [s.blurb, s.nerd]
 	var head: Control = k.row(8)
 	v.add_child(head)
 	head.add_child(k.icon(s.icon, 18, "accent"))
 	head.add_child(k.label(s.name, 0, "text", true))
 	head.add_child(k.gap())
 	if most > 1 or have > 0: head.add_child(k.label("%d of %d" % [have, most], -1, "accent" if have > 0 else "muted", true))
-	v.add_child(k.label(s.blurb, -3, "muted", false, true))
 	var foot: Control = k.row(12)
 	v.add_child(foot)
 	foot.add_child(k.chip("battery-charging" if s.kind == "battery" else "zap", ("Keeps %s" if s.kind == "battery" else "+%s") % drawer.with_unit(s.watts, "W"), "muted", "Averaged over a year"))

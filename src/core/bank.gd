@@ -59,5 +59,5 @@ func _done() -> void:
 	sim.loan = {}
 	sim.stats.loans_paid = sim.stats.get("loans_paid", 0) + 1
 	sim.reputation = minf(100.0, sim.reputation + 2.0)
-	sim.message.emit("The loan is paid back. The bank sends a pen with its name on it.", "good")
+	sim.message.emit("The loan is paid back.", "good")
 	sim.economy_changed.emit()

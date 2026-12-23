@@ -119,6 +119,7 @@ func _grid() -> AStarGrid2D:
 	for b in room.blocked:
 		g.set_point_solid(Vector2i(int(b[0]), int(b[1])))
 	for f in sim.furniture:
+		if sim.is_flat(f.type): continue
 		for c in sim.footprint(f.type, f.x, f.y, f.rot):
 			if g.is_in_boundsv(c): g.set_point_solid(c)
 	return g

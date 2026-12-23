@@ -92,6 +92,7 @@ static func _build(k: Kit, type: String, n: Node3D, s: Sculpt, on: bool, more: A
 		"fountain": _fountain(k, n, s, on, more)
 		"statue": _statue(k, n, s)
 		"statue_laptop": _bronze_laptop(s)
+		_: load("res://src/world/pieces.gd").build(k, type, n, s, on, more)       # everything that is only there to look good
 
 
 # --- Shapes ---------------------------------------------------------------------------------------

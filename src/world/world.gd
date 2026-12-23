@@ -14,8 +14,10 @@ const People := preload("res://src/world/people.gd")
 const Looks := preload("res://src/core/looks.gd")
 const Outside := preload("res://src/world/outside.gd")
 const PowerModels := preload("res://src/world/power_models.gd")
+const Pieces := preload("res://src/world/pieces.gd")
+const WallSpace := preload("res://src/world/wall_space.gd")
 
-signal selected(kind: String, uid: int)   ## kind: device, furniture or "" for nothing
+signal selected(kind: String, uid: int)   ## kind: device, furniture, art or "" for nothing
 signal cat_petted(at: Vector2)               ## screen position
 signal person_said(text: String, who: Node3D) ## a line for a speech bubble above someone
 signal placement_changed(type: String)    ## "" when placement ends
@@ -46,6 +48,9 @@ var _overlay: Node3D
 var _walls := []
 var _room_id := ""
 var _nodes := {}          ## uid -> {node, sig, place, spin}
+var _art_nodes := {}      ## uid -> {node, place}, for the pictures on the walls
+var _wall_space := {}     ## what else is on each wall, see wall_space.gd. Read when somebody wants to hang something
+var _wall_high := 2.6
 var _cat: Cat
 var people: People        ## the player's character and the employees
 
@@ -80,6 +85,7 @@ var move_uid := 0
 var _ghost: Node3D
 var _ghost_ok := false
 var _ghost_tile := Vector2i.ZERO
+var _ghost_spot := {}      ## where the held picture would hang: {wall, along, up}
 var _slots := []          ## {uid, slot, node, pos}
 var _hover_slot := -1
 var selection := {"kind": "", "uid": 0}
@@ -237,6 +243,7 @@ func refresh() -> void:
 	for uid in _nodes.keys():
 		if not alive.has(uid):
 			_drop(uid)
+	_hang_pictures(alive, quiet)
 	if selection.uid != 0 and not alive.has(selection.uid):
 		select("", 0)
 	if hovered.uid != 0:
@@ -256,6 +263,43 @@ func _put(uid: int, n: Node3D, sig: String, place: String, quiet: bool) -> void:
 		var rest := n.position
 		n.position.y += 0.2
 		n.create_tween().tween_property(n, "position", rest, 0.32).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+## Pictures belong to their wall, so they hide together with it.
+func _hang_pictures(alive: Dictionary, quiet: bool) -> void:
+	for a in sim.art:
+		alive[a.uid] = true
+		var place := "%s|%.2f|%.2f" % [a.wall, a.along, a.up]
+		if _art_nodes.has(a.uid) and _art_nodes[a.uid].place == place: continue
+		var fresh := not quiet and not _art_nodes.has(a.uid)
+		if _art_nodes.has(a.uid): _art_nodes[a.uid].node.queue_free()
+		var n := Pieces.painting(kit, a.type)
+		_wall(a.wall).node.add_child(n)
+		n.position = _on_wall(a.type, a)
+		_art_nodes[a.uid] = {"node": n, "place": place}
+		if fresh:
+			n.scale = Vector3.ONE * 1.12
+			n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for uid in _art_nodes.keys():
+		if not alive.has(uid):
+			_art_nodes[uid].node.queue_free()
+			_art_nodes.erase(uid)
+
+func _wall(id: String) -> Dictionary:
+	for w in _walls:
+		if w.id == id: return w
+	return _walls[0]
+
+func _space(id: String) -> WallSpace:
+	if not _wall_space.has(id):
+		var w := _wall(id)
+		_wall_space[id] = WallSpace.new(w.node, w.len, _wall_high, kit.windows)
+	return _wall_space[id]
+
+## The middle of a picture in the space of its wall. It stands off a little where a poster or a panel is behind it.
+func _on_wall(type: String, at: Dictionary) -> Vector3:
+	var info := Content.item(type)
+	var off := _space(at.wall).room_for(at.along, at.up, info.w, info.h)
+	return Vector3(at.along, at.up, 0.002 + (0.04 if off == INF else off))
 
 func _drop(uid: int) -> void:
 	if _nodes.has(uid):
@@ -281,6 +325,9 @@ func _build_room(room: Dictionary) -> void:
 	var built := Rooms.build(kit, room)
 	_room_root = built.root
 	_walls = built.walls
+	_wall_high = built.height
+	_wall_space = {}
+	_art_nodes = {}        # They went with the old walls.
 	view.add_child(_room_root)
 	_cat = Cat.new()
 	_room_root.add_child(_cat)
@@ -340,7 +387,12 @@ func _look_at_room() -> void:
 
 ## Moves the camera close to the selected object, or back to the whole room when nothing is selected.
 func focus_selection() -> void:
-	if not _nodes.has(selection.uid):
+	if selection.kind == "art" and _art_nodes.has(selection.uid):
+		# A picture is looked at from the front.
+		var facing: Vector3 = _wall(sim.find_art(selection.uid).wall).normal
+		yaw_target += wrapf(atan2(facing.x, facing.z) - yaw_target, -PI, PI)
+		pitch_target = 0.24
+	elif not _nodes.has(selection.uid):
 		_look_at_room()
 		return
 	var b := _bounds(selection.kind, selection.uid)
@@ -390,7 +442,7 @@ func _process(delta: float) -> void:
 ## Ends placing when the item was sold or put away in the meantime.
 func _check_held() -> void:
 	if mode == "move":
-		if sim.find_furniture(move_uid).is_empty(): cancel_placement()
+		if sim.find_furniture(move_uid).is_empty() and sim.find_art(move_uid).is_empty(): cancel_placement()
 	elif mode != "" and sim.inventory.get(place_type, 0) <= 0:
 		cancel_placement()
 
@@ -463,7 +515,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				if mode == "device": _fill_spots()
 			KEY_R:
-				if mode == "furniture" or mode == "move":
+				if (mode == "furniture" or mode == "move") and not Content.is_art(place_type):
 					place_rot = (place_rot + 1) % 4
 					_hover(_mouse)
 
@@ -480,7 +532,8 @@ func _floor_point(screen: Vector2) -> Vector3:
 func _hover(screen: Vector2) -> void:
 	match mode:
 		"furniture", "move":
-			_hover_floor(screen)
+			if Content.is_art(place_type): _hover_wall(screen)
+			else: _hover_floor(screen)
 		"device":
 			_hover_slots(screen)
 		_:
@@ -505,7 +558,35 @@ func _hover_floor(screen: Vector2) -> void:
 	_ghost_ok = sim.can_place(place_type, _ghost_tile.x, _ghost_tile.y, place_rot, move_uid)
 	_ghost.visible = true
 	_ghost.transform = _furniture_transform(place_type, _ghost_tile.x, _ghost_tile.y, place_rot)
-	_tint(_ghost, _ghost_good if _ghost_ok else _ghost_bad)
+	_tint(_ghost, (null if Content.is_decor(place_type) else _ghost_good) if _ghost_ok else _ghost_bad)
+
+## Finds the wall under the mouse. Next to other pictures the held one lines up with them.
+func _hover_wall(screen: Vector2) -> void:
+	var r := _ray(screen)
+	var info := Content.item(place_type)
+	var best := {}
+	for w in _walls:
+		if not w.node.visible: continue
+		var inv: Transform3D = w.node.transform.affine_inverse()
+		var from: Vector3 = inv * r[0]
+		var dir: Vector3 = inv.basis * r[1]
+		if dir.z > -0.001: continue
+		var at := from + dir * (-from.z / dir.z)
+		var out := maxf(absf(at.x) - w.len / 2.0, 0.0) + maxf(at.y - _wall_high, 0.0) + maxf(-at.y, 0.0)
+		if best.is_empty() or out < best.out: best = {"out": out, "wall": w, "at": at}
+	_ghost.visible = not best.is_empty()
+	if best.is_empty():
+		_ghost_ok = false
+		return
+	var side: float = maxf(best.wall.len / 2.0 - info.w / 2.0 - 0.05, 0.0)
+	var spot := {"wall": best.wall.id, "along": clampf(snappedf(best.at.x, 0.05), -side, side), "up": clampf(snappedf(best.at.y, 0.05), info.h / 2.0 + 0.2, _wall_high - info.h / 2.0 - 0.1)}
+	for a in sim.art:
+		if a.wall == spot.wall and a.uid != move_uid and absf(a.up - best.at.y) < 0.1: spot.up = a.up
+	_ghost_spot = spot
+	_ghost_ok = sim.can_hang(place_type, spot.wall, spot.along, spot.up, move_uid) and _space(spot.wall).room_for(spot.along, spot.up, info.w, info.h) < INF
+	_ghost.transform = best.wall.node.transform * Transform3D(Basis(), _on_wall(place_type, spot) + Vector3(0, 0, 0.012))
+	# It shows its colors while it fits, because that is what people want to see.
+	_tint(_ghost, null if _ghost_ok else _ghost_bad)
 
 func _hover_slots(screen: Vector2) -> void:
 	var best := 60.0
@@ -530,6 +611,13 @@ func _hover_slots(screen: Vector2) -> void:
 		_slots[found].node.visible = true
 
 func _click(screen: Vector2, again := false) -> void:
+	if mode in ["furniture", "move"] and Content.is_art(place_type):
+		if not _ghost_ok: sim.message.emit("Something is in the way.", "bad")
+		elif mode == "move":
+			sim.move_art(move_uid, _ghost_spot.wall, _ghost_spot.along, _ghost_spot.up)
+			cancel_placement()
+		elif sim.hang(place_type, _ghost_spot.wall, _ghost_spot.along, _ghost_spot.up): _after_place(again)
+		return
 	match mode:
 		"furniture":
 			if _ghost_ok and sim.place_furniture(place_type, _ghost_tile.x, _ghost_tile.y, place_rot):
@@ -561,7 +649,7 @@ func _click(screen: Vector2, again := false) -> void:
 ## Keeps going while there are more of the same. With Shift held the next one is bought on the spot.
 func _after_place(again: bool) -> void:
 	var t := place_type
-	if again and sim.inventory.get(t, 0) <= 0:
+	if again and sim.inventory.get(t, 0) <= 0 and not Content.item(t).get("one", false):
 		var problem := sim.place_problem(t)
 		if problem == "": sim.buy(t)
 		else: sim.message.emit("%s. Nothing was bought." % problem, "bad")
@@ -587,9 +675,9 @@ func start_placement(type: String) -> bool:
 		return false
 	place_type = type
 	select("", 0)
-	if Content.is_furniture(type):
+	if Content.is_furniture(type) or Content.is_art(type):
 		mode = "furniture"
-		_ghost = Models.build_furniture(kit, type)
+		_ghost = Pieces.painting(kit, type) if Content.is_art(type) else Models.build_furniture(kit, type)
 		_ghost.visible = false
 		_overlay.add_child(_ghost)
 	else:
@@ -606,6 +694,7 @@ func start_placement(type: String) -> bool:
 
 func start_move(uid: int) -> void:
 	var f := sim.find_furniture(uid)
+	if f.is_empty(): f = sim.find_art(uid)
 	if f.is_empty():
 		return
 	cancel_placement(false)
@@ -613,13 +702,15 @@ func start_move(uid: int) -> void:
 	mode = "move"
 	move_uid = uid
 	place_type = f.type
-	place_rot = f.rot
-	_ghost = Models.build_furniture(kit, f.type)
+	place_rot = f.get("rot", 0)
+	_ghost = Pieces.painting(kit, f.type) if Content.is_art(f.type) else Models.build_furniture(kit, f.type)
+	if _art_nodes.has(uid): _art_nodes[uid].node.visible = false
 	_ghost.visible = false
 	_overlay.add_child(_ghost)
 	placement_changed.emit(f.type)
 
 func cancel_placement(notify := true) -> void:
+	if _art_nodes.has(move_uid): _art_nodes[move_uid].node.visible = true
 	mode = ""
 	place_type = ""
 	move_uid = 0
@@ -660,9 +751,11 @@ func _build_slots() -> void:
 			if sim.furniture.size() > 24:
 				break
 
+## Colors everything below a node. Without a material it gets its own look back.
 func _tint(n: Node, m: Material) -> void:
 	if n is GeometryInstance3D:
-		n.material_override = m
+		if not n.has_meta("look"): n.set_meta("look", n.material_override)
+		n.material_override = m if m else n.get_meta("look")
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for c in n.get_children():
 		_tint(c, m)
@@ -690,6 +783,10 @@ func _bounds(kind: String, uid: int) -> Array:
 			h = {"tower": 0.48, "gpu_tower": 0.48, "laptop": 0.32, "nas": 0.27, "ups_small": 0.24}.get(d.type, 0.12)
 			w = {"tower": 0.26, "gpu_tower": 0.28, "usb_drive": 0.18, "ups_small": 0.2}.get(d.type, 0.42)
 		return [_furniture_transform(f.type, f.x, f.y, f.rot), AABB(info.pos + Vector3(-w / 2, 0, -info.d / 2), Vector3(w, h, info.d))]
+	if kind == "art":
+		var a := sim.find_art(uid)
+		var info := Content.item(a.type)
+		return [_wall(a.wall).node.transform * Transform3D(Basis(), _on_wall(a.type, a)), AABB(Vector3(-info.w / 2.0, -info.h / 2.0, -0.02), Vector3(info.w, info.h, 0.07))]
 	var f := sim.find_furniture(uid)
 	var s: Array = Content.furniture()[f.type].size
 	var high: float = Content.furniture()[f.type].get("height", HEIGHTS.get(f.type, 1.0))
@@ -754,6 +851,10 @@ func pick(screen: Vector2) -> Dictionary:
 		var hit := _ray_box(r, _bounds("furniture", f.uid))
 		if hit < best_furniture.d:
 			best_furniture = {"d": hit, "uid": f.uid}
+	for a in sim.art:
+		if not _wall(a.wall).node.visible: continue
+		var hit := _ray_box(r, _bounds("art", a.uid))
+		if hit < best_furniture.d and hit < best_device.d: return {"kind": "art", "uid": a.uid}
 	if best_device.d < INF and (best_furniture.uid == best_device.holder or best_device.d < best_furniture.d):
 		return {"kind": "device", "uid": best_device.uid}
 	if best_furniture.d < INF:

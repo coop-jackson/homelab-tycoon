@@ -99,7 +99,7 @@ func _page_main(v: Control) -> void:
 			b.size_flags_horizontal = SIZE_EXPAND_FILL
 			pair.add_child(b)
 		v.add_child(_space(2))
-		v.add_child(k.label("WASD pan, Q and E rotate, wheel zooms, middle mouse looks around. Space pauses, 1 to 3 set speed.", -4, "muted", false, true))
+		v.add_child(k.label("WASD move    Q E or right mouse spin    Wheel zoom    Space pause    1 2 3 speed", -4, "muted", false, true))
 		return
 	if host.has_world():
 		v.add_child(_big("Continue %s" % host.sim.world.name, host.resume, "accent"))

@@ -9,17 +9,17 @@
     {"id": "backbone", "name": "Backbone Peering",  "mbps": 80000, "setup": 3000000, "daily": 25000, "tier": 6, "blurb": "You no longer use the internet. You are part of it."}
   ],
   "upgrades": {
-    "circuit":    {"name": "Dedicated Circuit", "price": 450,  "tier": 1, "daily": 0, "power_boost": 0.5,  "blurb": "An electrician adds a new line. +50% power in every room."},
-    "monitoring": {"name": "Monitoring Dashboard", "price": 250, "tier": 1, "daily": 0, "blurb": "Graphs on a spare screen. You fix problems 35% faster."},
-    "backups":    {"name": "Automatic Backups", "price": 380,  "tier": 1, "daily": 0,  "blurb": "Drive failures cost less and happen half as often."},
-    "autoscale":  {"name": "Auto-Scaling", "price": 1500, "tier": 2, "daily": 0,  "blurb": "Services launch new units by themselves while there are customers waiting and room to run them."},
-    "patching":   {"name": "Automatic Updates", "price": 420,  "tier": 1, "daily": 0,  "blurb": "Bad updates become rare."},
-    "soundproof": {"name": "Soundproof Panels", "price": 160,  "tier": 1, "daily": 0,  "blurb": "No more noise complaints."},
+    "circuit":    {"name": "Dedicated Circuit", "does": "+50% grid power", "price": 450,  "tier": 1, "daily": 0, "power_boost": 0.5,  "blurb": "An electrician adds a new line. +50% power in every room."},
+    "monitoring": {"name": "Monitoring Dashboard", "does": "Repairs go 35% faster", "price": 250, "tier": 1, "daily": 0, "blurb": "Graphs on a spare screen. You fix problems 35% faster."},
+    "backups":    {"name": "Automatic Backups", "does": "Half as many drive failures", "price": 380,  "tier": 1, "daily": 0,  "blurb": "Drive failures cost less and happen half as often."},
+    "autoscale":  {"name": "Auto-Scaling", "does": "Launches new units by itself", "price": 1500, "tier": 2, "daily": 0,  "blurb": "Services launch new units by themselves while there are customers waiting and room to run them."},
+    "patching":   {"name": "Automatic Updates", "does": "Bad updates become rare", "price": 420,  "tier": 1, "daily": 0,  "blurb": "Bad updates become rare."},
+    "soundproof": {"name": "Soundproof Panels", "does": "No noise complaints", "price": 160,  "tier": 1, "daily": 0,  "blurb": "No more noise complaints."},
 
-    "second_line": {"name": "Second Fiber Line", "price": 22000, "tier": 4, "daily": 0, "protects": "fiber", "blurb": "Enters from the other side of the building. One digger cannot get both."},
-    "binder":     {"name": "Compliance Binder", "price": 14000,   "tier": 4, "daily": 0, "protects": "audit", "blurb": "Every rule, written down and color coded. Auditors leave smiling."},
-    "pumps":      {"name": "Backup Pumps",      "price": 26000,   "tier": 4, "daily": 0, "protects": "cooling", "blurb": "If one cooling pump stops, another one starts."},
-    "substation": {"name": "Own Substation",    "price": 9000000, "tier": 6, "daily": 0, "power_boost": 0.4, "blurb": "A private line from the power company. +40% power. It hums a little."},
-    "research":   {"name": "Research Lab",      "price": 12000000, "tier": 6, "daily": 0, "income_bonus": 0.05, "repeat": 1.35, "blurb": "Nobody asks what they do in there. +5% income from everything, every time you expand it."}
+    "second_line": {"name": "Second Fiber Line", "does": "Cut cables no longer stop you", "price": 22000, "tier": 4, "daily": 0, "protects": "fiber", "blurb": "Enters from the other side of the building. One digger cannot get both."},
+    "binder":     {"name": "Compliance Binder", "does": "Audits pass by themselves", "price": 14000,   "tier": 4, "daily": 0, "protects": "audit", "blurb": "Every rule, written down and color coded. Auditors leave smiling."},
+    "pumps":      {"name": "Backup Pumps", "does": "Cooling pumps no longer fail",      "price": 26000,   "tier": 4, "daily": 0, "protects": "cooling", "blurb": "If one cooling pump stops, another one starts."},
+    "substation": {"name": "Own Substation", "does": "+40% grid power",    "price": 9000000, "tier": 6, "daily": 0, "power_boost": 0.4, "blurb": "A private line from the power company. +40% power. It hums a little."},
+    "research":   {"name": "Research Lab", "does": "+5% income per level",      "price": 12000000, "tier": 6, "daily": 0, "income_bonus": 0.05, "repeat": 1.35, "blurb": "Nobody asks what they do in there. +5% income from everything, every time you expand it."}
   }
 }

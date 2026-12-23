@@ -1,64 +1,68 @@
 {
   "name": "Patchbury",
-  "tagline": "Population: enough. Wifi: improving.",
   "places": {
     "bedroom": {
-      "at": [-15.9, -4.4], "size": 2.0,
-      "address": "12 Maple Lane, second door on the left",
-      "text": "Your old room. The posters are staying, and so is the smell of warm dust.",
-      "past": "Someone turned it into a sewing room. The outlet still buzzes a little.",
+      "at": [
+        -15.9,
+        -4.4
+      ],
+      "size": 2.0,
       "area": "suburb"
     },
     "garage": {
-      "at": [-11.7, 3.5], "size": 2.3,
-      "address": "3 Elm Court, the door that squeaks",
-      "text": "Concrete floor, its own circuits, and only one spider that acts like the owner.",
-      "past": "A band rehearses here now. They are getting better, slowly.",
-      "arrive": "Bigger, colder, and nobody asks you to tidy up.",
-      "ride": "taxi", "area": "suburb"
+      "at": [
+        -11.7,
+        3.5
+      ],
+      "size": 2.3,
+      "ride": "taxi",
+      "area": "suburb"
     },
     "basement": {
-      "at": [-5.4, -4.5], "size": 2.4,
-      "address": "48 River Street, down the stairs, mind your head",
-      "text": "Cool, quiet, and the river is on the other side of the wall. Most days.",
-      "past": "It is a wine cellar now. The wine says it misses the blinking lights.",
-      "arrive": "Free cooling, thick walls, and neighbors who sleep well.",
-      "ride": "van", "area": "oldtown"
+      "at": [
+        -5.4,
+        -4.5
+      ],
+      "size": 2.4,
+      "ride": "van",
+      "area": "oldtown"
     },
     "office": {
-      "at": [4.8, 4.6], "size": 2.6,
-      "address": "Kettle Tower, 14th floor, Main Street",
-      "text": "A skyline, a front door with your name on it, and coffee that comes from a machine.",
-      "past": "A yoga studio moved in. They kept the coffee machine.",
-      "arrive": "You have an elevator now. Try not to press all the buttons.",
-      "ride": "van", "area": "downtown"
+      "at": [
+        4.8,
+        4.6
+      ],
+      "size": 2.6,
+      "ride": "van",
+      "area": "downtown"
     },
     "warehouse": {
-      "at": [12.5, -4.3], "size": 4.4,
-      "address": "Dock 7, Harbor Road",
-      "text": "So much floor that you could lose a forklift. Someone did.",
-      "past": "It stores rubber ducks now. Nobody knows who ordered them.",
-      "arrive": "Whole rows of racks fit in here. So do echoes. Echoes.",
-      "ride": "convoy", "area": "harbor"
+      "at": [
+        12.5,
+        -4.3
+      ],
+      "size": 4.4,
+      "ride": "convoy",
+      "area": "harbor"
     },
     "datacenter": {
-      "at": [17.1, 3.5], "size": 6.0,
-      "address": "1 Cloud Road, past the last cow",
-      "text": "Built for computers, with a few chairs for people. The cows are used to it.",
-      "past": "",
-      "arrive": "This is what the spare laptop dreamed of. The cows say hello.",
-      "ride": "convoy", "area": "fields"
+      "at": [
+        17.1,
+        3.5
+      ],
+      "size": 6.0,
+      "ride": "convoy",
+      "area": "fields"
     }
   },
   "ride": {
-    "title": "Moving day",
-    "to": "Destination: the {place}.",
-    "remarks": {
-      "taxi": ["\"Mind the bumps, please. There is a server on the roof.\"", "The driver asks what a NAS is. You have twenty minutes. It is not enough.", "The cat has the window seat. The cat always has the window seat."],
-      "van": ["Every rack is strapped down. Twice. Then once more.", "The cat is navigating. You have been past this fountain before.", "Something in the back just beeped. Nobody wants to look."],
-      "convoy": ["Truck two asks if it can honk. Truck two honks.", "Forty boxes say \"cables\". One of them is right.", "People wave. They think it is the circus."]
-    },
-    "skip": "Click or press any key to skip"
+    "title": "Moving day"
   },
-  "arrive": {"title": "Welcome to the {place}", "days": "Day {day}. The {before} was home for {days} days.", "first": "Day {day}. New keys, new neighborhood.", "new": "New here", "go": "Start unpacking"}
+  "arrive": {
+    "title": "Welcome to the {place}",
+    "days": "Day {day}. The {before} was home for {days} days.",
+    "first": "Day {day}. New keys, new neighborhood.",
+    "new": "New here",
+    "go": "Start unpacking"
+  }
 }

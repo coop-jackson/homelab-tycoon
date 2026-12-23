@@ -8,6 +8,8 @@ extends SceneTree
 ## pick=mini_pc selects a machine, sheet=mini_pc opens its data sheet in the shop, own=panel*3;battery*1 gives own power, loan=1 or 2, reviews=4.
 ## map=1 opens the city map, map=garage with that card, map=world with the offices in other cities. owned=1 buys the next place first.
 ## trip=0.1,0.5,0.9 shows moments of the ride to the next place, trip=end the welcome there.
+## look=3 selects one of the paintings from art=1 and goes close.
+## art=1 hangs paintings on every wall and brings in rugs and pieces of which there is only one. shelf=paintings opens that part of the decor shop.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
@@ -56,18 +58,23 @@ func _run() -> void:
 			if args.has("pick"):
 				for d in sim.devices.values():
 					if d.type == args.pick: main.world.select("device", d.uid)
-			main.hud._drawer.sheet_of = args.get("sheet", "")
 			if args.get("loan", "") != "":
 				sim.history = [90.0, 100.0, 110.0, 120.0, 130.0, 60.0, 140.0]
 				if args.loan == "2": sim.bank.take(1)
 			for source in args.get("own", "").split(";", false): sim.own_power[source.get_slice("*", 0)] = int(source.get_slice("*", 1))
 			if args.has("own"): sim.layout_changed.emit()
+			if args.has("art") and sim.art.is_empty(): hang_art(main, sim, int(args.art))
+			if args.has("look"):
+				main.world.select("art", sim.art[int(args.look)].uid)
+				main.world.focus_selection()
+			main.hud._drawer.sheet_of = args.get("sheet", "")
 			for n in int(args.get("reviews", "0")): sim.critics.write()
 			if tab != "":
 				main.hud.open_tab(tab)
 				if args.has("shop"):
 					main.hud._drawer.shop_filter = args.shop
 					main.hud._drawer.upgrade_filter = args.shop
+					main.hud._drawer.decor_filter = args.get("shelf", "furniture")
 					if args.shop in ["hosting", "storage", "ai"]: main.hud._drawer.path_filter = args.shop
 					main.hud._drawer.rebuild()
 			main.world.side_shift = main.hud.view_shift() if tab != "" else (0.0 if args.menu == "0" else -2.2)
@@ -194,8 +201,8 @@ func show_act(main: Node, act: String) -> void:
 	if act.begins_with("use:"):
 		# The first way to use it that works. Whoever plays along arrives at once, too.
 		for f in main.sim.furniture:
-			for use in people.uses.USES.get(f.type, []):
-				if f.type != act.trim_prefix("use:"): continue
+			for use in people.uses.ways(f.type):
+				if f.type != act.trim_prefix("use:") and f.type.get_slice(".", 0) != act.trim_prefix("use:"): continue
 				var plan: Dictionary = people.uses.use_plan(you, f, use)
 				if plan.is_empty(): continue
 				you.start(plan)
@@ -204,6 +211,13 @@ func show_act(main: Node, act: String) -> void:
 				you.skip_walk()
 				return
 		return
+	if act == "art":
+		for a in main.sim.art:
+			var plan: Dictionary = people.uses.picture_plan(you, a)
+			if plan.is_empty(): continue
+			you.start(plan)
+			you.skip_walk()
+			return
 	if act.begins_with("cat:"):
 		for spot in people.uses.cat_spots():
 			if spot[4].type == act.trim_prefix("cat:"):
@@ -362,3 +376,33 @@ static func demo_site(sim: Sim, stage: int) -> void:
 	sim.hours = 24.0 * [0, 0, 0, 0, 112, 171, 243][stage] + 15.0
 	sim.layout_changed.emit()
 	sim.economy_changed.emit()
+
+## Hangs pictures wherever they fit, and puts down rugs and unique pieces.
+static func hang_art(main: Node, sim: Sim, seed: int) -> void:
+	var Makers: GDScript = load("res://src/core/makers.gd")
+	var Content: GDScript = load("res://src/core/content.gd")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed
+	var stock: Array = Makers.data().collection.map(func(c): return "art:" + c.id)
+	for wall in ["z0", "x0", "z1", "x1"]:
+		var x := -sim.wall_length(wall) / 2.0 + 0.3
+		while x < sim.wall_length(wall) / 2.0 - 0.3:
+			var type: String = stock[dice.randi() % stock.size()] if dice.randf() < 0.6 else Makers.new_art(dice, 0)
+			var info: Dictionary = Content.item(type)
+			var up: float = maxf(1.55, info.h / 2.0 + 0.3)
+			var spot: float = x + info.w / 2.0
+			if sim.can_hang(type, wall, spot, up) and main.world._space(wall).room_for(spot, up, info.w, info.h) < INF:
+				sim.inventory[type] = 1
+				sim.hang(type, wall, spot, up)
+				x += info.w + 0.25
+			else: x += 0.2
+	var things: Array = Content.decor().keys().filter(func(t): return Content.item(t).get("flat", false)) + range(14).map(func(_i): return Makers.new_piece(dice, 0))
+	for type in things:
+		Content.learn(type)
+		for go in 60:
+			var x := dice.randi() % int(sim.room_data().size[0])
+			var y := dice.randi() % int(sim.room_data().size[1])
+			if not sim.can_place(type, x, y, 0): continue
+			sim.inventory[type] = 1
+			sim.place_furniture(type, x, y, 0)
+			break

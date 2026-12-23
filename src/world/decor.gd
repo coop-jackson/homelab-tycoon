@@ -5,12 +5,13 @@ const Kit := preload("res://src/world/kit.gd")
 const Shapes := preload("res://src/world/decor_models.gd")
 const Robot := preload("res://src/world/robot.gd")
 const Content := preload("res://src/core/content.gd")
+const Pieces := preload("res://src/world/pieces.gd")
 
 ## [kind, middle of its round, how far it swims, speed, start]
 const SCHOOL := [["fish_a", Vector3(-0.2, 0.68, 0.08), Vector3(0.48, 0.09, 0.07), 0.42, 0.0], ["fish_a", Vector3(-0.3, 0.6, 0.06), Vector3(0.4, 0.06, 0.08), 0.38, 0.9],
 	["fish_b", Vector3(0.25, 0.75, 0.09), Vector3(0.42, 0.06, 0.06), 0.55, 2.0], ["fish_c", Vector3(0.0, 0.7, 0.07), Vector3(0.6, 0.1, 0.08), 0.3, 3.6], ["fish_b", Vector3(-0.35, 0.78, 0.09), Vector3(0.36, 0.05, 0.06), 0.6, 4.4]]
 ## [color or "lamp", place, strength, reach]
-const LIGHTS := {"floor_lamp": ["lamp", Vector3(0, 1.02, 0), 0.8, 3.0], "arcade": ["#8fb4ff", Vector3(0, 1.0, 0.62), 0.5, 1.5], "fish_tank": ["#6fe0e8", Vector3(0, 0.6, 0.75), 0.3, 1.6],
+const LIGHTS := {"mushroom_lamp": ["#ff9a70", Vector3(0, 0.6, 0.3), 0.6, 2.2], "moon_lamp": ["#fff0cc", Vector3(0, 0.9, 0.35), 0.6, 2.4], "floor_lamp": ["lamp", Vector3(0, 1.02, 0), 0.8, 3.0], "arcade": ["#8fb4ff", Vector3(0, 1.0, 0.62), 0.5, 1.5], "fish_tank": ["#6fe0e8", Vector3(0, 0.6, 0.75), 0.3, 1.6],
 	"neon_sign": ["#ff6fb0", Vector3(0, 1.0, 0.7), 0.7, 2.6], "vending": ["#ffe2b0", Vector3(-0.08, 0.8, 1.0), 0.45, 2.0], "fountain": ["#6fdcf2", Vector3(0, 0.75, 0), 0.45, 2.0]}
 const RALLY := 0.62                       ## seconds from one paddle to the other
 
@@ -18,6 +19,7 @@ var type := ""
 var on := true
 var kit: Kit
 var robot: Robot
+var _world: Node                          ## for the clock, which shows the time of the game
 var rally := false                        ## two people play ping-pong
 var juggle := Vector3.INF                 ## one person keeps the ball up, here
 var beat := 0.0                           ## time of the ball
@@ -33,7 +35,7 @@ static func build(k: Kit, p_type: String, p_on := true) -> Node3D:
 
 ## Dark decor looks different while the power is out. The robot has a battery.
 static func needs_power(p_type: String) -> bool:
-	return Content.is_decor(p_type) and Content.decor()[p_type].get("watts", 0) > 0 and p_type != "robot_vacuum"
+	return Content.is_decor(p_type) and Content.item(p_type).get("watts", 0) > 0 and p_type != "robot_vacuum"
 
 func setup(k: Kit, p_type: String, p_on: bool) -> void:
 	kit = k
@@ -60,6 +62,13 @@ func setup(k: Kit, p_type: String, p_on: bool) -> void:
 		"rubber_duck": _add("duck", Vector3.ZERO)
 		"indoor_tree":
 			for i in 3: _add("fallen_leaf", Vector3.ZERO, "leaf%d" % i)
+		"big_globe":
+			_add("globe_ball", Pieces.GLOBE)
+			_part.globe_ball.rotation.z = -0.35
+		"tall_clock":
+			_add("clock_hour", Pieces.DIAL)
+			_add("clock_minute", Pieces.DIAL + Vector3(0, 0, 0.006))
+			_add("pendulum", Vector3(0, 0.93, 0.142))
 		"statue": _add("statue_laptop", Vector3(0, 0.775, 0)).scale = Vector3.ONE * 1.2
 		"robot_vacuum":
 			robot = Robot.new()
@@ -67,8 +76,9 @@ func setup(k: Kit, p_type: String, p_on: bool) -> void:
 			robot.add_child(Shapes.still(k, "robot"))
 			robot.add_child(Shapes.still(k, "robot_lights"))
 			add_child(robot)
-	if on and LIGHTS.has(type):
-		var l: Array = LIGHTS[type]
+	var shines: Array = LIGHTS.get(type, ["lamp", Vector3(0, 1.0, 0), 0.6, 2.4] if type.begins_with("piece:lamp") else [])
+	if on and not shines.is_empty():
+		var l := shines
 		var lamp := OmniLight3D.new()
 		Kit.inside_only(lamp)
 		lamp.position = l[1]
@@ -89,6 +99,7 @@ func _add(shape: String, at: Vector3, id := "") -> Node3D:
 
 ## Called once it stands in the room. Its transform is already set.
 func live(world: Node) -> void:
+	_world = world
 	if robot: robot.live(world, transform)
 
 ## Someone uses it for a moment.
@@ -128,6 +139,12 @@ func _process(delta: float) -> void:
 				leaf.rotation = Vector3(0.6 * sin(fall * 9.0) * (1.0 - fall), way + fall * 3.0, 0.5 * cos(fall * 8.0) * (1.0 - fall))
 				leaf.scale = Vector3.ONE * maxf(0.01, smoothstep(0.0, 0.05, u) * smoothstep(1.0, 0.94, u))
 		"statue": _part.statue_laptop.rotation.y = _t * 0.35
+		"big_globe": _part.globe_ball.rotate_object_local(Vector3.UP, delta * 0.25)
+		"tall_clock":
+			var h: float = _world.sim.hours if is_instance_valid(_world) else 10.15
+			_part.clock_hour.rotation.z = -h / 12.0 * TAU
+			_part.clock_minute.rotation.z = -h * TAU
+			_part.pendulum.rotation.z = 0.12 * sin(_t * 3.2)
 
 func _music(delta: float) -> void:
 	if on: _part.record.rotation.y -= delta * 3.5

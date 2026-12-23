@@ -30,7 +30,7 @@ static func add_parts(drawer: Control, type: String) -> void:
 	var parts: Dictionary = sim.bench.model(type).get("parts", {})
 	if parts.is_empty(): return
 	var many := sim.owned(type)
-	drawer._heading("Better parts", "Fitted in %s, and in all you buy later." % ("the one you own" if many == 1 else "all %d you own" % many))
+	drawer._heading("Better parts", "" if many < 2 else "For all %d" % many)
 	for part in parts:
 		var kind: Dictionary = sim.bench.kind(part)
 		var v: Control = drawer._card()

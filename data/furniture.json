@@ -18,7 +18,7 @@
 
   "row_ac":     {"name": "Row Cooling Unit", "size": [2, 1], "slots": 0, "accepts": [], "price": 17000, "tier": 4, "cooling": 25000, "watts": 2000,
                  "blurb": "Keeps a whole row of racks cool. Popular meeting spot in summer."},
-  "generator":  {"name": "Diesel Generator", "size": [2, 1], "slots": 0, "accepts": [], "price": 45000, "tier": 4, "protects": ["grid", "power"],
+  "generator":  {"name": "Diesel Generator", "does": "Covers power cuts", "size": [2, 1], "slots": 0, "accepts": [], "price": 45000, "tier": 4, "protects": ["grid", "power"],
                  "blurb": "Takes over when the power grid gives up. Covers the whole building."},
   "chiller":    {"name": "Chiller Plant", "size": [2, 2], "slots": 0, "accepts": [], "price": 160000, "tier": 5, "cooling": 100000, "watts": 6000,
                  "blurb": "Industrial cooling with two huge fans. Hold on to your hat."},

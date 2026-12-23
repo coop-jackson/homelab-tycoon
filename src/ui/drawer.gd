@@ -7,6 +7,7 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Looks := preload("res://src/core/looks.gd")
 const SpecSheet := preload("res://src/ui/spec_sheet.gd")
 const PowerPage := preload("res://src/ui/power_page.gd")
+const DecorPage := preload("res://src/ui/decor_page.gd")
 
 const PATH_ICONS := {"hosting": "globe", "storage": "database", "ai": "sparkles", "leasing": "key-round"}
 const PATH_NEED := {"cores": "cpu", "tb": "hard-drive", "gpu": "gpu", "mbps": "wifi"}
@@ -27,6 +28,7 @@ var _sure := {"id": "", "at": 0}     ## the button that waits for a second press
 var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
 var _clock := 0.0
+var decor_filter := "furniture"      ## what the decor section shows: furniture, paintings, rugs or unique
 var shop_filter := "compute"
 var sheet_of := ""                 ## the machine in the shop whose data sheet is open
 var path_filter := "hosting"       ## which services are on screen
@@ -129,6 +131,7 @@ func _card(parent: Node = null) -> VBoxContainer:
 	p.add_child(v)
 	return v
 
+## Cards show what helps to decide. Everything else waits in the tooltip.
 func _heading(text: String, note := "") -> void:
 	var v := k.col(0)
 	v.add_child(k.label(text, 2, "text", true))
@@ -136,7 +139,13 @@ func _heading(text: String, note := "") -> void:
 		v.add_child(k.label(note, -2, "muted", false, true))
 	body.add_child(v)
 
-func _thumb(type: String, size := 66) -> TextureRect:
+func _thumb(type: String, size := 66) -> Control:
+	if Content.is_art(type):
+		var hung := CenterContainer.new()
+		hung.custom_minimum_size = Vector2(size, size)
+		hung.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hung.add_child(DecorPage.picture(self, type, Vector2(size, size)))
+		return hung
 	var t := TextureRect.new()
 	t.texture = hud.thumbs.texture(type)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -176,7 +185,7 @@ func _stat_chips(type: String) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
 	flow.add_theme_constant_override("v_separation", 2)
-	var i: Dictionary = _sim().bench.hw(type) if not Content.is_furniture(type) else Content.item(type)
+	var i: Dictionary = _sim().bench.hw(type) if Content.hardware().has(type) else Content.item(type)
 	var totals := {"cores": 0.0, "tb": 0.0, "gpu": 0.0}     # what a ready-made rack holds
 	if i.get("cores", 0) > 0: flow.add_child(k.chip("cpu", needs_text("cores", i.cores)))
 	if i.get("tb", 0) > 0: flow.add_child(k.chip("hard-drive", amount(i.tb) + " TB"))
@@ -189,9 +198,9 @@ func _stat_chips(type: String) -> HFlowContainer:
 	if i.get("gpu", 0) > 0: flow.add_child(k.chip("gpu", needs_text("gpu", i.gpu)))
 	if i.get("comfort", 0) > 0: flow.add_child(k.chip("heart", "+%d comfort" % i.comfort))
 	if i.get("cooling", 0) > 0: flow.add_child(k.chip("thermometer", "+%s cooling" % with_unit(i.cooling, "W")))
-	if i.get("slots", 0) > 0 and Content.is_furniture(type): flow.add_child(k.chip("package", "%d slots" % i.slots))
+	if i.get("slots", 0) > 0 and not Content.hardware().has(type): flow.add_child(k.chip("package", "%d slots" % i.slots))
 	if _sim().watts_of(type) > 0: flow.add_child(k.chip("zap", with_unit(_sim().watts_of(type), "W")))
-	if i.has("slots") and not Content.is_furniture(type) and i.slots > 1: flow.add_child(k.chip("package", "%d slots tall" % i.slots))
+	if Content.hardware().has(type) and i.slots > 1: flow.add_child(k.chip("package", "%d slots tall" % i.slots))
 	return flow
 
 ## Greys out a button while the price is out of reach, and says how much is missing.
@@ -239,7 +248,7 @@ func _tab_shop() -> void:
 		"storage": ["Storage", ["usb_drive", "nas", "storage_2u", "storage_4u"]],
 		"racks": ["Racks", ["shelf", "mini_rack", "open_rack", "full_rack", "desk", "kit_compute", "kit_storage", "kit_gpu"]],
 		"support": ["Support", ["firewall", "ups_small", "ups_rack", "switch", "generator", "fan", "portable_ac", "rack_ac", "row_ac", "chiller", "quantum"]],
-		"decor": ["Decor", Content.decor().keys()]}
+		"decor": ["Decor", []]}
 	# What you own but did not place yet comes first.
 	var boxes := 0
 	for type in sim.inventory: boxes += sim.inventory[type]
@@ -253,8 +262,11 @@ func _tab_shop() -> void:
 	if shop_filter == "boxes":
 		_boxes()
 		return
-	if shop_filter == "decor": _comfort()
-	else: _bulk_switch()
+	if shop_filter == "decor":
+		_comfort()
+		DecorPage.build(self)
+		return
+	_bulk_switch()
 	# Gear for the current room comes first, so nobody scrolls past laptops in a data center.
 	var types: Array = groups[shop_filter][1].duplicate()
 	if sim.room >= 3:
@@ -278,15 +290,14 @@ func _tab_shop() -> void:
 			var more := k.button("", func(): sheet_of = "" if sheet_of == type else type; rebuild(), "accent" if sheet_of == type else "ghost", "info", "What is inside")
 			more.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			named.add_child(more)
-		info.add_child(k.label(item.blurb, -3, "muted", false, true))
+		if item.has("does"): info.add_child(k.label(item.does, -2, "muted", false, true))
 		var bottom := k.row()
 		v.add_child(bottom)
 		var chips := _stat_chips(type)
 		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bottom.add_child(chips)
-		if item.has("nerd"):
-			(v.get_parent() as Control).tooltip_text = "Nerd note: " + item.nerd
+		(v.get_parent() as Control).tooltip_text = item.blurb
 		if sheet_of == type:
 			v.move_child(bottom, -1)
 			var inside := k.col(6)
@@ -295,7 +306,7 @@ func _tab_shop() -> void:
 			SpecSheet.add_rows(self, inside, type)
 			inside.add_child(k.label(item.nerd, -3, "muted", false, true))
 		if sim.item_unlocked(type):
-			var many := 1 if item.get("unique", false) or shop_filter == "decor" else bulk
+			var many := 1 if item.get("unique", false) else bulk
 			var b := k.button(("" if many == 1 else "%d for " % many) + "$" + Sim.commas(item.price * many), func(): hud.buy(type, many), "accent")
 			_afford(b, item.price * many)
 			marks["buy:" + type] = b
@@ -341,7 +352,7 @@ func _comfort() -> void:
 	b.warn_at = 9.0
 	b.put(minf(points, full), full)
 	v.add_child(b)
-	v.add_child(k.label("Your own work goes %s%% faster and your reputation grows quicker. At %d comfort this reaches its best, %d%%. More of the same item counts less." % [amount(snappedf(sim.comfort_bonus() * 100.0, 0.1)), full, rules.most * 100.0], -3, "muted", false, true))
+	v.add_child(k.label("Your work: +%s%% speed" % amount(snappedf(sim.comfort_bonus() * 100.0, 0.1)), -2, "muted"))
 
 ## Everything you own that stands nowhere yet.
 func _boxes() -> void:
@@ -359,9 +370,9 @@ func _boxes() -> void:
 		info.add_child(_stat_chips(type))
 		var acts := k.row()
 		v.add_child(acts)
-		marks["place:" + type] = k.button("Place", func(): hud.world.start_placement(type), "accent", "move")
+		marks["place:" + type] = k.button("Hang" if Content.is_art(type) else "Place", func(): hud.world.start_placement(type), "accent", "move")
 		acts.add_child(marks["place:" + type])
-		if sim.inventory[type] > 1 and not Content.is_furniture(type):
+		if sim.inventory[type] > 1 and Content.hardware().has(type):
 			acts.add_child(k.button("Place all", func(): _place_all(type), "normal", "", "Fills the first free spots"))
 		acts.add_child(k.gap())
 		var many := mini(bulk, sim.inventory[type])
@@ -411,7 +422,7 @@ func _path_header(path: String) -> void:
 			b.get_parent().tooltip_text = "$%s of $%s earned toward level %d" % [Sim.commas(sim.path_xp[path]), Sim.commas(Sim.PATH_LEVELS[l]), l + 1]
 		else:
 			b.put(1, 1))
-	v.add_child(k.label(p.blurb, -3, "muted", false, true))
+	v.tooltip_text = p.blurb
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	if path != "leasing": _prices(path, v)
 	var picked := sim.picked_specialties(path)
@@ -440,16 +451,15 @@ func _prices(path: String, v: Control) -> void:
 			r.add_child(b)
 	var said := sim.reviews.filter(func(e): return e.path == path)
 	if said.is_empty(): return
+	# Only the stars. What people wrote is there for whoever wants to know.
 	var line := k.row(6)
-	line.tooltip_text = "Day %d" % said[0].day
+	line.tooltip_text = "\n".join(said.map(func(e): return "\"%s\" %s" % [e.text, e.who]))
+	line.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(line)
-	var stars := k.row(0)
-	stars.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	line.add_child(stars)
-	for n in 5: stars.add_child(k.icon("star", 13, "accent" if n < said[0].stars else "muted"))
-	var words := k.label("\"%s\" %s" % [said[0].text, said[0].who], -3, "muted", false, true)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(words)
+	line.add_child(k.label("Reviews", -2, "muted"))
+	line.add_child(k.gap())
+	var score := roundi(said.reduce(func(sum, e): return sum + float(e.stars), 0.0) / said.size())
+	for n in 5: line.add_child(k.icon("star", 15, "accent" if n < score else "muted"))
 
 ## Two options, pick one. The other is gone for this game, so both say plainly what they do.
 func _specialty_card(path: String) -> void:
@@ -503,8 +513,6 @@ func _service_card(id: String) -> void:
 	head.add_child(k.gap())
 	var pay := k.label("", 0, "good", true)
 	head.add_child(pay)
-	var blurb := k.label(s.blurb, -3, "muted", false, true)
-	v.add_child(blurb)
 	var fill := k.bar("good", 5)
 	fill.warn_at = 9.0
 	v.add_child(fill)
@@ -535,7 +543,6 @@ func _service_card(id: String) -> void:
 		var wanted: int = sim.wanted_units(id)
 		more.visible = wanted > maxi(bulk, 2) and n > 0
 		more.text = "Launch %d, all of them would sell" % wanted
-		blurb.visible = n == 0
 		fill.visible = n > 0
 		minus.visible = n > 0
 		count.visible = n > 0
@@ -572,9 +579,9 @@ func _tab_offers() -> void:
 			var j: Dictionary = sim.jobs[n]
 			_work_line(v, j, j.label, "accent" if n == 0 else "muted")
 		for j in sim.staff_jobs: _work_line(v, j, "%s, %s" % [j.label, Content.staff()[j.who].name], "good")
-	_heading("Quick jobs", "Cash for a few hours of your time.")
+	_heading("Quick jobs")
 	if sim.gig_offers.is_empty():
-		body.add_child(k.label("Nobody needs help right now.", -1, "muted"))
+		body.add_child(k.label("None right now", -1, "muted"))
 	for g in sim.gig_offers:
 		var v := _card()
 		v.add_child(k.label(g.name, 0, "text", true, true))
@@ -646,7 +653,7 @@ func _tenants() -> void:
 			sign.disabled = lacking != ""
 			sign.tooltip_text = "" if lacking == "" else "Not enough free " + lacking)
 	if sim.leases.is_empty() and sim.lease_offers.is_empty():
-		body.add_child(k.label("Nobody rents from you yet. Offers come by themselves.", -1, "muted", false, true))
+		body.add_child(k.label("None yet", -1, "muted"))
 	# Signed ones are one line each. They pay without any help from you.
 	if not sim.leases.is_empty():
 		var list := _card()
@@ -716,7 +723,7 @@ func _upgrade_internet() -> void:
 		head.add_child(k.label(p.name, 0, "text", true))
 		head.add_child(k.gap())
 		head.add_child(k.label(with_unit(p.mbps, "Mbps"), -1, "muted"))
-		v.add_child(k.label(p.blurb, -3, "muted", false, true))
+		(v.get_parent() as Control).tooltip_text = p.blurb
 		var foot := k.row()
 		v.add_child(foot)
 		foot.add_child(k.chip("dollar-sign", "%s/day" % Sim.commas(p.daily)))
@@ -734,7 +741,6 @@ func _upgrade_internet() -> void:
 
 func _upgrade_staff() -> void:
 	var sim := _sim()
-	body.add_child(k.label("They work around the clock and get paid every day.", -2, "muted", false, true))
 	for id in Content.staff():
 		var who: Dictionary = Content.staff()[id]
 		var foot := _offer(who, sim.staff.has(id), who.price, "Hire for $", func(): sim.hire(id), func(): sim.dismiss(id))
@@ -758,7 +764,8 @@ func _offer(info: Dictionary, have: bool, price: float, verb: String, buy: Calla
 	if level > 0:
 		head.add_child(k.gap())
 		head.add_child(k.label("Level %d" % level, -1, "accent", true))
-	v.add_child(k.label(info.blurb, -3, "muted", false, true))
+	(v.get_parent() as Control).tooltip_text = info.blurb
+	v.add_child(k.label(info.get("does", info.blurb), -2, "muted", false, true))
 	var foot := k.row()
 	v.add_child(foot)
 	if info.get("daily", 0) > 0:
@@ -782,7 +789,7 @@ func _offer(info: Dictionary, have: bool, price: float, verb: String, buy: Calla
 ## Every lab in town by daily income, with yours in between.
 func _ranking() -> void:
 	var sim := _sim()
-	_heading("Ranking", "Labs by income per day, averaged over three days.")
+	_heading("Ranking")
 	var v := _card()
 	v.add_theme_constant_override("separation", 3)
 	var all := Content.rivals().map(func(r): return {"name": r.name, "income": sim.rival_income(r), "text": r.text, "you": false})
@@ -846,7 +853,7 @@ func _tab_finance() -> void:
 			_set_money(lines[cost], -i.costs[cost])
 			(lines[cost].get_parent() as Control).visible = i.costs[cost] != 0.0
 		_set_money(lines.net, i.net))
-	_heading("Last 30 days", "Cash gained or lost each day, gigs and repairs included.")
+	_heading("Last 30 days")
 	var chart := Control.new()
 	chart.custom_minimum_size = Vector2(0, 150)
 	chart.draw.connect(func(): _draw_history(chart))
@@ -858,7 +865,7 @@ func _tab_finance() -> void:
 func _loans() -> void:
 	var sim := _sim()
 	if not sim.bank.open() and sim.stats.total_earned < 300.0 and sim.room == 0: return
-	_heading("Bank", "Money now, paid back over %d days." % Sim.Bank.DAYS)
+	_heading("Loan")
 	var v := _card()
 	if sim.bank.open():
 		var head := k.row(8)
@@ -884,7 +891,7 @@ func _loans() -> void:
 			pay.disabled = sim.money < sim.bank.early_price())
 		return
 	if not sim.bank.ready():
-		v.add_child(k.label("Come back after a few days with a profit.", -2, "muted", false, true))
+		v.add_child(k.label("After five days with a profit", -1, "muted"))
 		return
 	for n in Sim.Bank.SIZES.size():
 		var r := k.row(8)
@@ -893,7 +900,7 @@ func _loans() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(info)
 		info.add_child(k.label(Sim.Bank.SIZES[n].name, -1, "text", true))
-		info.add_child(k.label("$%s a day" % Sim.commas(sim.bank.total(n) / Sim.Bank.DAYS), -3, "muted"))
+		info.add_child(k.label("$%s a day for %d days" % [Sim.commas(sim.bank.total(n) / Sim.Bank.DAYS), Sim.Bank.DAYS], -3, "muted"))
 		r.add_child(k.button("Get $%s" % Sim.commas(sim.bank.amount(n)), func(): sim.bank.take(n), "normal"))
 
 func _money_line(parent: Control, icon_name: String, text: String) -> Label:
@@ -944,8 +951,9 @@ func _tab_inspect() -> void:
 			body.add_child(k.chip("check", "Running", "good") if not sim.lab_down() else k.chip("zap", "No power", "bad"))
 		else:
 			body.add_child(hud.incident_card(trouble, k))
-		body.add_child(k.label(hw.blurb, -1, "text", false, true))
+		big.tooltip_text = hw.blurb
 		body.add_child(_stat_chips(d.type))
+		if hw.has("does"): body.add_child(k.label(hw.does, -1, "text", false, true))
 		var note := _card()
 		note.add_child(k.label("What is inside", -2, "accent", true))
 		SpecSheet.add_rows(self, note, d.type)
@@ -958,7 +966,7 @@ func _tab_inspect() -> void:
 		var info: Dictionary = Content.furniture()[f.type]
 		title.text = info.name
 		body.add_child(_thumb(f.type, 150))
-		body.add_child(k.label(info.blurb, -1, "text", false, true))
+		if info.has("does"): body.add_child(k.label(info.does, -1, "text", false, true))
 		body.add_child(_stat_chips(f.type))
 		var seen := {}
 		for slot in f.slots:
@@ -973,5 +981,21 @@ func _tab_inspect() -> void:
 		body.add_child(acts)
 		acts.add_child(k.button("Move", func(): hud.world.start_move(f.uid), "accent", "move", "Everything on it comes along"))
 		acts.add_child(k.button("Put away (X)", func(): sim.store_furniture(f.uid), "normal", "package", "It and everything on it goes to your boxes"))
+	elif sel.kind == "art" and not sim.find_art(sel.uid).is_empty():
+		var a := sim.find_art(sel.uid)
+		var info := Content.item(a.type)
+		title.text = info.name
+		var big := CenterContainer.new()
+		big.custom_minimum_size.y = 220
+		big.tooltip_text = info.blurb
+		big.add_child(DecorPage.picture(self, a.type, Vector2(300, 240)))
+		body.add_child(big)
+		body.add_child(k.label(info.by, -1, "muted"))
+		if info.get("rank", 0) > 0: body.add_child(k.chip("star", Content.Makers.data().ranks[info.rank].name, "accent"))
+		body.add_child(_stat_chips(a.type))
+		var acts := k.row()
+		body.add_child(acts)
+		acts.add_child(k.button("Move", func(): hud.world.start_move(a.uid), "accent", "move"))
+		acts.add_child(k.button("Put away (X)", func(): sim.take_down(a.uid), "normal", "package"))
 	else:
 		_empty("circle-help", "Click something in the room to see its details.")

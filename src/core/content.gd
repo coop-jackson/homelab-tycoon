@@ -1,6 +1,7 @@
 extends RefCounted
 ## Loads the JSON files in data/. Everything the player can buy, sell or break is defined there.
 
+const Makers := preload("res://src/core/makers.gd")
 const SITE_PRICE := 15.0e6           ## the first office in another city
 const SITE_GROWTH := 1.7             ## how much more every further one costs
 
@@ -42,11 +43,24 @@ static func furniture() -> Dictionary:
 	return _cache["all_furniture"]
 
 static func is_decor(type: String) -> bool:
-	return decor().has(type)
+	return decor().has(type) or Makers.is_piece(type)
+
+## Furniture of which there is only one joins the list when somebody first asks for it.
+static func learn(type: String) -> void:
+	if Makers.is_piece(type) and not furniture().has(type) and not Makers.info(type).is_empty(): furniture()[type] = Makers.info(type)
+
+static func is_art(type: String) -> bool: return Makers.is_art(type)
+
+## Is this a thing at all? For saves.
+static func known(type: String) -> bool:
+	if Makers.is_made(type): return not Makers.info(type).is_empty()
+	return hardware().has(type) or furniture().has(type)
 
 ## Hardware and furniture share one inventory, so look the item up in both.
 static func item(type: String) -> Dictionary:
+	if Makers.is_made(type): return Makers.info(type)
 	return hardware()[type] if hardware().has(type) else furniture()[type]
 
 static func is_furniture(type: String) -> bool:
+	learn(type)
 	return furniture().has(type)

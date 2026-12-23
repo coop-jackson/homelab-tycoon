@@ -479,6 +479,8 @@ func _put_away_selection() -> void:
 	var sel: Dictionary = world.selection
 	if sel.kind == "device":
 		sim.unmount(sel.uid)
+	elif sel.kind == "art":
+		sim.take_down(sel.uid)
 	elif sel.kind == "furniture":
 		# One key press must not take a full rack offline.
 		var f := sim.find_furniture(sel.uid)
@@ -522,17 +524,18 @@ func _on_placement(type: String) -> void:
 	if type != "":
 		var item: Dictionary = Content.item(type)
 		if world.mode == "move":
-			_place_text.text = "Moving %s. Click a tile. R rotates, right-click cancels." % item.name
+			_place_text.text = item.name + ("" if Content.is_art(type) else "     R rotate")
 		else:
-			_place_text.text = "Placing %s. Click a %s" % [item.name, "tile. R rotates, right-click cancels." if Content.is_furniture(type) else "glowing spot. Right-click cancels."]
+			_place_text.text = item.name + ("     R rotate" if Content.is_furniture(type) else "")
 			# One thing at a time: the first goals teach placing, buying several comes later.
-			if sim.goal_index > 5:
-				_place_text.text += "\nShift-click buys another for $%s." % Sim.commas(item.price)
-			if sim.inventory.get(type, 0) > 1 and not Content.is_furniture(type):
-				_place_text.text += "\nEnter puts all %d into free spots." % sim.inventory[type]
+			if sim.goal_index > 5 and not item.get("one", false) and not item.get("unique", false):
+				_place_text.text += "     Shift another, $%s" % Sim.commas(item.price)
+			if sim.inventory.get(type, 0) > 1 and Content.hardware().has(type):
+				_place_text.text += "     Enter all %d" % sim.inventory[type]
 
+## Buys something and puts it into the hand. Things of which there is only one come from the gallery.
 func buy(type: String, count := 1) -> void:
-	if sim.buy(type, count):
+	if sim.buy_unique(type) if sim.gallery.has(type) else sim.buy(type, count):
 		world.start_placement(type)
 
 
@@ -685,6 +688,7 @@ func _update_goal() -> void:
 	_goal_box.visible = sim.incidents.size() < 3
 	_goal_text.text = g.text
 	_goal_hint.text = g.without if g.has("needs") and sim.owned(g.needs) == 0 else g.hint
+	_goal_hint.visible = _goal_hint.text != ""
 	_goal_quiet.visible = guide != null and guide.on()
 	# A goal that is one single thing needs no bar.
 	var far := sim.goal_progress()

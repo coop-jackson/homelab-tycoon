@@ -51,6 +51,29 @@
     "fountain":      {"name": "Cloud Fountain", "size": [2, 2], "height": 2.0, "price": 900000, "tier": 6, "comfort": 18, "watts": 900,
                       "blurb": "It rains from the cloud. The engineers had to sit down for a minute."},
     "statue":        {"name": "Statue of the First Laptop", "size": [1, 1], "height": 1.75, "price": 2500000, "tier": 6, "comfort": 15, "unique": true,
-                      "blurb": "Solid bronze, crack in the lid included. It turns, so everyone gets a good look."}
+                      "blurb": "Solid bronze, crack in the lid included. It turns, so everyone gets a good look."},
+
+    "cactus":        {"name": "Cactus", "size": [1, 1], "height": 1.25, "price": 38, "tier": 1, "comfort": 3, "new": true, "blurb": "Blooms once a year, on a day it picks itself."},
+    "spool_table":   {"name": "Cable Spool Table", "size": [1, 1], "height": 0.6, "price": 40, "tier": 1, "comfort": 3, "new": true, "blurb": "Came with forty meters of cable."},
+    "keycap_stool":  {"name": "Escape Stool", "size": [1, 1], "height": 0.45, "price": 55, "tier": 1, "comfort": 4, "new": true, "blurb": "Sit on it to leave a meeting."},
+    "mushroom_lamp": {"name": "Mushroom Lamp", "size": [1, 1], "height": 1.0, "price": 65, "tier": 1, "comfort": 4, "watts": 8, "new": true, "blurb": "Glows in the dark, and everywhere else."},
+    "floppy_table":  {"name": "Floppy Table", "size": [1, 1], "height": 0.5, "price": 85, "tier": 1, "comfort": 4, "new": true, "blurb": "Holds 1.44 megabytes or six mugs."},
+    "moon_lamp":     {"name": "Moon Lamp", "size": [1, 1], "height": 1.15, "price": 90, "tier": 1, "comfort": 5, "watts": 8, "new": true, "blurb": "Always full."},
+    "marble_cat":    {"name": "Marble Cat", "size": [1, 1], "height": 1.2, "price": 120, "tier": 1, "comfort": 5, "new": true, "blurb": "The original refuses to look at it."},
+    "donut_tower":   {"name": "Donut Tower", "size": [1, 1], "height": 1.0, "price": 150, "tier": 1, "comfort": 5, "new": true, "blurb": "Five donuts, zero calories."},
+    "egg_chair":     {"name": "Egg Chair", "size": [1, 1], "height": 1.2, "price": 180, "tier": 1, "comfort": 7, "new": true, "blurb": "Quiet inside."},
+    "bonsai":        {"name": "Bonsai", "size": [1, 1], "height": 1.15, "price": 210, "tier": 1, "comfort": 6, "new": true, "blurb": "A very old tree, compressed."},
+    "big_globe":     {"name": "Big Globe", "size": [1, 1], "height": 1.0, "price": 240, "tier": 2, "comfort": 6, "new": true, "blurb": "Still turning."},
+    "tall_clock":    {"name": "Grandfather Clock", "size": [1, 1], "height": 1.7, "price": 320, "tier": 2, "comfort": 7, "new": true, "blurb": "Always right. Synced by hand."},
+    "cloud_sofa":    {"name": "Cloud Sofa", "size": [2, 1], "height": 0.9, "price": 750, "tier": 2, "comfort": 10, "new": true, "blurb": "The most reliable cloud in the building."},
+    "piano":         {"name": "Piano", "size": [2, 1], "height": 1.2, "price": 1900, "tier": 3, "comfort": 11, "new": true, "blurb": "Eighty-eight keys, no space bar."},
+    "golden_server": {"name": "Golden Server", "size": [1, 1], "height": 1.15, "price": 380000, "tier": 5, "comfort": 12, "new": true, "blurb": "Runs one website. Very, very well."},
+
+    "rug_blocks":    {"name": "Block Rug", "size": [2, 2], "height": 0.03, "price": 60, "tier": 1, "comfort": 4, "flat": true, "rug": {"style": 1, "seed": 4.7, "pal": 0}, "blurb": ""},
+    "rug_round":     {"name": "Round Rug", "size": [2, 2], "height": 0.03, "price": 70, "tier": 1, "comfort": 4, "flat": true, "rug": {"style": 9, "seed": 35.3, "pal": 10, "round": true}, "blurb": ""},
+    "rug_runner":    {"name": "River Runner", "size": [2, 1], "height": 0.03, "price": 45, "tier": 1, "comfort": 3, "flat": true, "rug": {"style": 2, "seed": 8.4, "pal": 7}, "blurb": ""},
+    "rug_waves":     {"name": "Wave Rug", "size": [2, 1], "height": 0.03, "price": 55, "tier": 1, "comfort": 3, "flat": true, "rug": {"style": 14, "seed": 52.8, "pal": 11}, "blurb": ""},
+    "rug_mosaic":    {"name": "Mosaic Rug", "size": [3, 2], "height": 0.03, "price": 140, "tier": 2, "comfort": 6, "flat": true, "rug": {"style": 12, "seed": 45.4, "pal": 1}, "blurb": ""},
+    "rug_cables":    {"name": "Cable Rug", "size": [3, 2], "height": 0.03, "price": 220, "tier": 2, "comfort": 6, "flat": true, "rug": {"style": 19, "seed": 72.3, "pal": 5}, "blurb": ""}
   }
 }

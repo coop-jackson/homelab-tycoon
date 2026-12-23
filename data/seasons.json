@@ -2,12 +2,12 @@
   "days": 15,
   "list": [
     {"id": "spring", "name": "Spring", "icon": "flower-2", "cooling": 1.0,  "demand": {"hosting": 1.1},
-     "text": "Everyone starts new projects. Hosting demand is 10% higher."},
+     "text": "Hosting demand +10%."},
     {"id": "summer", "name": "Summer", "icon": "sun",      "cooling": 0.85, "demand": {"ai": 1.1},
-     "text": "Hot days. Cooling is 15% weaker, and film studios are busy: AI and render demand is 10% higher."},
+     "text": "Cooling -15%. AI and render demand +10%."},
     {"id": "autumn", "name": "Autumn", "icon": "leaf",     "cooling": 1.0,  "demand": {"storage": 1.1},
-     "text": "People sort their holiday photos. Storage demand is 10% higher."},
+     "text": "Storage demand +10%."},
     {"id": "winter", "name": "Winter", "icon": "snowflake", "cooling": 1.25, "demand": {},
-     "text": "Open a window and the cooling is free. Well, 25% of it."}
+     "text": "Cooling +25%."}
   ]
 }

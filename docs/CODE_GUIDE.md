@@ -98,6 +98,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `bank.gd` | Loans |
 | `reviews.gd` | What customers write about the lab |
 | `content.gd` | Reads the files in `data/` and hands them out |
+| `makers.gd` | Paintings and unique furniture: turns a short code into a thing with a name, a maker and a price |
 | `looks.gd` | What a person can look like, and random people |
 | `worlds.gd` | The list of saved worlds and their backups |
 | `album.gd` | The pictures that belong to a world |
@@ -135,6 +136,8 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `robot.gd` | Dusty, the robot vacuum |
 | `decor.gd` | One piece of decor and its moving parts |
 | `decor_models.gd` | What every piece of decor looks like |
+| `pieces.gd` | Furniture just for looks, rugs, framed paintings, and pieces from the gallery that are built from a number |
+| `wall_space.gd` | Finds out where a wall is free, so pictures do not cover windows and shelves |
 | `decor_use.gd` | What people and the cat can do with decor |
 
 ### `src/ui/` : the interface
@@ -144,6 +147,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `hud.gd` | The screen during the game: money, meters, main buttons, problem cards, messages |
 | `drawer.gd` | The side panel with all its pages: Shop, Services, Offers, Upgrades, Finances, Awards |
 | `spec_sheet.gd` | The data sheet of a machine and its better parts |
+| `decor_page.gd` | The decor section of the shop: furniture, paintings, rugs, one of a kind |
 | `power_page.gd` | The page about power: grid, solar panels, batteries |
 | `menu.gd` | Title screen, pause menu, list of worlds, new world, album |
 | `layouts.gd` | Where the parts sit in each of the four interface designs |
@@ -173,6 +177,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `power.json` | Solar panels, turbines, generators and batteries |
 | `furniture.json` | Desks, racks, fans, air conditioning |
 | `decor.json` | Decor and how much comfort it gives |
+| `art.json` | Paintings with their titles, colors, sizes, and the words for names in the gallery |
 | `services.json` | What you can sell: services, leases and gigs, with prices and demand |
 | `specialties.json` | The choices when a line of business levels up |
 | `city.json` | Places on the city map, addresses, and what is said on moving day |
@@ -204,6 +209,9 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `person.gdshader` | Skin, hair and clothes |
 | `screen.gdshader` | Computer screens |
 | `led.gdshader` | Blinking lights |
+| `art.gdshaderinc` | How the 20 kinds of paintings are drawn |
+| `art.gdshader` | Paintings on the wall and rugs on the floor |
+| `art_flat.gdshader` | The same paintings in the shop |
 | `decor_glow.gdshader` | Lamps and the arcade game |
 | `decor_water.gdshader` | The fish tank and other water |
 | `ground.gdshader` | The soft background under the room |

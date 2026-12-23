@@ -48,6 +48,8 @@
   "fountain": ["I wished for uptime.", "One coin per nine."],
   "statue":  ["Two cores and a dream.", "You were always enough, little laptop."],
   "neon_sign": ["Hello to you too, sign."],
+  "art":     ["I like the colors.", "Is it upside down?", "It really ties the racks together."],
+  "piano":   ["I only know the startup sound."],
   "crew": {
     "helper":     ["Point me at something broken!", "I brought snacks.", "I'm learning so much!"],
     "front_desk": ["One moment, please!", "They signed. I gave them a pen.", "Someone asked if we sell ice cream."],

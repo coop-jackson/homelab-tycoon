@@ -6,6 +6,7 @@ const Content := preload("res://src/core/content.gd")
 const Decor := preload("res://src/world/decor.gd")
 const Shapes := preload("res://src/world/decor_models.gd")
 const Sculpt := preload("res://src/world/sculpt.gd")
+const Makers := preload("res://src/core/makers.gd")
 
 ## Ways to use each item. seat: where someone sits (y is the height), from: the floor in front of it, face: which way.
 ## at: where someone stands, look: the point to work on. A look without a place works from any side.
@@ -30,6 +31,24 @@ const USES := {
 	"fountain": [{"act": "toss", "look": Vector3(0, 0.3, 0.9), "seconds": [4, 6]}],
 	"statue": [{"act": "look", "look": Vector3(0, 0.9, 0.4), "seconds": [5, 8]}],
 	"ping_pong": [{"act": "rally", "at": Vector3(-1.2, 0, 0.1), "look": Vector3(0, 0.7, 0), "seconds": [18, 30]}],
+	"egg_chair": [{"seat": Vector3(0, 0.33, 0.1), "from": Vector3(0, 0, 1)}],
+	"keycap_stool": [{"seat": Vector3(0, 0.4, 0.02), "from": Vector3(0, 0, 1)}],
+	"cloud_sofa": [{"seat": Vector3(-0.38, 0.33, 0.1), "from": Vector3(-0.5, 0, 1)}, {"seat": Vector3(0.38, 0.33, 0.1), "from": Vector3(0.5, 0, 1)}],
+	"piano": [{"act": "play", "at": Vector3(0, 0, 0.55), "look": Vector3(0, 0.74, 0.09), "seconds": [12, 22]}],
+	"marble_cat": [{"act": "look", "look": Vector3(0, 0.8, 0.3), "seconds": [5, 8]}],
+	"golden_server": [{"act": "look", "look": Vector3(0, 0.7, 0.3), "seconds": [6, 10]}],
+	"big_globe": [{"act": "look", "look": Vector3(0, 0.62, 0.3), "seconds": [6, 10]}],
+	"tall_clock": [{"act": "look", "at": Vector3(0, 0, 0.95), "look": Vector3(0, 1.36, 0.16), "seconds": [3, 6]}],
+	"bonsai": [{"act": "water", "look": Vector3(0, 0.6, 0.3), "seconds": [4, 7]}],
+	"cactus": [{"act": "water", "look": Vector3(0, 0.5, 0.25), "seconds": [2, 4]}],
+}
+## The same for pieces from the gallery, by what kind of thing they are.
+const KINDS := {
+	"chair": [{"seat": Vector3(0, 0.33, 0.08), "from": Vector3(0, 0, 1)}],
+	"stool": [{"seat": Vector3(0, 0.4, 0.02), "from": Vector3(0, 0, 1)}],
+	"sculpture": [{"act": "look", "look": Vector3(0, 0.75, 0.3), "seconds": [5, 9]}],
+	"vase": [{"act": "look", "look": Vector3(0, 0.5, 0.3), "seconds": [3, 6]}],
+	"planter": [{"act": "water", "look": Vector3(0, 0.45, 0.3), "seconds": [4, 7]}],
 }
 ## Where the cat likes to be. spot: the place, from: the floor it jumps from, or -1 for any side. sit: awake and looking somewhere.
 const CAT := {
@@ -40,6 +59,8 @@ const CAT := {
 	"indoor_tree": [{"spot": Vector3(-0.68, 0.3, 0.24)}],
 	"record_player": [{"spot": Vector3(-0.47, 0.61, 0.14)}],
 	"fish_tank": [{"spot": Vector3(0.1, 0, 0.78), "sit": true, "look": Vector3(0.1, 0, 0)}, {"spot": Vector3(-0.35, 0, 0.8), "sit": true, "look": Vector3(-0.2, 0, 0)}],
+	"cloud_sofa": [{"spot": Vector3(0.36, 0.36, 0.1)}],
+	"egg_chair": [{"spot": Vector3(0, 0.37, 0.12)}],
 }
 
 var people: Node                  ## people.gd
@@ -58,11 +79,21 @@ func model(uid: int) -> Decor:
 func all_decor() -> Array:
 	return people.sim.furniture.filter(func(f): return Content.is_decor(f.type))
 
+## What can be done with a kind of furniture.
+static func ways(type: String) -> Array:
+	return KINDS.get(Content.item(type).kind, []) if Makers.is_piece(type) else USES.get(type, [])
+
+static func cat_ways(type: String) -> Array:
+	if CAT.has(type): return CAT[type]
+	if Content.item(type).get("flat", false): return [{"spot": Vector3(0, 0.024, 0)}]        # A rug is a very large bed.
+	return [{"spot": Vector3(0, 0.36, 0.08)}] if Makers.is_piece(type) and Content.item(type).kind == "chair" else []
+
 ## How much there is to enjoy, as the weight of the idea in person.gd.
 func appeal() -> float:
 	var kinds := {}
 	for f in people.sim.furniture:
-		if USES.has(f.type): kinds[f.type] = true
+		if not ways(f.type).is_empty(): kinds[f.type] = true
+	if not people.sim.art.is_empty(): kinds.art = true
 	return 0.0 if kinds.is_empty() else minf(3.0 + kinds.size(), 9.0)
 
 
@@ -70,16 +101,28 @@ func appeal() -> float:
 
 ## Something to do with one of the items, or {} when nothing is within reach. seats: only places to sit.
 func plan(who: Node, seats := false) -> Dictionary:
-	var ways := []
+	var found := []
 	for f in people.sim.furniture:
-		for use in USES.get(f.type, []):
-			if not seats or use.has("seat"): ways.append([f, use, _place(f).origin.distance_to(who.position) + randf() * 7.0 + (6.0 if who.last_fun == f.uid else 0.0)])
-	ways.sort_custom(func(a, b): return a[2] < b[2])
-	for w in ways:
-		var p := use_plan(who, w[0], w[1])
+		for use in ways(f.type):
+			if not seats or use.has("seat"): found.append([f, use, _place(f).origin.distance_to(who.position) + randf() * 7.0 + (6.0 if who.last_fun == f.uid else 0.0)])
+	if not seats:
+		for a in people.sim.art: found.append([a, {}, (people.world._wall(a.wall).node.transform * Vector3(a.along, 0, 1)).distance_to(who.position) + randf() * 7.0 + (6.0 if who.last_fun == a.uid else 0.0)])
+	found.sort_custom(func(a, b): return a[2] < b[2])
+	for w in found:
+		var p := use_plan(who, w[0], w[1]) if not w[1].is_empty() else picture_plan(who, w[0])
 		if not p.is_empty():
 			who.last_fun = w[0].uid
 			return p
+	return {}
+
+## Standing in front of a picture for a while.
+func picture_plan(who: Node, a: Dictionary) -> Dictionary:
+	var wall: Transform3D = people.world._wall(a.wall).node.transform
+	for step in [1.15, 0.7, 1.7]:
+		var at: Vector3 = wall * Vector3(a.along, 0, step)
+		if not people.usable(who, people._tile(at)): continue
+		var look: Vector3 = wall * Vector3(a.along, a.up, 0)
+		return people._with({"tile": people._tile(at), "at": at, "face": atan2(look.x - at.x, look.z - at.z), "via": [], "point": look, "seconds": randf_range(5.0, 9.0)}, "look", a)
 	return {}
 
 func use_plan(who: Node, f: Dictionary, use: Dictionary) -> Dictionary:
@@ -160,6 +203,7 @@ func step(delta: float) -> void:
 ## Someone has arrived and begins. Doors open, ducks squeak.
 func began(who: Node) -> void:
 	if not who.plan.has("of"): return
+	if not people.sim.find_art(who.plan.of).is_empty(): people.say(who, "art", 0.4)
 	var item := model(who.plan.of)
 	if item == null: return
 	match who.act:
@@ -174,7 +218,7 @@ func began(who: Node) -> void:
 func cat_spots() -> Array:
 	var out := []
 	for f in people.sim.furniture:
-		for c in CAT.get(f.type, []):
+		for c in cat_ways(f.type):
 			var room := _place(f)
 			var at: Vector3 = room * c.spot
 			var tile: Vector2i = people._tile(at)

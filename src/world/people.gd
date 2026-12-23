@@ -18,7 +18,7 @@ const MAX_GUESTS := 5
 const STAY_SECONDS := 35.0                   ## guests stay at least this long, however fast the days go
 const STAFF_ROOM := 3                        ## the office suite
 const CLOSE := 0.2                           ## from the edge of a tile to someone who works on what stands next to it
-const QUIET_SECONDS := 25.0                  ## between lines that nobody asked for
+const QUIET_SECONDS := 90.0                  ## between lines that nobody asked for
 ## Decor worth wiping, and how high. Nobody dusts a beanbag.
 const DUSTY := {"record_player": 0.66, "mini_fridge": 0.85, "arcade": 0.8, "coffee_corner": 0.76, "vending": 0.9, "statue": 0.72}
 
@@ -216,6 +216,7 @@ func _survey() -> void:
 	for b in sim.room_data().blocked:
 		blocked[Vector2i(int(b[0]), int(b[1]))] = true
 	for f in sim.furniture:
+		if sim.is_flat(f.type): continue
 		for c in sim.footprint(f.type, f.x, f.y, f.rot):
 			blocked[c] = true
 	_grid.region = Rect2i(Vector2i.ZERO, _size)
@@ -396,10 +397,11 @@ func _with(p: Dictionary, id: String, f := {}) -> Dictionary:
 	return p
 
 func _mark(f: Dictionary) -> String:
-	return "%d|%d|%d" % [f.x, f.y, f.rot]
+	return "%s|%.2f|%.2f" % [f.wall, f.along, f.up] if f.has("wall") else "%d|%d|%d" % [f.x, f.y, f.rot]
 
 func still_there(p: Dictionary) -> bool:
 	var f := sim.find_furniture(p.of)
+	if f.is_empty(): f = sim.find_art(p.of)
 	return not f.is_empty() and _mark(f) == p.mark
 
 

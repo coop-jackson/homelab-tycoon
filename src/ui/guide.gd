@@ -100,11 +100,11 @@ func _buy(type: String) -> Variant:
 func _place(type: String) -> Variant:
 	match world.mode:
 		"device": return world._slots[0].pos if not world._slots.is_empty() else null
-		"furniture": return _free_tile(world.place_type)
+		"furniture": return null if Content.is_art(world.place_type) else _free_tile(world.place_type)
 		"move": return null
 	if not sim.inventory.has(type):
 		# It was sold. Anything else that can be placed helps as well.
-		var other := sim.inventory.keys().filter(func(t): return not Content.is_furniture(t))
+		var other := sim.inventory.keys().filter(func(t): return Content.hardware().has(t))
 		if other.is_empty():
 			return _in_tab("shop", "buy:laptop", "compute") if sim.money >= Content.item("laptop").price else null
 		type = other[0]

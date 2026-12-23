@@ -35,7 +35,6 @@ var _settling_world := 0
 var _head: Control
 var _bar: Control
 var _money: Label
-var _hint: Control
 var _over := ""
 var _focus := MIDDLE
 var _near := 1.0
@@ -134,7 +133,6 @@ func _build_frame() -> void:
 			for side in ["top", "bottom"]: foot.add_theme_constant_override("margin_" + side, 6)
 			var r := k.row(12)
 			foot.add_child(r)
-			r.add_child(k.label(info.tagline, -1, "muted"))
 			r.add_child(k.gap())
 			r.add_child(tools)
 			v.add_child(foot)
@@ -152,7 +150,6 @@ func _build_frame() -> void:
 			bar.add_child(r)
 			r.add_child(k.icon("flag", 22, "accent"))
 			r.add_child(k.label(info.name, 6, "text", true))
-			r.add_child(k.label(info.tagline, -1, "muted"))
 			r.add_child(k.gap())
 			r.add_child(tools)
 			r.add_child(k.button("Back to the lab", back, "accent", "house", "Close the map (M)"))
@@ -172,7 +169,6 @@ func _build_frame() -> void:
 			r.offset_top = 14
 			r.offset_bottom = 66
 			r.add_child(k.label(info.name, 16, "text", true))
-			r.add_child(k.label(info.tagline, 1, "muted"))
 			r.add_child(k.gap())
 			r.add_child(tools)
 			r.add_child(k.button("Back to the lab", back, "accent", "house", "Close the map (M)"))
@@ -189,7 +185,6 @@ func _build_frame() -> void:
 			var v := k.col(0)
 			title.add_child(v)
 			v.add_child(k.label(info.name, 11, "text", true))
-			v.add_child(k.label(info.tagline, -2, "muted"))
 			_head = title
 			add_child(title)
 			_bar = k.panel("panel", 8)
@@ -203,10 +198,6 @@ func _build_frame() -> void:
 			_bar.offset_right = -20
 			_bar.offset_top = 20
 			add_child(_bar)
-	_hint = k.panel("panel", 7)
-	(_hint as PanelContainer).mouse_filter = MOUSE_FILTER_IGNORE
-	_hint.add_child(k.label("Click a place to look closer. M or Esc brings you back.", -2, "muted"))
-	add_child(_hint)
 
 func _arrange() -> void:
 	var s := size
@@ -219,8 +210,6 @@ func _arrange() -> void:
 	_ink.position = _area.position
 	_ink.size = _area.size
 	_ink.clip_contents = true
-	_hint.reset_size()
-	_hint.position = Vector2(_area.get_center().x - _hint.size.x * 0.5, _area.end.y - _hint.size.y - 14)
 	_place_card()
 	if is_instance_valid(_worlds): _worlds.position = (s - _worlds.size) * 0.5
 	_look(1000.0)
@@ -445,14 +434,9 @@ func _show_card() -> void:
 	head.add_child(k.label(room.name, 9, "text", true))
 	head.add_child(k.gap())
 	head.add_child(_badge(now))
-	var road := k.row(6)
-	v.add_child(road)
-	road.add_child(k.icon("flag", 15, "accent"))
-	road.add_child(k.label(info.address, -2, "muted", false, true))
-	v.add_child(k.label(info.past if now == "past" else info.text, -1, "text", false, true))
 	if now == "past":
 		var days := sim.days_in(i)
-		v.add_child(k.label("You were here for %d %s, from day %d to day %d." % [maxi(1, days[1] - days[0]), "day" if days[1] - days[0] < 2 else "days", days[0], days[1]] if not days.is_empty() else "You lived here once. The dates are lost to history.", -2, "muted", false, true))
+		v.add_child(k.label("Day %d to %d" % [days[0], days[1]] if not days.is_empty() else "Your old place", -1, "muted"))
 		_place_card()
 		return
 	var grid := GridContainer.new()
@@ -487,7 +471,6 @@ func _show_card() -> void:
 			_action(v, "You are here", Callable(), "normal", "house").disabled = true
 		"ready":
 			_action(v, "Travel there", func(): travel_pressed.emit(i), "accent", "key-round")
-			v.add_child(_small("Everything comes along: hardware, people and the cat. Rent starts when you arrive."))
 		"sale":
 			var b := _action(v, "Buy for $%s" % Sim.commas(room.price), _buy, "accent", "key-round")
 			var far := k.bar("accent", 6)
@@ -499,11 +482,12 @@ func _show_card() -> void:
 				b.disabled = sim.money < room.price
 				far.visible = b.disabled
 				far.put(clampf(sim.money, 0.0, room.price), room.price)
-				note.text = "You need $%s more." % Sim.commas(ceilf(room.price - sim.money)) if b.disabled else "You get the keys now and move when you like.")
+				note.text = "You need $%s more." % Sim.commas(ceilf(room.price - sim.money)) if b.disabled else ""
+				note.visible = b.disabled)
 			_live[-1].call()
 		"later":
 			_action(v, "Not yet", Callable(), "normal", "lock").disabled = true
-			v.add_child(_small("The %s comes first. One moving day at a time." % Content.rooms()[i - 1].name.to_lower()))
+			v.add_child(_small("The %s comes first" % Content.rooms()[i - 1].name.to_lower()))
 	_place_card()
 
 func _badge(now: String) -> Control:
@@ -650,7 +634,6 @@ func _show_world() -> void:
 	head.add_child(k.label("The world", 9, "text", true))
 	head.add_child(k.gap())
 	head.add_child(k.button("Back to the city", toggle_world, "normal", "x"))
-	v.add_child(k.label("Small offices far away. Each city is good at something, and the next one always costs more.", -1, "muted", false, true))
 	var map := MapView.new()
 	map.setup(k, sim.sites)
 	map.custom_minimum_size.y = 380
@@ -667,7 +650,6 @@ func _show_world() -> void:
 		r.add_child(words)
 		words.add_child(k.label(info.name, 3, "text", true))
 		words.add_child(k.label(info.text, -1, "good", true, true))
-		words.add_child(k.label(info.blurb, -2, "muted", false, true))
 		if sim.sites.has(_site): r.add_child(k.label("Open for business", 0, "good", true))
 		else:
 			var b := k.button("Open for $%s" % Sim.commas(sim.site_price()), func(): sim.open_site(_site), "accent", "key-round")

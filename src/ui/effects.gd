@@ -69,7 +69,11 @@ func _update_tag() -> void:
 		var f := sim.find_furniture(on.uid)
 		if f.is_empty(): return
 		var info: Dictionary = Content.furniture()[f.type]
-		text = [info.name, "%d of %d slots free" % [f.slots.count(0), f.slots.size()] if not f.slots.is_empty() else "+%s cooling" % Drawer.with_unit(info.cooling, "W") if info.has("cooling") else "+%d comfort" % info.comfort if info.has("comfort") else info.blurb, "muted"]
+		text = [info.name, "%d of %d slots free" % [f.slots.count(0), f.slots.size()] if not f.slots.is_empty() else "+%s cooling" % Drawer.with_unit(info.cooling, "W") if info.has("cooling") else "+%d comfort" % info.comfort if info.has("comfort") else "", "muted"]
+	elif on.kind == "art":
+		var a := sim.find_art(on.uid)
+		if a.is_empty(): return
+		text = [Content.item(a.type).name, Content.item(a.type).by, "muted"]
 	_tag_name.text = text[0]
 	_tag_state.text = text[1]
 	_tag_state.add_theme_color_override("font_color", k.c(text[2]))
@@ -124,7 +128,7 @@ func _enter_room(room: Dictionary) -> void:
 	cover.add_child(card)
 	var v := k.col(2)
 	card.add_child(v)
-	for line in [k.label(room.name, 16, "text", true), k.label(room.blurb, 0, "muted")]:
+	for line in [k.label(room.name, 16, "text", true)]:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(line)
 	var t := cover.create_tween()

@@ -312,6 +312,7 @@ func _init() -> void:
 	_look_tests()
 	_late_game_tests()
 	_edge_tests()
+	_art_tests()
 	_comfort_tests()
 	_outside_tests()
 
@@ -536,8 +537,8 @@ func _place_tests() -> void:
 	check(not Sim.new(3).from_save(old), "and so is one with broken dates")
 	var city: Dictionary = Content.table("city")
 	for r in Content.rooms():
-		check(city.places.has(r.id) and city.places[r.id].has_all(["at", "size", "address", "text", "past", "area"]), "the map knows the " + r.id)
-		if r.id != "bedroom": check(city.ride.remarks.has(city.places[r.id].ride) and city.places[r.id].has("arrive"), "there is a ride to the " + r.id)
+		check(city.places.has(r.id) and city.places[r.id].has_all(["at", "size", "area"]), "the map knows the " + r.id)
+		if r.id != "bedroom": check(city.places[r.id].has("ride"), "there is a ride to the " + r.id)
 
 ## A lab with a bit of everything going on.
 func busy_lab() -> Sim:
@@ -1056,6 +1057,73 @@ func _comfort_tests() -> void:
 		check(["power_cost", "demand", "income_bonus", "lease_pay", "network"].any(func(k): return Content.sites()[id].has(k)), "site has an effect: " + id)
 
 ## Every room has its surroundings, and they never stand between the camera and the room.
+## Pictures, rugs and the gallery.
+func _art_tests() -> void:
+	var Makers := Content.Makers
+	var all: Dictionary = Makers.data()
+	var names := {}
+	for c in all.collection:
+		var info := Content.item("art:" + c.id)
+		check(info.get("name", "") == c.name and info.price == c.price and not names.has(c.name), "painting %s is complete" % c.name)
+		names[c.name] = true
+	for n in Makers.STYLES: check(not (all.nouns.get(str(n), []) as Array).is_empty(), "style %d has words for its names" % n)
+	for p in all.palettes: check(p.size() == 6, "a palette has six colors")
+	check(Content.item("art:99.1.1.m.1").is_empty() and Content.item("art:1.1.1.huge.1").is_empty() and Content.item("piece:boat.1.0.0").is_empty(), "nonsense is not art")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	for n in 60:
+		var a: String = Makers.new_art(dice, n % 6)
+		var p: String = Makers.new_piece(dice, n % 6)
+		check(Content.item(a).price > 0 and Content.item(a).name != "" and Content.item(p).price > 0 and Content.item(p).has("size"), "%s and %s make sense" % [Content.item(a).name, Content.item(p).name])
+		check(str(Content.item(a)) == str(Makers._art(a)), "a painting is always the same")
+	var s := fresh()
+	s.money = 5000.0
+	check(s.gallery.size() == 9 and s.gallery.filter(func(t): return Makers.is_art(t)).size() == 4, "the gallery opens with nine things")
+	var type := "art:0.10.1.w.1"
+	var power := s.power_used()
+	check(s.place_problem(type) == "" and s.buy(type) and s.inventory[type] == 1, "a painting can be bought")
+	check(not s.hang(type, "z1", 9.0, 1.5) and not s.hang(type, "z1", 0.0, 2.5) and not s.hang(type, "z1", 0.0, 0.2), "it has to fit on the wall")
+	var cozy: float = s.sums().comfort
+	check(s.hang(type, "z1", 0.0, 1.5) and s.art.size() == 1 and not s.inventory.has(type), "it hangs")
+	check(s.sums().comfort > cozy and s.power_used() == power, "it makes the room nicer and needs no power")
+	s.buy(type)
+	check(not s.can_hang(type, "z1", 0.5, 1.5) and s.can_hang(type, "z1", 1.4, 1.5) and s.can_hang(type, "x1", 0.0, 1.5), "two pictures do not overlap")
+	check(s.move_art(s.art[0].uid, "z1", 0.1, 1.5) and s.art[0].along == 0.1, "it moves a little, over its own old place")
+	var copy := Sim.new(8)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.art.size() == 1 and str(copy.gallery) == str(s.gallery), "pictures and the gallery are saved")
+	var bad: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	bad.art[0].wall = "roof"
+	check(not Sim.new(8).from_save(bad), "a picture on no wall is refused")
+	s.take_down(s.art[0].uid)
+	check(s.art.is_empty() and s.inventory[type] == 2, "it goes back into the boxes")
+	# The gallery.
+	var one: String = s.gallery[-1]
+	s.money = 1.0
+	check(not s.buy_unique(one) and not s.ask_gallery(), "nothing is free in the gallery")
+	s.money = 1.0e6
+	check(s.buy_unique(one) and not s.gallery.has(one) and s.inventory[one] == 1 and not s.buy_unique(one), "there is only one of each")
+	copy = Sim.new(8)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.inventory[one] == 1, "a unique piece is saved")
+	var before := str(s.gallery)
+	check(s.ask_gallery() and str(s.gallery) != before and s.gallery.size() == 9, "asking brings new things")
+	before = str(s.gallery)
+	s.advance(24.0 * (Sim.GALLERY_DAYS + 1))
+	check(str(s.gallery) != before, "and time does it, too")
+	# Rugs lie under everything.
+	var rug: String = Content.decor().keys().filter(func(t): return Sim.is_flat(t) and Content.item(t).size[0] == 2 and Content.item(t).size[1] == 1)[0]
+	s = fresh()
+	s.money = 5000.0
+	s.inventory.merge({rug: 2, "beanbag": 1}, true)
+	check(s.place_furniture(rug, 1, 3, 0) and s.place_furniture("beanbag", 1, 3, 0), "furniture stands on a rug")
+	check(not s.can_place(rug, 1, 3, 0), "but a rug does not lie on a rug")
+	check(s.room == 0 and s.inventory.get(rug, 0) == 1, "one rug is left")
+	# Moving takes the pictures down.
+	s.inventory[type] = 1
+	s.hang(type, "z1", 0.0, 1.5)
+	s.money = 1.0e6
+	s.move_room()
+	check(s.art.is_empty() and s.inventory.get(type, 0) == 1, "pictures come along in their boxes")
+
 func _outside_tests() -> void:
 	for room in Content.rooms():
 		var eye := OutsideCheck.Eye.new()
