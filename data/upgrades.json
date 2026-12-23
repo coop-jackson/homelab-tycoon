@@ -1,0 +1,16 @@
+{
+  "internet": [
+    {"id": "basic",    "name": "Home Broadband",  "mbps": 60,    "setup": 0,    "daily": 2,  "tier": 1, "blurb": "Shared with everyone's streaming."},
+    {"id": "fast",     "name": "Fast Broadband",  "mbps": 300,   "setup": 180,  "daily": 5,  "tier": 1, "blurb": "Enough for a serious hobby."},
+    {"id": "fiber",    "name": "Gigabit Fiber",   "mbps": 1000,  "setup": 900,  "daily": 14, "tier": 2, "blurb": "Fast in both directions."},
+    {"id": "business", "name": "Business Fiber",  "mbps": 5000,  "setup": 6000, "daily": 60, "tier": 3, "blurb": "Comes with a phone number that a human answers."}
+  ],
+  "upgrades": {
+    "circuit":    {"name": "Dedicated Circuit", "price": 450,  "tier": 1, "daily": 0,  "blurb": "An electrician adds a new line. +50% power in every room."},
+    "monitoring": {"name": "Monitoring Dashboard", "price": 250, "tier": 1, "daily": 0, "blurb": "Graphs on a spare screen. You fix problems 35% faster."},
+    "backups":    {"name": "Automatic Backups", "price": 380,  "tier": 1, "daily": 0,  "blurb": "Drive failures cost less and happen half as often."},
+    "patching":   {"name": "Automatic Updates", "price": 420,  "tier": 1, "daily": 0,  "blurb": "Bad updates become rare."},
+    "soundproof": {"name": "Soundproof Panels", "price": 160,  "tier": 1, "daily": 0,  "blurb": "No more noise complaints."},
+    "helper":     {"name": "Part-time Helper",  "price": 1200, "tier": 2, "daily": 45, "blurb": "Repairs problems for you, one at a time."}
+  }
+}

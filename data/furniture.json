@@ -1,0 +1,18 @@
+{
+  "desk":       {"name": "Desk", "size": [2, 1], "slots": 3, "accepts": ["small", "large"], "price": 80, "tier": 1,
+                 "blurb": "Room for a few machines and a coffee."},
+  "shelf":      {"name": "Wire Shelf", "size": [1, 1], "slots": 3, "accepts": ["small", "large"], "price": 95, "tier": 1,
+                 "blurb": "Every home lab has one of these."},
+  "mini_rack":  {"name": "Mini Rack", "size": [1, 1], "slots": 5, "accepts": ["small"], "price": 210, "tier": 1,
+                 "blurb": "A 10-inch rack. Five small devices in one tidy tile."},
+  "open_rack":  {"name": "Open-Frame Rack", "size": [1, 1], "slots": 8, "accepts": ["small", "rack"], "price": 520, "tier": 2,
+                 "blurb": "Full-width rails for real servers."},
+  "full_rack":  {"name": "42U Cabinet", "size": [1, 1], "slots": 14, "accepts": ["small", "rack"], "price": 1900, "tier": 3,
+                 "blurb": "Glass door, cable management, bragging rights."},
+  "fan":        {"name": "Floor Fan", "size": [1, 1], "slots": 0, "accepts": [], "price": 45, "tier": 1, "cooling": 200, "watts": 35,
+                 "blurb": "Moves the hot air somewhere else."},
+  "portable_ac":{"name": "Portable AC", "size": [1, 1], "slots": 0, "accepts": [], "price": 420, "tier": 1, "cooling": 1100, "watts": 300,
+                 "blurb": "Loud, thirsty for power, and very effective."},
+  "rack_ac":    {"name": "In-Row Cooler", "size": [1, 1], "slots": 0, "accepts": [], "price": 3200, "tier": 3, "cooling": 5000, "watts": 750,
+                 "blurb": "Chills the aisle right where the heat is made."}
+}

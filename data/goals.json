@@ -1,0 +1,14 @@
+[
+  {"text": "Place your old laptop on the desk", "hint": "Open Inventory, pick the laptop, then click a glowing spot on the desk.", "stat": "devices_placed", "goal": 1, "reward": 5},
+  {"text": "Launch Personal Websites", "hint": "Open Services and press + next to Personal Websites.", "stat": "units", "goal": 1, "reward": 10},
+  {"text": "Plug in the external drive", "hint": "It is in your inventory. It fits on the desk too.", "stat": "devices_placed", "goal": 2, "reward": 10},
+  {"text": "Finish a side gig", "hint": "Open Jobs. Gigs cost time but pay cash, which is handy early on.", "stat": "gigs_done", "goal": 1, "reward": 15},
+  {"text": "Buy and place a Mini PC", "hint": "Open Shop. More cores means more customers.", "stat": "owned_mini_pc", "goal": 1, "reward": 25},
+  {"text": "Sign your first lease", "hint": "Open Leasing. Tenants pay a fixed daily rate for part of your lab.", "stat": "leases_signed", "goal": 1, "reward": 25},
+  {"text": "Buy a Mini Rack", "hint": "Five devices in one floor tile.", "stat": "racks", "goal": 1, "reward": 40},
+  {"text": "Reach level 3 in any income path", "hint": "Paths level up as they earn. Focus on one, or mix them.", "stat": "best_path", "goal": 3, "reward": 150},
+  {"text": "Move into the garage", "hint": "Open Upgrades, then Rooms.", "stat": "room", "goal": 1, "reward": 200},
+  {"text": "Run a full-size rack server", "hint": "Rack servers need an Open-Frame Rack.", "stat": "rack_servers", "goal": 1, "reward": 250},
+  {"text": "Move into the basement", "hint": "Save up. The basement has room for whole rows of racks.", "stat": "room", "goal": 2, "reward": 1000},
+  {"text": "Earn $1,000 a day", "hint": "Climb a path to level 4 or run several at once.", "stat": "net_day", "goal": 1000, "reward": 2500}
+]

@@ -1,0 +1,54 @@
+{
+  "paths": {
+    "hosting": {"name": "Hosting",   "blurb": "Websites and game servers. Needs processor cores."},
+    "storage": {"name": "Storage",   "blurb": "Backups and cloud drives. Needs terabytes."},
+    "ai":      {"name": "AI & Render", "blurb": "The best pay and the most heat. Needs GPUs."},
+    "leasing": {"name": "Leasing",   "blurb": "Rent raw capacity to tenants on fixed contracts."}
+  },
+  "services": {
+    "personal_sites": {"path": "hosting", "level": 1, "name": "Personal Websites", "cores": 1, "tb": 0.05, "mbps": 4, "gpu": 0, "cap": 10, "price": 0.7, "market": 60,
+                       "blurb": "Blogs, portfolios, and one very detailed bird-watching site."},
+    "game_servers":   {"path": "hosting", "level": 2, "name": "Game Servers", "cores": 4, "tb": 0.2, "mbps": 14, "gpu": 0, "cap": 10, "price": 2.6, "market": 90,
+                       "blurb": "Friend groups pay monthly to keep their world online."},
+    "web_apps":       {"path": "hosting", "level": 3, "name": "Business Apps", "cores": 12, "tb": 1, "mbps": 40, "gpu": 0, "cap": 16, "price": 6, "market": 190,
+                       "blurb": "Booking systems and online shops for local businesses."},
+    "agency":         {"path": "hosting", "level": 4, "name": "Agency Hosting", "cores": 40, "tb": 6, "mbps": 140, "gpu": 0, "cap": 20, "price": 19, "market": 260,
+                       "blurb": "Web agencies hand you all of their clients at once."},
+
+    "photo_backup":   {"path": "storage", "level": 1, "name": "Photo Backup", "cores": 0, "tb": 1, "mbps": 4, "gpu": 0, "cap": 8, "price": 0.9, "market": 60,
+                       "blurb": "Keeps family photos safe, including the blurry ones."},
+    "cloud_drive":    {"path": "storage", "level": 2, "name": "Cloud Drive", "cores": 2, "tb": 5, "mbps": 18, "gpu": 0, "cap": 20, "price": 1.7, "market": 180,
+                       "blurb": "Sync files across every device, without big tech."},
+    "offsite":        {"path": "storage", "level": 3, "name": "Off-site Backup", "cores": 4, "tb": 20, "mbps": 55, "gpu": 0, "cap": 12, "price": 10, "market": 130,
+                       "blurb": "Businesses need a second copy somewhere else. You are somewhere else."},
+    "archive":        {"path": "storage", "level": 4, "name": "Archive Vault", "cores": 6, "tb": 80, "mbps": 110, "gpu": 0, "cap": 10, "price": 48, "market": 110,
+                       "blurb": "Hospitals and studios with files they can never delete."},
+
+    "render":         {"path": "ai", "level": 1, "name": "Render Farm", "cores": 2, "tb": 0.3, "mbps": 10, "gpu": 1, "cap": 5, "price": 8.5, "market": 30,
+                       "blurb": "3D artists send scenes. You send back finished frames."},
+    "assistants":     {"path": "ai", "level": 2, "name": "Private Chatbots", "cores": 4, "tb": 0.5, "mbps": 16, "gpu": 1, "cap": 14, "price": 4.6, "market": 120,
+                       "blurb": "AI helpers for companies that want their data kept private."},
+    "models":         {"path": "ai", "level": 3, "name": "Model Hosting", "cores": 8, "tb": 3, "mbps": 70, "gpu": 4, "cap": 10, "price": 38, "market": 90,
+                       "blurb": "Startups run their AI products on your hardware."},
+    "training":       {"path": "ai", "level": 4, "name": "Training Cluster", "cores": 24, "tb": 10, "mbps": 140, "gpu": 8, "cap": 4, "price": 260, "market": 24,
+                       "blurb": "Research teams rent the whole cluster for days."}
+  },
+  "leases": [
+    {"level": 1, "who": "A student",        "need": "a small virtual server", "cores": 2,  "tb": 0.2, "mbps": 6,   "gpu": 0, "pay": 11,  "days": [8, 16]},
+    {"level": 1, "who": "A podcaster",      "need": "file space",             "cores": 0,  "tb": 1.5, "mbps": 8,   "gpu": 0, "pay": 9,   "days": [8, 16]},
+    {"level": 2, "who": "An indie developer","need": "a build server",        "cores": 6,  "tb": 0.5, "mbps": 12,  "gpu": 0, "pay": 28,  "days": [10, 18]},
+    {"level": 2, "who": "A photographer",   "need": "a private archive",      "cores": 1,  "tb": 8,   "mbps": 15,  "gpu": 0, "pay": 27,  "days": [12, 24]},
+    {"level": 2, "who": "A 3D artist",      "need": "GPU time",               "cores": 2,  "tb": 0.5, "mbps": 10,  "gpu": 1, "pay": 50,  "days": [6, 12]},
+    {"level": 3, "who": "A startup",        "need": "a cluster of servers",   "cores": 24, "tb": 3,   "mbps": 60,  "gpu": 0, "pay": 125, "days": [12, 24]},
+    {"level": 3, "who": "A film studio",    "need": "project storage",        "cores": 4,  "tb": 40,  "mbps": 90,  "gpu": 0, "pay": 185, "days": [10, 20]},
+    {"level": 4, "who": "A software company","need": "a private cloud",       "cores": 96, "tb": 16,  "mbps": 200, "gpu": 0, "pay": 620, "days": [14, 28]},
+    {"level": 4, "who": "An AI lab",        "need": "a GPU cluster",          "cores": 24, "tb": 8,   "mbps": 120, "gpu": 4, "pay": 460, "days": [10, 20]}
+  ],
+  "gigs": [
+    {"name": "Clean up a neighbor's PC",       "hours": 6,  "pay": [28, 40]},
+    {"name": "Set up a family Wi-Fi",          "hours": 5,  "pay": [24, 36]},
+    {"name": "Recover a lost photo folder",    "hours": 9,  "pay": [42, 60]},
+    {"name": "Build a gaming PC for a friend", "hours": 10, "pay": [48, 70]},
+    {"name": "Fix the café's receipt printer", "hours": 7,  "pay": [34, 50]}
+  ]
+}

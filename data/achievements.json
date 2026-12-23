@@ -1,0 +1,21 @@
+[
+  {"id": "hello_world",  "name": "Hello, World",        "text": "Put your first machine online.",            "stat": "devices_placed",   "goal": 1,      "reward": 10},
+  {"id": "first_dollar", "name": "Technically a Business", "text": "Earn your first $50.",                   "stat": "total_earned",     "goal": 50,     "reward": 15},
+  {"id": "odd_jobs",     "name": "Family IT Department", "text": "Finish 5 side gigs.",                      "stat": "gigs_done",        "goal": 5,      "reward": 40},
+  {"id": "crowd",        "name": "Small Crowd",         "text": "Serve 50 customers at once.",               "stat": "customers",        "goal": 50,     "reward": 50},
+  {"id": "community",    "name": "Community Pillar",    "text": "Serve 500 customers at once.",              "stat": "customers",        "goal": 500,    "reward": 500},
+  {"id": "landlord",     "name": "Digital Landlord",    "text": "Complete 3 leases.",                        "stat": "leases_done",      "goal": 3,      "reward": 80},
+  {"id": "handy",        "name": "Have You Tried Turning It Off?", "text": "Fix 5 problems.",                "stat": "incidents_fixed",  "goal": 5,      "reward": 60},
+  {"id": "firefighter",  "name": "On-Call Hero",        "text": "Fix 30 problems.",                          "stat": "incidents_fixed",  "goal": 30,     "reward": 600},
+  {"id": "uptime_10",    "name": "Ten Quiet Days",      "text": "Go 10 days in a row without an outage.",    "stat": "quiet_days",       "goal": 10,     "reward": 150},
+  {"id": "racked",       "name": "Racked Up",           "text": "Own your first rack of any size.",          "stat": "racks",            "goal": 1,      "reward": 40},
+  {"id": "rack_row",     "name": "Row of Racks",        "text": "Own 5 racks.",                              "stat": "racks",            "goal": 5,      "reward": 800},
+  {"id": "moved_out",    "name": "Moved Out",           "text": "Move the lab into the garage.",             "stat": "room",             "goal": 1,      "reward": 200},
+  {"id": "underground",  "name": "Going Underground",   "text": "Move the lab into the basement.",           "stat": "room",             "goal": 2,      "reward": 1000},
+  {"id": "gpu_rich",     "name": "GPU Rich",            "text": "Run 8 GPUs.",                               "stat": "gpus",             "goal": 8,      "reward": 1500},
+  {"id": "petabyte",     "name": "Data Hoarder",        "text": "Reach 200 TB of storage.",                  "stat": "storage_tb",       "goal": 200,    "reward": 700},
+  {"id": "specialist",   "name": "Specialist",          "text": "Reach level 4 in any income path.",         "stat": "best_path",        "goal": 4,      "reward": 600},
+  {"id": "generalist",   "name": "Bit of Everything",   "text": "Reach level 2 in all four income paths.",   "stat": "worst_path",       "goal": 2,      "reward": 500},
+  {"id": "ten_grand",    "name": "Five Figures",        "text": "Hold $10,000 in cash.",                     "stat": "money",            "goal": 10000,  "reward": 0},
+  {"id": "trusted",      "name": "Trusted Name",        "text": "Reach 80 reputation.",                      "stat": "reputation",       "goal": 80,     "reward": 400}
+]
