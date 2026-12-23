@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, fog_disabled;     // The fog in the room only makes the sunbeam visible, and it is dark.
 // Everything outside the room: houses, streets, trees, cars and people. All colors sit on the points, so
 // a whole neighborhood is a few draw calls. UV.x is the thing a point belongs to (it can sink away when it
 // would stand between the camera and the room), UV.y is what it is made of, UV2 are two free numbers.
@@ -22,6 +22,7 @@ const int WAG = 15;
 const int ROAD = 16;
 const int FIELD = 17;
 const int SKIN = 18;
+const int PLANKS = 19;
 
 uniform vec4 things[240];                      // xyz: the foot, w: how much of it is shown
 uniform vec4 room = vec4(0.0, 0.0, 5.0, 4.0);  // x and z of two corners
@@ -32,7 +33,7 @@ uniform vec3 warm : source_color = vec3(1.0, 0.7, 0.4);
 uniform vec3 pane : source_color = vec3(1.0, 0.76, 0.45);
 uniform float air = 0.1;       // haze on things that are near
 uniform float calm = 0.84;     // saturation
-uniform float dim = 0.86;
+uniform float dim = 0.84;
 uniform float night = 0.0;
 uniform float lamps = 0.0;     // street lamps, 0 to 1
 uniform float awake = 0.0;     // share of the windows with light
@@ -116,6 +117,7 @@ void fragment() {
 	float spec = 0.25;
 	float up = smoothstep(0.55, 0.85, wn.y);
 	bool floor_like = kind == LAWN || kind == PAVE || kind == ROAD || kind == FIELD;
+	float void_away = 0.0;
 	float cover = snow * up;       // how much snow lies here
 	vec2 side = abs(wn.x) > abs(wn.z) ? vec2(wpos.z, wpos.y) : vec2(wpos.x, wpos.y);
 	if (kind == GLASS) {
@@ -167,8 +169,11 @@ void fragment() {
 			col = layer * (0.93 + 0.14 * vnoise(side * 9.0));
 		} else {
 			col = mix(col, vec3(dot(col, vec3(0.33))), 0.4) * (0.85 + 0.3 * vnoise(wpos.xz * 1.6));
-			col = mix(col, linear(vec3(0.8, 0.86, 0.95)), 0.0);
 			cover = 0.0;
+			// Out here is nothing but rock, so it soon fades away.
+			vec2 q = max(abs(wpos.xz - (room.xy + room.zw) * 0.5) - (room.zw - room.xy) * 0.5, vec2(0.0));
+			void_away = 0.88 * smoothstep(0.5, 13.0, length(q));
+			col *= 1.0 - 0.45 * exp(-length(q) * 1.7);
 		}
 	} else if (kind == FACADE) {
 		if (abs(wn.y) < 0.5) {
@@ -187,6 +192,8 @@ void fragment() {
 		col = mix(col * 2.2, col, step(max(g.x, g.y), 0.455));
 		rough = 0.25;
 		spec = 0.55;
+	} else if (kind == PLANKS) {
+		col = surface_pattern(1, wpos, vec3(0.0, 1.0, 0.0), col, col * 0.8);
 	} else if (kind == WATER) {
 		float w = vnoise(wpos.xz * 2.2 + TIME * 0.25) + vnoise(wpos.xz * 3.7 - TIME * 0.3);
 		col = mix(col, haze * 1.25, 0.3 + 0.12 * w);
@@ -245,15 +252,16 @@ void fragment() {
 			}
 		}
 		// Snow is cleared from the road, and in a mild winter it only lies here and there.
-		cover *= smoothstep(1.0 - snow, 1.12 - snow * 0.6, vnoise(wpos.xz * 0.5 + 9.0) * 0.55 + vnoise(wpos.xz * 2.1) * 0.25 + 0.42);
-		if (kind == ROAD) cover *= 0.3;
-		else if (kind == PAVE) cover *= 0.5;
+		float deep = clamp(snow * 2.0 - 1.0, 0.0, 1.0);
+		cover = up * min(snow * 1.6, 1.0) * smoothstep(mix(0.5, -0.1, deep), mix(0.62, 0.15, deep), vnoise(wpos.xz * 0.5 + 9.0) * 0.6 + vnoise(wpos.xz * 2.1) * 0.25);
+		if (kind == ROAD) cover *= 0.3 * deep;
+		else if (kind == PAVE) cover *= 0.6 * deep;
 	}
 	col = mix(col, vec3(0.6, 0.69, 0.84), cover * 0.9);
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, calm) * dim;
 	float away = distance(wpos.xz, (room.xy + room.zw) * 0.5);
 	float gone = max(smoothstep(reach.x, reach.y, away), smoothstep(depth.x, depth.y, wpos.y) * depth.z);
-	gone = air + (1.0 - air) * gone;
+	gone = air + (1.0 - air) * max(gone, void_away);
 	ALBEDO = col * (1.0 - gone);
 	EMISSION = haze * gone + glow * (1.0 - 0.8 * gone);
 	ROUGHNESS = mix(rough, 1.0, gone);

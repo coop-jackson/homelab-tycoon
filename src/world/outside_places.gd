@@ -44,10 +44,19 @@ func build(id: String) -> void:
 
 # --- Shared ---------------------------------------------------------------------------------------
 
-func _ground(color: Color, y := NAN, far := 95.0) -> void:
+func _ground(color: Color, y := NAN, far := 420.0) -> void:
+	_backdrop()
 	p.kind = Paint.LAWN
 	p.pad(w / 2.0 - far, d / 2.0 - far, w / 2.0 + far, d / 2.0 + far, p.level if is_nan(y) else y, color)
 	p.kind = Paint.PLAIN
+
+## Four walls far away. Everything there has the color of the air, so the world ends in nothing at all.
+func _backdrop() -> void:
+	for side in 4:
+		var turned := Basis(Vector3.UP, side * PI / 2)
+		p.place = Transform3D(turned, Vector3(w / 2.0, -60.0, d / 2.0) + turned * Vector3(0, 0, -400.0))
+		p.pane(Vector3.ZERO, Vector2(840.0, 320.0), m.stone)
+	p.place = Transform3D.IDENTITY
 
 ## Paving stones, asphalt or gravel. tiles: size of the stones, 0 for none.
 func _paved(x0: float, z0: float, x1: float, z1: float, color: Color, tiles := 0.0, up := 0.018) -> void:
@@ -240,7 +249,9 @@ func _floor_plan(x0: float, z0: float, x1: float, z1: float) -> void:
 	var mx := lerpf(x0, x1, 0.52)
 	var mz := lerpf(z0, z1, 0.45)
 	p.stand(0, 0, 0, 0)
+	p.kind = Paint.PLANKS
 	p.pad(x0, z0, x1, z1, y, m.c("floor").lerp(m.stone, 0.25))
+	p.kind = Paint.PLAIN
 	p.pad(x0, z0, mx, mz, y + 0.012, m.c("fabric2").darkened(0.08))
 	var line := m.c("trim").darkened(0.05)
 	for r in [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [mx, z0, mx, mz - 0.9], [x0, mz, mx - 0.9, mz], [mx, mz + 1.2, mx, z1]]:
@@ -341,8 +352,9 @@ func _basement() -> void:
 	p.far_from = 26.0
 	var earth := m.c("soil").lerp(m.c("wood2"), 0.35).lightened(0.06)
 	# What is left where the ground is cut away: rock.
+	_backdrop()
 	p.kind = Paint.SOIL
-	p.pad(w / 2.0 - 95.0, d / 2.0 - 95.0, w / 2.0 + 95.0, d / 2.0 + 95.0, -0.33, earth.lerp(m.stone, 0.4).darkened(0.12))
+	p.pad(w / 2.0 - 420.0, d / 2.0 - 420.0, w / 2.0 + 420.0, d / 2.0 + 420.0, -0.33, earth.lerp(m.stone, 0.4).darkened(0.12))
 	p.kind = Paint.PLAIN
 	var e := 0.16
 	var xs := [-60.0, -e, w + e, w + 60.0]
@@ -505,9 +517,9 @@ func _office() -> void:
 	p.level = low
 	p.far_from = 34.0
 	reach = Vector2(24.0, 60.0)
-	depth = Vector3(-2.0, -17.0, 0.42)
+	depth = Vector3(-2.0, -17.0, 0.3)
 	o.traffic.scale_all = 0.42
-	_ground(m.stone.darkened(0.12), low, 95.0)
+	_ground(m.stone.darkened(0.12), low)
 	_our_tower(low)
 	# Streets around square blocks. All of them have two lanes and lights at the crossings.
 	var gx := [-34.0, -21.0, -8.0, 15.0, 28.0, 41.0]

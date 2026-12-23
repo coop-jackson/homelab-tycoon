@@ -3,7 +3,7 @@ extends "res://src/world/sculpt.gd"
 ## but every point also knows what it is made of and which thing it belongs to. A thing can sink into the
 ## ground when it would stand in front of the room (see outside.gd).
 
-enum {PLAIN, GLASS, LAMP, LEAF, PAINT, LAWN, PAVE, TAIL, ROOF, SOIL, FACADE, SOLAR, WATER, CAR_GLASS, WING, WAG, ROAD, FIELD, SKIN}
+enum {PLAIN, GLASS, LAMP, LEAF, PAINT, LAWN, PAVE, TAIL, ROOF, SOIL, FACADE, SOLAR, WATER, CAR_GLASS, WING, WAG, ROAD, FIELD, SKIN, PLANKS}
 const MAX_THINGS := 240
 
 class Part:

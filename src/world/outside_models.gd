@@ -30,7 +30,7 @@ func _init(paint: Paint, p_style: Dictionary, p_season: String) -> void:
 	wood = c("wood").lerp(stone, 0.15)
 	bark = c("wood2").lerp(c("dark"), 0.25)
 	dark = c("dark")
-	road = c("metal2").lerp(c("dark"), 0.35).lerp(stone, 0.22)
+	road = c("metal2").lerp(c("dark"), 0.2).lerp(stone, 0.3)
 	walls = [c("wall"), c("fabric2"), c("accent2").lerp(c("paper"), 0.55), c("yellow").lerp(c("paper"), 0.5), c("accent").lerp(c("paper"), 0.58), c("fabric").lerp(c("paper"), 0.55), c("brick").lerp(c("paper"), 0.2)]
 	roofs = [c("brick").darkened(0.12), c("wood2"), c("metal2"), c("accent").darkened(0.25), c("accent2").darkened(0.3)]
 	greens = [leaf, leaf.lerp(Color("#a8b84c"), 0.35), leaf.darkened(0.16)]
