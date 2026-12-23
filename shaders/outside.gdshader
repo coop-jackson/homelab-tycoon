@@ -267,7 +267,8 @@ void fragment() {
 	ROUGHNESS = mix(rough, 1.0, gone);
 	SPECULAR = spec * (1.0 - gone);
 	if (clay > 0.0 && kind != GLASS && kind != ROAD) {
-		vec3 q = wpos * 7.0;
+		// Turned a little, so that flat walls do not get stripes.
+		vec3 q = mat3(vec3(0.76, -0.49, 0.42), vec3(0.53, 0.85, 0.03), vec3(-0.37, 0.2, 0.91)) * wpos * 7.0;
 		vec3 bump = vec3(vnoise(q.yz + 3.0), vnoise(q.zx + 7.0), vnoise(q.xy)) - 0.5;
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bump, 0.0)).xyz * clay * 0.8);
 	}

@@ -19,6 +19,7 @@ var lanes := []
 var walks := []
 var bikes := []
 var train: Traffic.Way
+var yard_truck: Traffic.Way          ## a forklift drives here in circles
 var flock := [Vector3.ZERO, 8.0]
 var inner := Color.WHITE             ## of paving
 
@@ -135,6 +136,9 @@ func _traffic() -> void:
 				if i == 0: q.locomotive()
 				else: q.wagon(i - 1)), o._moving, 9, shadow)
 		t.add_train(train, ["rail0", "rail1", "rail2", "rail3", "rail1", "rail2", "rail1", "rail3", "rail1"] if o.quality == "high" else ["rail0", "rail1", "rail2", "rail3", "rail1"])
+	if yard_truck:
+		t.sort("forklift", style.call(func(q: Models): q.forklift()), o._moving, 1, shadow)
+		t.add_cars([yard_truck], 1, colors, "forklift")
 	if o.quality != "low":
 		if plan.bikes > 0 and not bikes.is_empty():
 			var brush := Paint.new()
@@ -717,8 +721,7 @@ func _warehouse() -> void:
 	for x in [-9.0, 6.0, 21.0]: _signal(x, -3.15)
 	# Dock 1: a trailer stands at the gate of the west wall.
 	for z in [5.1, 8.35]: p.begin(-0.55, z, Vector2(0.5, 0.35), 0.7); p.brick(Vector3.ZERO, Vector3(0.5, 0.7, 0.3), m.c("yellow"), 0.05); p.end()
-	p.begin(-3.4, 6.7, Vector2(1.5, 5.0), 2.3, -PI / 2, p.level + 0.02)
-	p.place = p.place.translated_local(Vector3(0, 0, 0.25))
+	p.begin(-3.0, 6.7, Vector2(1.5, 5.0), 2.3, -PI / 2, p.level + 0.02)
 	m.lorry(m.c("plastic").darkened(0.06), m.c("accent").darkened(0.05))
 	p.end()
 	for i in 4: _mark(-1.0 - i * 2.1, 5.1, 1.4, 0.08)
@@ -737,6 +740,12 @@ func _warehouse() -> void:
 		for s in q[2]: m.container(q[0], q[1], PI / 2, m.soft(boxes[(int(q[1]) + s) % 6], 0.12), s)
 		p.end()
 	_parked(-8.6, 13.4, 0.3, "paper", "van")
+	m.gate_hut(-13.4, 3.6, -PI / 2)
+	_mark(-14.0, 6.8, 0.12, 4.4)
+	# The forklift carries pallets from the containers to the dock, all day long.
+	var loop := Paint.round_line([Vector2(-9.0, 10.8), Vector2(-12.0, 10.8), Vector2(-12.0, 3.4), Vector2(-6.9, 3.4), Vector2(-6.9, 10.8), Vector2(-9.0, 10.8)], 1.4)
+	yard_truck = Traffic.Way.new(loop, 0.0, p.level + 0.02, false)
+	walks.append(Traffic.Way.new(Paint.round_line([Vector2(4.0, 11.6), Vector2(17.6, 11.6), Vector2(17.6, -1.6), Vector2(18.9, -1.6), Vector2(18.9, 13.0), Vector2(-5.0, 13.0), Vector2(-5.0, 11.6), Vector2(4.0, 11.6)], 0.6), 0.0, p.level + 0.02, false))
 	# South and east: parking and fence.
 	for i in 6: _mark(1.4 + i * 2.0, 14.6, 0.08, 2.6)
 	_parked(2.4, 14.6, PI, "yellow")

@@ -816,3 +816,33 @@ func wagon(sort: int) -> void:
 	if sort == 0:
 		for s: float in [-1.0, 1.0]:
 			for i in 9: p.bar(Vector3(s * 0.67, 0.6, -1.7 + i * 0.42), Vector3(0.03, 1.12, 0.08), c("accent2").darkened(0.12))
+
+func forklift() -> void:
+	var tone := c("yellow")
+	p.puff_at(Vector3(0, 0.48, -0.25), Vector3(0.38, 0.26, 0.55), tone, 4.5)
+	p.brick(Vector3(0, 0.68, -0.2), Vector3(0.4, 0.1, 0.36), dark, 0.03)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-0.5, 0.2]: p.bar(Vector3(s * 0.33, 0.6, z), Vector3(0.05, 0.85, 0.05), dark)
+		p.bar(Vector3(s * 0.2, 0.1, 0.42), Vector3(0.06, 1.5, 0.08), dark)
+		p.bar(Vector3(s * 0.2, 0.3, 0.8), Vector3(0.09, 0.04, 0.75), dark.lightened(0.15))
+	p.brick(Vector3(0, 1.43, -0.15), Vector3(0.74, 0.07, 0.8), tone, 0.02)
+	_wheels(0.34, [0.18, -0.55], 0.18)
+	for i in 3: p.bar(Vector3(0, 0.34, 0.6 + i * 0.22), Vector3(0.8, 0.05, 0.16), wood)
+	p.brick(Vector3(-0.02, 0.39, 0.82), Vector3(0.62, 0.42, 0.56), wood.lightened(0.1), 0.03)
+	p.kind = Paint.LAMP
+	p.puff_at(Vector3(0.2, 1.55, 0.1), Vector3.ONE * 0.06, c("accent"))
+	p.kind = Paint.PLAIN
+	# The driver.
+	p.puff_at(Vector3(0, 0.95, -0.18), Vector3(0.17, 0.22, 0.14), c("accent"), 2.5)
+	p.puff_at(Vector3(0, 1.2, -0.16), Vector3(0.14, 0.14, 0.14), Color("#d9a27c"))
+	p.puff_at(Vector3(0, 1.28, -0.16), Vector3(0.155, 0.1, 0.16), c("yellow").lightened(0.15))
+
+## A hut for the guard and a barrier that is always open.
+func gate_hut(x: float, z: float, turn: float) -> void:
+	p.begin(x, z, Vector2(1.6, 1.4), 1.95, turn)
+	p.brick(Vector3.ZERO, Vector3(1.3, 1.7, 1.1), c("wall"), 0.04)
+	p.brick(Vector3(0, 1.68, 0), Vector3(1.6, 0.13, 1.4), c("accent2"), 0.04)
+	window(Vector3(0, 0.85, 0.55), 0.85, 0.6)
+	p.brick(Vector3(1.0, 0, 0.5), Vector3(0.24, 0.7, 0.24), c("yellow"), 0.03)
+	for i in 5: p.brick(Vector3(1.0, 0.72 + i * 0.4, 0.5), Vector3(0.09, 0.4, 0.09), c("paper") if i % 2 else c("accent"), 0.01)
+	p.end()

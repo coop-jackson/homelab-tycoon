@@ -4,7 +4,7 @@ extends Node3D
 ## has faded away; whoever arrives there starts again at the beginning, maybe as somebody else.
 
 const Paint := preload("res://src/world/outside_paint.gd")
-const HALF := {"car": 1.25, "mini": 0.98, "van": 1.5, "bus": 2.4, "lorry": 2.4, "bike": 0.6}   ## half the length
+const HALF := {"car": 1.25, "mini": 0.98, "van": 1.5, "bus": 2.4, "lorry": 2.4, "bike": 0.6, "forklift": 0.9}   ## half the length
 const STEP := 0.5
 const BEAM := Color(0.5, 0.43, 0.3, 1.0)
 
