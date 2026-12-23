@@ -143,7 +143,7 @@ func _init() -> void:
 	for id in Content.events():
 		var event: Dictionary = Content.events()[id]
 		check(FileAccess.file_exists("res://assets/icons/%s.svg" % event.icon), "event icon exists: " + id)
-		check(event.when.has("chain") or event.when.get("min_day", 0) > 0, "event has a start: " + id)
+		check(event.when.has("chain") or event.when.get("min_day", 0) > 0 or event.when.get("min_tier", 0) > 1 or event.when.has("rooms"), "event has a start: " + id)
 		for n in event.choices.size():
 			s = fresh()
 			setup_laptop(s)
