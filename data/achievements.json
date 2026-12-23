@@ -37,5 +37,8 @@
   {"id": "million_day",  "name": "Passive Income",      "text": "Earn $1,000,000 in a day.",                 "stat": "net_day",          "goal": 1000000, "reward": 1000000},
   {"id": "contender",    "name": "Contender",           "text": "Pass 5 labs in the ranking.",               "stat": "rivals_passed",    "goal": 5,      "reward": 2000},
   {"id": "number_one",   "name": "Number One",          "text": "Pass every lab in the ranking.",            "stat": "rivals_passed",    "goal": 10,     "reward": 1000000},
+  {"id": "homely",       "name": "Home, Sweet Homelab",  "text": "Reach 10 comfort.",                         "stat": "comfort",          "goal": 10,     "reward": 40},
+  {"id": "cozy",         "name": "Certified Cozy",      "text": "Reach 50 comfort.",                         "stat": "comfort",          "goal": 50,     "reward": 1500},
+  {"id": "collector",    "name": "One of Each",         "text": "Own 12 different pieces of decor.",         "stat": "decor_kinds",      "goal": 12,     "reward": 20000},
   {"id": "schrodinger",  "name": "Both On and Off",     "text": "Own a quantum computer.",                   "stat": "own:quantum",      "goal": 1,      "reward": 0}
 ]

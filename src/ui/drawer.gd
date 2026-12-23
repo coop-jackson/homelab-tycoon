@@ -176,6 +176,7 @@ func _stat_chips(type: String) -> HFlowContainer:
 	for key in totals:
 		if totals[key] > 0: flow.add_child(k.chip(PATH_NEED[key], needs_text(key, totals[key])))
 	if i.get("gpu", 0) > 0: flow.add_child(k.chip("gpu", "%d GPU" % i.gpu))
+	if i.get("comfort", 0) > 0: flow.add_child(k.chip("heart", "+%d comfort" % i.comfort))
 	if i.get("cooling", 0) > 0: flow.add_child(k.chip("thermometer", "+%s cooling" % with_unit(i.cooling, "W")))
 	if i.get("slots", 0) > 0 and Content.is_furniture(type): flow.add_child(k.chip("package", "%d slots" % i.slots))
 	if Sim.item_watts(type) > 0: flow.add_child(k.chip("zap", with_unit(Sim.item_watts(type), "W")))
@@ -208,15 +209,23 @@ func _need_chips(need: Dictionary) -> HFlowContainer:
 func _tab_shop() -> void:
 	var sim := _sim()
 	var tabs := HFlowContainer.new()
-	tabs.add_theme_constant_override("h_separation", 6)
+	tabs.add_theme_constant_override("h_separation", 4)
 	body.add_child(tabs)
 	var groups := {"compute": ["Computers", ["laptop", "mini_pc", "tower", "gpu_tower", "server_1u", "server_2u", "gpu_4u", "blade_chassis", "gpu_liquid"]],
 		"storage": ["Storage", ["usb_drive", "nas", "storage_2u", "storage_4u"]],
 		"racks": ["Racks", ["shelf", "mini_rack", "open_rack", "full_rack", "desk", "kit_compute", "kit_storage", "kit_gpu"]],
-		"support": ["Support", ["firewall", "ups_small", "ups_rack", "switch", "generator", "fan", "portable_ac", "rack_ac", "row_ac", "chiller", "quantum"]]}
+		"support": ["Support", ["firewall", "ups_small", "ups_rack", "switch", "generator", "fan", "portable_ac", "rack_ac", "row_ac", "chiller", "quantum"]],
+		"decor": ["Decor", Content.decor().keys()]}
 	for id in groups:
-		tabs.add_child(k.button(groups[id][0], func(): shop_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == shop_filter else "normal"))
-	_bulk_switch()
+		var b := k.button(groups[id][0], func(): shop_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == shop_filter else "normal")
+		b.add_theme_font_size_override("font_size", int(k.s.size) - 2)
+		for state in ["normal", "hover", "pressed"]:     # Five sections share one line.
+			var st: StyleBoxFlat = b.get_theme_stylebox(state)
+			st.content_margin_left = 8
+			st.content_margin_right = 8
+		tabs.add_child(b)
+	if shop_filter == "decor": _comfort()
+	else: _bulk_switch()
 	# Gear for the current room comes first, so nobody scrolls past laptops in a data center.
 	var types: Array = groups[shop_filter][1].duplicate()
 	if sim.room >= 3:
@@ -242,7 +251,7 @@ func _tab_shop() -> void:
 		if item.has("nerd"):
 			(v.get_parent() as Control).tooltip_text = "Nerd note: " + item.nerd
 		if sim.item_unlocked(type):
-			var many := 1 if item.get("unique", false) else bulk
+			var many := 1 if item.get("unique", false) or shop_filter == "decor" else bulk
 			var b := k.button(("" if many == 1 else "%d for " % many) + "$" + Sim.commas(item.price * many), func(): hud.buy(type, many), "accent")
 			_afford(b, item.price * many)
 			bottom.add_child(b)
@@ -264,6 +273,30 @@ func _bulk_switch() -> void:
 	r.add_child(k.label("Amount", -2, "muted"))
 	for n in [1, 5, 10]:
 		r.add_child(k.button("x%d" % n, func(): bulk = n; rebuild(), "accent" if n == bulk else "ghost"))
+
+## How cozy the lab is and what that does, on top of the decor section.
+func _comfort() -> void:
+	var sim := _sim()
+	var rules := Content.comfort()
+	var points: float = sim.sums().comfort
+	var name: String = rules.ranks[0][1]
+	var next := 0.0
+	for rank in rules.ranks:
+		if points >= rank[0]: name = rank[1]
+		elif next == 0.0: next = rank[0]
+	var v := _card()
+	var head := k.row(8)
+	v.add_child(head)
+	head.add_child(k.icon("heart", 20, "accent"))
+	head.add_child(k.label(name, 1, "text", true))
+	head.add_child(k.gap())
+	head.add_child(k.label("%d comfort" % points, -1, "accent", true))
+	var full: float = rules.per_percent * rules.most * 100.0
+	var b := k.bar("meter", 7)
+	b.warn_at = 9.0
+	b.put(minf(points, full), full)
+	v.add_child(b)
+	v.add_child(k.label("Your own work goes %s%% faster and your reputation grows quicker. At %d comfort this reaches its best, %d%%. More of the same item counts less." % [amount(snappedf(sim.comfort_bonus() * 100.0, 0.1)), full, rules.most * 100.0], -3, "muted", false, true))
 
 func _tab_inventory() -> void:
 	var sim := _sim()

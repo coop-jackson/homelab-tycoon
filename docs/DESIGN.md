@@ -53,6 +53,13 @@ window sills and doors, brings its own story events and changes one small thing:
 
 Numbers and texts are in `data/seasons.json`.
 
+## Decor and comfort
+
+Decor is furniture without room for hardware. Each piece brings comfort, repeats count half. Every 5 comfort
+make the player's own work and reputation growth 1% faster, up to 10%. It is never required. People and the cat
+use what they find: they sit, play, read, water plants, feed fish, and ride the robot vacuum.
+Items, numbers and texts are in `data/decor.json`.
+
 ## Income paths
 
 Each path levels up from the money it earns. Levels unlock better work and add 6% income each, so

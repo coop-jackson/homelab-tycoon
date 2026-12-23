@@ -89,6 +89,9 @@ func use_plan(who: Node, f: Dictionary, use: Dictionary) -> Dictionary:
 	if use.has("seat"):
 		var seat: Vector3 = room * use.seat
 		p = {"act": "relax" if randf() < 0.45 else "sit", "tile": people._tile(room * use.from), "at": seat * Vector3(1, 0, 1), "seat": use.seat.y, "face": f.rot * PI / 2 + use.get("face", 0.0), "via": []}
+		# With no way in from the front, a seat can be reached from its sides.
+		for turn in [PI / 2, -PI / 2]:
+			if not people.usable(who, p.tile): p.tile = people._tile(room * (Basis(Vector3.UP, turn) * use.from))
 		if people.world._cat.position.distance_to(seat) < 0.45: return {}
 		p.seconds = randf_range(14.0, 30.0)
 	else:
