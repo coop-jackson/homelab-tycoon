@@ -287,6 +287,32 @@ def room_move(rng):
     chord = [(0.72 + i * 0.05, 0.34, epiano(hz(m), 1.1, 0.65)) for i, m in enumerate([C4 - 12, G4 - 12, D4, E4, G4, D5])]
     return mix(2.7, (0, 0.13, sweep), (0.62, 0.8, thud(rng, 150, 80, 0.07, 0.5)), (0.60, 0.25, tick(rng, 700, 0.012)), *chord)
 
+def ride(rng):
+    # A small engine on its way across town: it pulls away, hums along, toots twice, rolls over a few bumps and stops.
+    dur = 7.0
+    t = seconds(dur)
+    speed = np.clip(t / 1.6, 0, 1) * np.clip((dur - 0.35 - t) / 1.9, 0, 1) ** 0.8
+    pitch = 46 + 30 * speed + 5 * np.sin(np.clip(t, 0, 1.6) * 4.0) * (t < 1.6)
+    phase = TAU * np.cumsum(pitch) / SR
+    putt = np.sin(phase) + 0.55 * np.sin(2 * phase + 0.6) + 0.3 * np.sin(3 * phase + 1.1) + 0.16 * np.sin(5 * phase)
+    putt *= 0.72 + 0.28 * np.sin(phase * 0.5) ** 2
+    road = band(rng.standard_normal(len(t)), 160, 900, 1.5)
+    road = road / np.max(np.abs(road)) * speed * (0.8 + 0.2 * np.sin(TAU * 0.7 * t))
+    body = ramp_out(ramp_in(putt * (0.35 + 0.65 * speed), 0.25), 0.5)
+    def toot(notes, length):
+        s = seconds(length)
+        x = sum(np.sin(TAU * hz(n) * s) + 0.4 * np.sin(TAU * 2 * hz(n) * s) + 0.2 * np.sin(TAU * 3 * hz(n) * s) for n in notes)
+        return ramp_out(ramp_in(x, 0.012), 0.06)
+    horn = [(1.45, 0.16, toot([C5, E5], 0.12)), (1.66, 0.16, toot([C5, E5], 0.22))]
+    bumps = [(at, 0.5, thud(rng, 120, 70, 0.05, 0.6)) for at in (2.7, 2.86, 4.35, 4.5)]
+    return mix(dur, (0, 0.42, body), (0, 0.4, road), *horn, *bumps)
+
+def confetti(rng):
+    # A paper popper: a soft pop, a rustle, and three bright notes on top.
+    rustle = noise(rng, 0.7, 1500, 5200) * np.exp(-seconds(0.7) / 0.16)
+    notes = [(0.05 + i * 0.07, 0.34, bell(hz(n), 0.34, 0.25)) for i, n in enumerate([G5, C6, E6])]
+    return mix(1.4, (0, 0.9, thud(rng, 420, 130, 0.035, 0.7)), (0.01, 0.2, rustle), *notes)
+
 def story(rng):
     # A page turning, then three warm notes that end on a question.
     page = noise(rng, 0.26, 700, 2600) * np.sin(np.pi * (np.arange(int(0.26 * SR)) / (0.26 * SR)) ** 0.6) ** 2
@@ -325,7 +351,7 @@ def power_up(rng):
 # name: how much of a small room to add
 EFFECTS = {ui_click: 0.0, ui_open: 0.10, buy: 0.12, place_device: 0.10, place_furniture: 0.12, sell: 0.12, cash: 0.14,
     lease_signed: 0.16, problem: 0.12, fixed: 0.14, achievement: 0.2, goal: 0.18, level_up: 0.18, error: 0.06,
-    story: 0.2, purr: 0.05, room_move: 0.22, power_down: 0.14, power_up: 0.16}
+    story: 0.2, purr: 0.05, room_move: 0.22, ride: 0.08, confetti: 0.16, power_down: 0.14, power_up: 0.16}
 
 def small_room(x, amount, rng):
     if amount <= 0:

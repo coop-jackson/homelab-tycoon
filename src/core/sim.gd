@@ -14,6 +14,8 @@ signal incident_ended(incident: Dictionary)
 signal achievement_unlocked(achievement: Dictionary)
 signal goal_completed(goal: Dictionary)
 signal story_event(id: String)             ## waits in story.state.pending until story.choose()
+signal place_bought(place: Dictionary)     ## paid for, but everything still stands in the old one
+signal moved_in(place: Dictionary)         ## the lab stands in another room now
 
 const SAVE_VERSION := 1
 const STEP_HOURS := 0.25
@@ -36,6 +38,9 @@ var character := Looks.default_look()     ## what the player's character looks l
 var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
 var room := 0
+var owned_room := 0:                      ## one above `room` while you have the keys and have not moved yet
+	get: return maxi(owned_room, room)
+var homes := {"bedroom": 1}               ## room id -> day you moved in. Older saves do not know every day
 var internet := 0
 var upgrades := {}                        ## id -> true, or how many times for the ones that repeat
 var inventory := {}                       ## type -> count
@@ -1216,11 +1221,27 @@ func open_site(id: String) -> bool:
 	economy_changed.emit()
 	return true
 
-func move_room() -> bool:
+## Pays for the next room. You move with travel(), and rent starts then.
+func buy_place() -> bool:
 	var n := next_room()
-	if n.is_empty() or not _spend(n.price):
+	if n.is_empty() or owned_room > room or not _spend(n.price):
 		return false
-	room += 1
+	owned_room = room + 1
+	message.emit("The %s is yours. The keys are in your pocket." % n.name.to_lower(), "good")
+	place_bought.emit(n)
+	economy_changed.emit()
+	return true
+
+func can_travel(index: int) -> bool:
+	return index == room + 1 and index <= owned_room
+
+## Moves the whole lab to a place you own.
+func travel(index: int) -> bool:
+	if not can_travel(index):
+		return false
+	var n := next_room()
+	room = index
+	homes[n.id] = day()
 	# Problems tied to the old room stay behind.
 	for i in incidents.duplicate():
 		if Content.incidents()[i.type].has("rooms") and not Content.incidents()[i.type].rooms.has(n.id):
@@ -1230,9 +1251,20 @@ func move_room() -> bool:
 		if not can_place(f.type, f.x, f.y, f.rot, f.uid):
 			store_furniture(f.uid)
 	message.emit("Welcome to the %s." % n.name.to_lower(), "good")
+	moved_in.emit(n)
 	layout_changed.emit()
 	economy_changed.emit()
 	return true
+
+## Buys the next room and moves in at once, for tests and bots.
+func move_room() -> bool:
+	return (owned_room > room or buy_place()) and travel(room + 1)
+
+## [first day, last day] in a place you moved out of, or [] when a save from before the map does not know.
+func days_in(index: int) -> Array:
+	var from: Variant = homes.get(Content.rooms()[index].id)
+	var to: Variant = homes.get(Content.rooms()[index + 1].id) if index + 1 < Content.rooms().size() else null
+	return [int(from), maxi(int(from), int(to))] if from != null and to != null and index < room else []
 
 
 # --- Goals and achievements -----------------------------------------------------------------------
@@ -1295,7 +1327,7 @@ func goal_done(g: Dictionary, net: float) -> bool:
 func goal_progress() -> Array:
 	var g := current_goal()
 	if g.stat == "room" and not next_room().is_empty():
-		return [clampf(money, 0.0, next_room().price), float(next_room().price)]
+		return [clampf(money, 0.0, next_room().price) if owned_room == room else float(next_room().price), float(next_room().price)]
 	var buy: String = g.get("guide", "").trim_prefix("buy:")
 	if g.get("guide", "").begins_with("buy:") and owned(buy) == 0 and money < Content.item(buy).price:
 		return [maxf(0.0, money), float(Content.item(buy).price)]
@@ -1346,7 +1378,7 @@ func _check_progress(net: float) -> void:
 
 # --- Saving ---------------------------------------------------------------------------------------
 
-const SAVED := ["world", "money", "hours", "reputation", "room", "internet", "upgrades", "inventory", "furniture", "units",
+const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "units",
 	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
@@ -1389,6 +1421,8 @@ func save_ok(data: Dictionary) -> bool:
 		for entry in data.get(k, []):
 			if not entry is Dictionary or not entry.has_all(SHAPES[k]):
 				return false
+	if not range(Content.rooms().size()).has(int(data.get("owned_room", 0))) or not data.get("homes", {}).values().all(func(d): return d is int or d is float):
+		return false
 	if not data.has("furniture") or not range(Content.rooms().size()).has(int(data.get("room", 0))) or not range(Content.internet().size()).has(int(data.get("internet", 0))):
 		return false
 	var known := {}

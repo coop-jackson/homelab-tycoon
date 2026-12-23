@@ -22,6 +22,8 @@
 		"purr": {"db": -3, "pitch": 0.04, "gap": 1.2},
 		"error": {"db": -7, "pitch": 0.02, "gap": 0.25},
 		"room_move": {"db": -3, "pitch": 0.0, "gap": 1.0},
+		"ride": {"db": -7, "pitch": 0.0, "gap": 1.0},
+		"confetti": {"db": -7, "pitch": 0.04, "gap": 0.3},
 		"power_down": {"db": -3, "pitch": 0.02, "gap": 1.0},
 		"power_up": {"db": -3, "pitch": 0.01, "gap": 1.0}
 	}

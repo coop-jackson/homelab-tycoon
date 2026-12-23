@@ -125,6 +125,7 @@ func _init() -> void:
 	setup_laptop(s)
 	s.money = 5000.0
 	check(s.move_room() and s.room == 1 and s.devices.size() == 1, "move keeps devices")
+	_place_tests()
 
 	# Save and load give back the same lab.
 	s = fresh()
@@ -342,6 +343,45 @@ func test_files() -> Array:
 func clean_up() -> void:
 	for n in test_files():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://" + n))
+
+## Buying a place and moving there are two steps.
+func _place_tests() -> void:
+	var s := fresh()
+	setup_laptop(s)
+	s.money = 2999.0
+	check(not s.buy_place() and s.owned_room == 0 and not s.can_travel(1), "a place costs its full price")
+	s.money = 60000.0
+	check(not s.travel(1) and s.room == 0, "nobody moves into a place they do not own")
+	check(s.buy_place() and s.owned_room == 1 and s.room == 0 and is_equal_approx(s.money, 57000.0), "buying pays and leaves the lab where it is")
+	check(is_zero_approx(s.income().costs.rent), "rent starts with the move, not with the keys")
+	check(not s.buy_place() and is_equal_approx(s.money, 57000.0), "one new place at a time")
+	check(s.goal_progress()[1] > 0.0, "a goal about a room still counts")
+	check(not s.travel(2) and not s.travel(0) and not s.travel(5), "only the next place can be reached")
+	s.advance(24.0 * 13.0)
+	var copy := Sim.new(3)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.owned_room == 1 and copy.room == 0 and copy.can_travel(1), "the keys survive saving")
+	check(s.travel(1) and s.room == 1 and s.owned_room == 1 and s.income().costs.rent == 8.0, "travelling moves the lab and starts the rent")
+	check(s.days_in(0) == [1, 14] and s.days_in(1).is_empty(), "the map knows how long you lived somewhere")
+	check(s.move_room() and s.room == 2 and s.owned_room == 2, "buying and moving in one go still works")
+	s.money = 1.0e6
+	check(s.buy_place() and s.move_room() and s.room == 3 and s.owned_room == 3, "a place that was bought before is not paid twice")
+
+	# A save from before the map.
+	var old: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	old.erase("owned_room")
+	old.erase("homes")
+	copy = Sim.new(3)
+	check(copy.from_save(old) and copy.room == 3 and copy.owned_room == 3 and not copy.can_travel(4), "older saves own the room they are in")
+	check(copy.days_in(1).is_empty() and copy.homes.size() == 1, "and do not make up any dates")
+	old.owned_room = 9
+	check(not Sim.new(3).from_save(old), "a save with a place that does not exist is refused")
+	old.owned_room = 3
+	old.homes = {"garage": "soon"}
+	check(not Sim.new(3).from_save(old), "and so is one with broken dates")
+	var city: Dictionary = Content.table("city")
+	for r in Content.rooms():
+		check(city.places.has(r.id) and city.places[r.id].has_all(["at", "size", "address", "text", "past", "area"]), "the map knows the " + r.id)
+		if r.id != "bedroom": check(city.ride.remarks.has(city.places[r.id].ride) and city.places[r.id].has("arrive"), "there is a ride to the " + r.id)
 
 ## A lab with a bit of everything going on.
 func busy_lab() -> Sim:

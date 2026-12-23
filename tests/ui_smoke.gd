@@ -355,6 +355,7 @@ func _run() -> void:
 	await settings_page()
 	await press("Continue")
 	check(main.playing, "continue resumes")
+	await _city(sim)
 	await _edge_cases(sim)
 	await _guide()
 	await new_world()
@@ -740,6 +741,112 @@ func _edge_cases(sim: Sim) -> void:
 	grown = Performance.get_monitor(Performance.OBJECT_COUNT) - objects
 	check(absf(grown) < 200, "no objects pile up over new games (%d)" % grown)
 
+
+## The city map in every design, buying a place on it, the ride there and the welcome.
+func _city(sim: Sim) -> void:
+	var w: Node = main.world
+	var design: String = sim.world.design
+	var before := [sim.room, sim.money, sim.furniture.duplicate(true), sim.goal_index]
+	sim.story.state.next = 1.0e9
+	for id in ["cards", "os", "notebook", "slim"]:
+		main.set_design(id)
+		sim.money = 100.0
+		await frames(2)
+		await key(KEY_M)
+		var map: Node = main.moving.map
+		check(map != null and not w.visible and not main.hud.visible, "M opens the map in " + id)
+		var hour := sim.hours
+		await frames(8)
+		check(sim.hours == hour, "and the lab waits meanwhile")
+		await key(KEY_M)
+		check(main.moving.map == null and w.visible and main.hud.visible and w.controls, "M closes it again")
+		await key(KEY_M)
+		await key(KEY_ESCAPE)
+		check(main.moving.map == null and main.playing and not main.menu.visible, "Esc closes the map, not the game")
+		main.open_map()
+		await frames(4)
+		map = main.moving.map
+		# Every place has a pin on the map, and a click on the building opens its card.
+		for size in [Vector2i(1280, 720), Vector2i(3440, 1440), Vector2i(1600, 900)]:
+			root.size = size
+			await frames(6)
+			map.pick("")
+			map._look(1000.0)
+			await frames(2)
+			var screen := Rect2(Vector2.ZERO, map.size)
+			check(map._pins.values().all(func(b): return screen.encloses(b.get_global_rect()) and b.modulate.a > 0.5), "every pin fits at %s in %s" % [size, id])
+			var over := 0
+			for a in map._pins.values():
+				for b in map._pins.values(): over += int(a != b and a.get_global_rect().intersects(b.get_global_rect()))
+			check(over == 0, "and no pin hides another")
+			for place in map.city.places:
+				map.pick(place)
+				await frames(5)
+				if not screen.encloses(map._card.get_global_rect()): check(false, "the card of the %s fits at %s in %s: %s" % [place, size, id, map._card.get_global_rect()])
+			map.pick("")
+			map._look(1000.0)
+			await frames(3)
+		await click(map.stage.on_screen(map.city.spot("warehouse") + Vector3(0, 0.6, 0)))
+		check(map.picked == "warehouse" and find_button("Buy for", map) == null, "a click on a building opens its card")
+		await click(Vector2(map._area.end.x - 300, map._area.end.y - 40))
+		check(map.picked == "", "a click next to it puts the card away")
+		map._look(1000.0)
+		await frames(2)
+		for n in 5: map._process(0.1)
+		await click(map._pins["bedroom"].get_global_rect().get_center())
+		check(map.picked == "bedroom", "and so does a click on its pin")
+		await key(KEY_ESCAPE)
+	main.set_design(design)
+	await frames(3)
+	# Buy, and ride there.
+	sim.money = 25000.0
+	hush()
+	await key(KEY_U)
+	await press("Rooms")
+	await press("Open the map")
+	var map: Node = main.moving.map
+	check(map != null and map.picked == "basement", "the Rooms card opens the map at the next place")
+	await press("Buy for $20,000", map)
+	check(sim.owned_room == 2 and sim.room == 1 and map.state("basement") == "ready", "the place is bought on the map")
+	check_sound("cash", "buying a place is heard")
+	await press("Travel there", map)
+	var ride: Node = main.moving.ride
+	check(ride != null and main.moving.map == null and sim.room == 1, "the ride starts")
+	check_sound("ride", "the engine is heard")
+	await create_timer(0.45).timeout
+	await click(Vector2(700, 300))
+	await frames(6)
+	check(sim.room == 2 and w._room_id == "basement" and main.moving.welcome != null, "a click skips the ride and still arrives")
+	check_sound("room_move", "arriving is heard")
+	await create_timer(0.5).timeout
+	await press("Start unpacking")
+	await frames(3)
+	check(not main.moving.busy() and w.controls and w.visible and main.hud.visible and w.side_shift == 0.0, "after the welcome the game goes on")
+	# The whole ride without a click.
+	sim.money = 1.0e6
+	sim.buy_place()
+	main.moving.travel(3)
+	ride = main.moving.ride
+	for n in 200:
+		if main.moving.welcome != null: break
+		ride._process(0.05)
+		await frames(1)
+	check(sim.room == 3 and w._room_id == "office" and main.moving.ride == null, "the ride ends at the new door")
+	await create_timer(0.4).timeout
+	await key(KEY_SPACE)
+	check(not main.moving.busy() and main.playing, "any key closes the welcome")
+	main.moving.travel(4)
+	check(not main.moving.busy(), "no ride to a place that is not yours")
+	await create_timer(1.2).timeout
+	# Back to how it was, for the tests that follow.
+	sim.room = before[0]
+	sim.owned_room = 0
+	sim.money = before[1]
+	sim.furniture = before[2]
+	sim.goal_index = before[3]
+	sim.inventory.erase("desk")
+	sim.layout_changed.emit()
+	await frames(5)
 
 ## Moves all the way to the data center and buys racks in bulk there.
 func _late_rooms(sim: Sim) -> void:

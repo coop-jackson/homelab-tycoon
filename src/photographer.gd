@@ -36,6 +36,9 @@ func moment(text: String, keep := false) -> void:
 func _process(_delta: float) -> void:
 	if sim == null or not host.playing:
 		return
+	if host.moving.busy():
+		if not _waiting.is_empty(): _waiting.at = Time.get_ticks_msec() / 1000.0 + SETTLE
+		return
 	if not _waiting.is_empty() and Time.get_ticks_msec() / 1000.0 >= _waiting.at:
 		var w := _waiting
 		_waiting = {}
@@ -55,6 +58,12 @@ func keep_picture(text: String, keep := false) -> bool:
 
 func _look() -> Image:
 	return world.view.get_texture().get_image() if DisplayServer.get_name() != "headless" else null
+
+## The last look at a place, right before the ride to the next one.
+func before_moving() -> void:
+	if not host.persist: return
+	_before = _look()
+	_before_day = sim.day()
 
 func _moved(room: Dictionary) -> void:
 	if _before and host.persist:

@@ -145,6 +145,14 @@ func play(id: String, extra_db := 0.0) -> void:
 	p.play()
 	played.emit(id)
 
+## Lets a long sound that is still playing fade away.
+func fade(id: String, seconds := 0.35) -> void:
+	for p in _voices:
+		if p.playing and p.stream == _sounds.get(id):
+			var t := create_tween()
+			t.tween_property(p, "volume_db", -50.0, seconds)
+			t.tween_callback(p.stop)
+
 func _step_rain(delta: float) -> void:
 	if _rain.stream == null:
 		return

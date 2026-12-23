@@ -72,7 +72,9 @@ func next() -> Variant:
 		"plan":
 			return _in_tab("upgrades", step, "Internet") if sim.money >= sim.plan_price(int(id)) else null
 		"room":
-			return _in_tab("upgrades", step, "Rooms") if not sim.next_room().is_empty() and sim.money >= sim.next_room().price else null
+			if sim.next_room().is_empty() or (sim.owned_room == sim.room and sim.money < sim.next_room().price): return null
+			# The map itself shows the way from there.
+			return hud._dock_buttons.map.button if hud._dock_buttons.has("map") else _in_tab("upgrades", step, "Rooms")
 	return null
 
 ## The tab button first, then the filter inside the panel, then the button itself.

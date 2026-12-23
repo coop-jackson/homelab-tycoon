@@ -5,6 +5,8 @@ extends SceneTree
 ## near=4.5 follows it from that distance, side=0.6 looks from its front (0) or back (3.1), hud=0 hides the interface.
 ## goal=5 cash=300 set the goal on screen and the money, to see what the pointer does.
 ## decor=1 furnishes the room with decor, act=use:arcade shows someone using a piece of it, act=cat:cat_tree puts the cat there.
+## map=1 opens the city map, map=garage with that card, map=world with the offices in other cities. owned=1 buys the next place first.
+## trip=0.1,0.5,0.9 shows moments of the ride to the next place, trip=end the welcome there.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
@@ -82,6 +84,9 @@ func _run() -> void:
 				for i in int(g[1]):
 					main.world.people._call_guests()
 					for f in 8: await process_frame
+			if args.has("map") or args.has("trip"):
+				await show_move(main, args, style)
+				continue
 			for act in args.get("act", "").split(","):
 				if act != "": show_act(main, act)
 				if args.has("near"): follow(main, float(args.near), float(args.get("side", "0.6")))
@@ -100,6 +105,59 @@ func _run() -> void:
 	main.queue_free()
 	await create_timer(0.3).timeout
 	quit()
+
+## The city map, moments of the ride, and the welcome.
+func show_move(main: Node, args: Dictionary, style: String) -> void:
+	if not args.has("cash"): main.sim.money = maxf(main.sim.money, float(main.sim.next_room().get("price", 0)) * float(args.get("rich", "1.2")))
+	else: main.sim.money = float(args.cash)
+	if args.get("owned", "0") == "1": main.sim.buy_place()
+	for id in ["bedroom", "garage", "basement", "office", "warehouse", "datacenter"].slice(0, main.sim.room + 1):
+		main.sim.homes[id] = [1, 14, 27, 58, 95, 150][["bedroom", "garage", "basement", "office", "warehouse", "datacenter"].find(id)]
+	main.playing = true
+	var shot := func(what: String) -> void:
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s_%s_%s.png" % [args.out, args.name, style, what])
+	if args.has("map"):
+		main.open_map("" if args.map in ["1", "world"] else args.map)
+		var map: Node = main.moving.map
+		map.modulate.a = 1.0
+		if args.map == "world": map.toggle_world()
+		if args.get("zoom", "1") == "0": map.picked = ""
+		for i in int(args.get("wait", "4")):
+			map._look(1000.0)
+			await process_frame
+		if map._card: map._card.modulate.a = 1.0
+		await shot.call("map_" + args.map)
+		main.close_map() if main.has_method("close_map") else main.moving.close_map()
+		await process_frame
+		return
+	main.sim.buy_place()
+	main.moving.travel(main.sim.room + 1)
+	var ride: Node = main.moving.ride
+	ride.set_process(false)
+	for part in args.trip.split(","):
+		if part == "end": break
+		for n in 6: ride.show_moment(ride.SECONDS * float(part) - (5 - n) * 0.05, 0.05)
+		await process_frame
+		ride.show_moment(ride.SECONDS * float(part), 0.02)
+		await shot.call("trip_" + part)
+	if not "end" in args.trip:
+		main.moving._clear()
+		main.moving._show_lab(true)
+		return
+	ride._finish()
+	for n in 4: await process_frame
+	var hello: Node = main.moving.welcome
+	hello._celebrate()
+	for c in hello.get_children(): if c.has_method("burst"): for n in 9: c._process(0.1)
+	for n in 30: hello._process(0.1)
+	main.world.yaw = main.world.yaw_target
+	main.world.dist = main.world.dist_target
+	hello.card.modulate.a = 1.0
+	hello.card.offset_transform_position.x = 0.0
+	await process_frame
+	await shot.call("welcome")
+	hello.finish()
 
 func follow(main: Node, distance: float, side: float) -> void:
 	var w: Node = main.world

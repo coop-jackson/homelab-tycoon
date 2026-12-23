@@ -14,11 +14,12 @@ const Layouts := preload("res://src/ui/layouts.gd")
 
 signal speed_requested(speed: int)
 signal menu_requested
+signal map_requested(place: String)      ## the city map; "next" opens it at the next place
 signal card_closed
 
 const DOCK := [["shop", "shopping-cart", "Shop"], ["inventory", "package", "Inventory"], ["services", "globe", "Services"], ["leasing", "handshake", "Leasing"],
 	["jobs", "wrench", "Jobs"], ["upgrades", "trending-up", "Upgrades"], ["awards", "trophy", "Awards"]]
-const KEYS := {"shop": KEY_B, "inventory": KEY_I, "services": KEY_V, "leasing": KEY_L, "jobs": KEY_J, "upgrades": KEY_U, "awards": KEY_T, "finance": KEY_M}
+const KEYS := {"shop": KEY_B, "inventory": KEY_I, "services": KEY_V, "leasing": KEY_L, "jobs": KEY_J, "upgrades": KEY_U, "awards": KEY_T, "finance": KEY_C}
 
 var sim: Sim
 var world: Node            ## src/world/world.gd
@@ -151,7 +152,7 @@ func part_cash(compact := false) -> Control:
 	var p: Control = f.panel
 	p.mouse_filter = MOUSE_FILTER_STOP
 	p.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	p.tooltip_text = "Open finances (M)"
+	p.tooltip_text = "Open finances (C)"
 	p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("finance"))
 	_money = k.label("$0", 9 if compact else 17, "text", true)
 	_net = k.label("", -1 if compact else 0, "good", true)

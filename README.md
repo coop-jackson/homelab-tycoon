@@ -20,7 +20,8 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | Enter | While placing hardware: put all of it into free spots |
 | F | Look at the selected object, or at the whole room |
 | X or Delete | Put the selected object in the inventory |
-| B, I, V, L, J, U, T, M | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
+| B, I, V, L, J, U, T, C | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
+| M | City map: buy the next place and travel there. Left, right and Enter work there too |
 | Space | Pause |
 | 1, 2, 3 | Game speed |
 | F1 to F6 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon, Autumn Breeze, Snowy Night |
@@ -37,6 +38,7 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 
 - `Edit.bat` opens the project in Godot.
 - Prices, hardware, services, problems and achievements are plain text in `data/`.
+- Places on the city map, their addresses and what is said on moving day are in `data/city.json`.
 - Clothes and colors for people are in `data/looks.json`, their lines in `data/chatter.json`.
 - `docs/DESIGN.md` holds the design and roadmap. `CHANGELOG.md` lists what changed.
 

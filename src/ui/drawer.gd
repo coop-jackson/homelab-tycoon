@@ -646,6 +646,7 @@ func _upgrade_sites() -> void:
 		_offer(site.merged({"tier": 6, "blurb": site.text + " " + site.blurb}, true), sim.sites.has(id), sim.site_price(), "$", func(): sim.open_site(id))
 		rows[id] = body.get_child(-1)
 
+## Only a pointer to the city map, where places are bought and moved to.
 func _upgrade_rooms() -> void:
 	var sim := _sim()
 	var n := sim.next_room()
@@ -656,33 +657,26 @@ func _upgrade_rooms() -> void:
 	r.add_child(k.label(sim.room_data().name, 1, "text", true))
 	r.add_child(k.gap())
 	r.add_child(k.label("You are here", -2, "muted"))
+	here.add_child(k.label(Content.table("city").places[sim.room_data().id].address, -2, "muted", false, true))
+	var v := _card()
 	if n.is_empty():
-		body.add_child(k.label("There is no bigger building in town. Other cities have offices, though. See Sites.", -2, "muted", false, true))
+		v.add_child(k.label("There is no bigger building in town. Other cities have offices, though. The globe on the map leads there.", -2, "muted", false, true))
 	else:
-		var v := _card()
-		v.add_child(k.label(n.name, 3, "text", true))
+		var mine := sim.owned_room > sim.room
+		var head := k.row()
+		v.add_child(head)
+		head.add_child(k.label(n.name, 3, "text", true))
+		head.add_child(k.gap())
+		head.add_child(k.label("Ready to move in" if mine else "$%s" % Sim.commas(n.price), 0, "good" if mine else "text", true))
 		v.add_child(k.label(n.blurb, -2, "muted", false, true))
-		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 12)
-		v.add_child(flow)
-		flow.add_child(k.chip("move", "%d x %d tiles" % [n.size[0], n.size[1]]))
-		flow.add_child(k.chip("zap", with_unit(n.power * (1.0 + sim.perk("power_boost")), "W")))
-		flow.add_child(k.chip("thermometer", with_unit(n.cooling, "W") + " cooling"))
-		flow.add_child(k.chip("dollar-sign", "%s/day rent" % Sim.commas(n.rent)))
-		if n.power_price != sim.room_data().power_price:
-			flow.add_child(k.chip("zap", "Power costs $%s a day per kW" % Sim.commas(n.power_price)))
-		if not sim.units.is_empty() or not sim.leases.is_empty():
-			var after := k.label("", -2, "text", true, true)
-			v.add_child(after)
-			_live.append(func():
-				var net := sim.net_after_move()
-				after.visible = sim.incidents.is_empty()     # An outage would make it look far worse than it is.
-				after.text = "Your lab would earn about $%s a day there." % Sim.commas(net) if net >= 0.0 else "Your lab would lose about $%s a day there. Earn a little more first." % Sim.commas(-net)
-				after.add_theme_color_override("font_color", k.c("good" if net >= 0.0 else "bad")))
-		var b := k.button("Move in for $%s" % Sim.commas(n.price), func(): sim.move_room(), "accent")
-		_afford(b, n.price)
-		marks["room"] = b
-		v.add_child(b)
+		if not mine:
+			var far := k.bar("accent", 6)
+			far.warn_at = 9.0
+			v.add_child(far)
+			_live.append(func(): far.put(clampf(sim.money, 0.0, n.price), n.price))
+	var b := k.button("Open the map", func(): hud.map_requested.emit("next"), "accent", "flag", "See every place in the city (M)")
+	marks["room"] = b
+	v.add_child(b)
 
 func _upgrade_internet() -> void:
 	var sim := _sim()
