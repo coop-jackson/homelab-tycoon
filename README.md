@@ -10,18 +10,24 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | Control | Action |
 |---|---|
 | Left click | Select, place |
+| Shift + left click | Place, then buy and place another |
 | Right click | Cancel, deselect |
 | W A S D | Pan |
 | Q, E | Rotate the camera |
 | Mouse wheel | Zoom |
 | Middle mouse drag | Look around |
 | R | Rotate furniture while placing |
+| F | Look at the selected object, or at the whole room |
+| X or Delete | Put the selected object in the inventory |
+| B, I, V, L, J, U, T, M | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
 | Space | Pause |
 | 1, 2, 3 | Game speed |
 | F1 to F4 | Switch art style draft |
-| Esc | Close panel, menu |
+| F11 | Full screen |
+| Esc | Cancel placing, close panel, menu |
 
-The game saves every in-game day and when you quit.
+The game saves every in-game day and when you quit. The save before that is kept as `save.json.bak`.
+A save that cannot be read is kept as `save-damaged-...json` and the backup is loaded instead.
 
 ## Change the game
 

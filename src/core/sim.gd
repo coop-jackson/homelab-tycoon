@@ -267,6 +267,9 @@ func slowdown(need := {}) -> String:
 			worst = cap[k] / dem[k]
 			key = k
 	if key == "":
+		for i in incidents:
+			if Content.incidents()[i.type].effect == "service" and units.has(i.target) and (need.is_empty() or Content.services()[i.target] == need):
+				return "%s is down" % Content.services()[i.target].name
 		return ""
 	if key == "mbps":
 		for i in incidents:

@@ -237,6 +237,49 @@ func _edge_cases(sim: Sim) -> void:
 	check(is_equal_approx(w.yaw_target, yaw), "camera drag ends when the button is released over a panel")
 	w._dragging = false
 
+	# Shortcuts open tabs, focus the camera and put things away.
+	hud.close_tab()
+	await key(KEY_B)
+	check(hud._open_tab == "shop", "B opens the shop")
+	await key(KEY_B)
+	check(not hud.tab_open(), "B closes it again")
+	var device: int = sim.devices.keys()[0]
+	var count := sim.devices.size()
+	w.select("device", device)
+	await key(KEY_F)
+	check(w.dist_target < 6.0, "F moves the camera to the selection")
+	await key(KEY_X)
+	check(sim.devices.size() == count - 1 and w.selection.uid == 0, "X puts a device in the inventory")
+	await key(KEY_F)
+	check(w.dist_target > 10.0, "F without a selection shows the whole room")
+	var full: Dictionary = sim.furniture.filter(func(f): return f.slots.count(0) < f.slots.size())[0]
+	w.select("furniture", full.uid)
+	await key(KEY_X)
+	check(not sim.find_furniture(full.uid).is_empty(), "furniture with devices on it needs a second press")
+	w.select("", 0)
+
+	# Shift buys and places several, and never buys what cannot be placed.
+	await frames(60)
+	sim.money = 5000.0
+	hud.close_tab()
+	hud.buy("fan")
+	await frames(2)
+	var had := sim.furniture.size()
+	for tile in [Vector3(3.5, 0, 3.5), Vector3(4.5, 0, 3.5)]:
+		w._mouse = on_screen(tile)
+		w._hover(w._mouse)
+		w._click(w._mouse, true)
+	check(sim.furniture.size() == had + 2 and w.mode == "furniture", "shift-click places one after another")
+	await key(KEY_ESCAPE)
+	check(sim.inventory.get("fan", 0) >= 1, "the last one bought is in the inventory")
+	for f in sim.furniture.slice(had): sim.store_furniture(f.uid)
+	sim.inventory["fan"] = 1
+
+	# The tag at the mouse names what is under it.
+	await frames(40)
+	await move_mouse(Vector2.ZERO, on_screen(Vector3(1.0, 0.4, 0.9)))
+	check(w.hovered.uid != 0, "hovering finds the desk or what stands on it")
+
 	# Selling the item that is being placed ends placement.
 	w.start_placement("fan")
 	sim.sell("fan")
