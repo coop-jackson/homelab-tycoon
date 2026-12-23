@@ -75,6 +75,8 @@ The shop has four shelves: furniture, paintings, rugs and "one of a kind".
 - **Paintings** are drawn by a shader: 20 motifs, 12 palettes, any number of variations. 24 of them have a fixed title.
   They hang on any wall at any height. `wall_space.gd` reads the finished wall and keeps windows, shelves and pipes free.
   Pictures hide together with their wall. Moving to another place puts them into the boxes.
+- **Photos**: every picture in the album has a button "Frame it". It becomes a framed picture ("art:photo.7.12" is picture
+  7 from day 12) and is never thrown out of the album from then on.
 - **Rugs** lie under everything else and block nobody.
 - **One of a kind** is a gallery with four paintings and five pieces of furniture that never come back. It changes every
   three days, or at once for a small fee. Most are plain, a quarter is rare, a few are masterpieces with gold in them.
