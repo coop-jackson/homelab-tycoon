@@ -144,7 +144,7 @@ func _init() -> void:
 	for id in Content.events():
 		var event: Dictionary = Content.events()[id]
 		check(FileAccess.file_exists("res://assets/icons/%s.svg" % event.icon), "event icon exists: " + id)
-		check(event.when.has("chain") or event.when.get("min_day", 0) > 0 or event.when.get("min_tier", 0) > 1 or event.when.has("rooms"), "event has a start: " + id)
+		check(event.when.has("chain") or event.when.get("min_day", 0) > 0 or event.when.get("min_tier", 0) > 1 or event.when.has("rooms") or event.when.has("season"), "event has a start: " + id)
 		for n in event.choices.size():
 			s = fresh()
 			setup_laptop(s)
@@ -198,8 +198,33 @@ func _init() -> void:
 		for light in Styles.LIGHTS:
 			var look: Dictionary = Styles.by_id("%s+%s" % [room.id, light.id])
 			check(look.id == "%s+%s" % [room.id, light.id] and look.colors.has_all(Styles.BASE.colors.keys()), "look is complete: " + look.id)
-	for d in 60:
-		check(Styles.weather(d + 1) == Styles.weather(d + 2) or (d + 1) % Styles.SPELL_DAYS == 0, "weather lasts a few days")
+	s = fresh()
+	for d in 130:
+		var now: String = Styles.weather(d + 1, s.season(d + 1).id, "loft")
+		check(Styles.LIGHTS.any(func(l): return l.id == now), "weather exists on day %d" % (d + 1))
+		check(d >= Styles.SPELL_DAYS or now == "morning", "the first days keep the light of the room")
+	# Album.
+	const Album := preload("res://src/core/album.gd")
+	var place := "user://worlds/zz-album-test.json"
+	check(Album.pictures(place).is_empty() and Album.pictures("").is_empty(), "no album yet")
+	var shot := Image.create_empty(700, 900, false, Image.FORMAT_RGBA8)
+	shot.fill(Color.CORAL)
+	check(Album.add(place, shot, 3, "Moved in", true) and not Album.add(place, null, 3, "Nothing"), "a picture is kept, a missing one is not")
+	for n in Album.MOST + 3:
+		Album.add(place, shot, 4 + n, "Later")
+	var album := Album.pictures(place)
+	check(album.size() == Album.MOST and album[0].text == "Moved in" and album[1].day == 8, "old pictures make room, big moments stay")
+	var print_size := Album.load_picture(place, album[-1].file)
+	check(print_size != null and Vector2i(print_size.get_size()) == Album.SIZE, "pictures have one size")
+	for file in DirAccess.get_files_at(Album.folder(place)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.folder(place) + file))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.folder(place)))
+	# Seasons.
+	check(s.season(1).id == "spring" and s.season(16).id == "summer" and s.season(31).id == "autumn" and s.season(46).id == "winter" and s.season(61).id == "spring", "four seasons make a year")
+	var spring_cooling := s.cooling()
+	s.hours = 24.0 * 20
+	check(is_equal_approx(s.cooling(), spring_cooling * 0.85), "summer weakens cooling")
+	check(not s.story.allowed("first_snow") and s.story.allowed("ice_cream_truck"), "events follow the season")
 	# Worlds: names become file names, removed worlds are kept aside.
 	const Worlds := preload("res://src/core/worlds.gd")
 	var count := Worlds.list().size()

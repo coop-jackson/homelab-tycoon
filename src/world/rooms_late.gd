@@ -120,7 +120,7 @@ static func _office(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float)
 	return [Vector3(10.0, 1.75, 1.0), Vector3(0.85, 1.7, 5.9), Vector3(5.0, 2.3, 3.6)]
 
 static func _city_window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: float) -> void:
-	k.quad(wall, Vector2(w, h), Vector3(x, y + h / 2, 0.012), k.screen(21 if k.style.get("rain", false) else 20, "sky2", "sky", 1.1))
+	k.quad(wall, Vector2(w, h), Vector3(x, y + h / 2, 0.012), k.screen(21 if k.style.get("window", 2) == 3 else 20, "sky2", "sky", 1.1))
 	var dark := k.surface("dark")
 	for side in [-1, 1]:
 		k.box(wall, Vector3(0.06, h + 0.1, 0.07), Vector3(x + side * (w / 2 + 0.02), y - 0.05, 0.025), dark, 0.01)
@@ -128,6 +128,7 @@ static func _city_window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: 
 		k.box(wall, Vector3(0.035, h, 0.04), Vector3(x - w / 6.0 + i * w / 3.0, y, 0.02), dark, 0.0)
 	k.box(wall, Vector3(w + 0.1, 0.06, 0.07), Vector3(x, y + h, 0.025), dark, 0.01)
 	k.box(wall, Vector3(w + 0.2, 0.05, 0.24), Vector3(x, y - 0.07, 0.1), k.surface("wood"), 0.012)
+	Rooms._sill(k, wall, x + w * 0.2, y - 0.02, 0.13, 1.1)
 
 static func _whiteboard(k: Kit, wall: Node3D, x: float, y: float) -> void:
 	k.box(wall, Vector3(2.3, 1.2, 0.03), Vector3(x, y, 0.015), k.metal(), 0.01)

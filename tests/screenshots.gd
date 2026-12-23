@@ -1,6 +1,6 @@
 extends SceneTree
 ## Saves pictures of the running game. Run:
-## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=study+golden,den+rain tab=shop,services stage=0 menu=0 page=main
+## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=study+golden,den+rain tab=shop,services stage=0 menu=0 page=main day=50
 ## act=type,coffee shows the character doing one thing after the other (see IDEAS in person.gd, or fix), who=7 dresses it differently.
 ## near=4.5 follows it from that distance, side=0.6 looks from its front (0) or back (3.1), hud=0 hides the interface.
 ## decor=1 furnishes the room with decor, act=use:arcade shows someone using a piece of it, act=cat:cat_tree puts the cat there.
@@ -39,6 +39,8 @@ func _run() -> void:
 	if args.get("event", "") != "":
 		sim.story.apply({"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "Power prices jump")
 		sim.story._ask(args.event)
+	if args.has("day"):
+		sim.hours = 24.0 * (float(args.day) - 1.0) + 14.0
 	for look in args.styles.split(","):
 		# "room+light" or "room+light:design"
 		var style: String = look.replace(":", "_").replace("+", "_")

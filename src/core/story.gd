@@ -82,6 +82,8 @@ func allowed(id: String) -> bool:
 		return false
 	if s.room_data().tier > w.get("max_tier", 99) or s.room_data().tier < w.get("min_tier", 0):
 		return false
+	if w.has("season") and s.season().id != w.season:
+		return false
 	if s.stat("gpus") < w.get("min_gpus", 0) or s.power_used() < w.get("min_watts", 0) or s.capacity().cores < w.get("min_cores", 0):
 		return false
 	for path in w.get("min_path", {}):

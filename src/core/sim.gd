@@ -27,7 +27,7 @@ var rng := RandomNumberGenerator.new()
 
 var money := 60.0
 ## What this world is called and how it looks. The ids are explained in styles.gd and designs.gd.
-var world := {"name": "My homelab", "room": "study", "light": "golden", "design": "cards"}
+var world := {"name": "My homelab", "room": "study", "light": "auto", "design": "cards"}
 var character := Looks.default_look()     ## what the player's character looks like, see looks.gd
 var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
@@ -87,6 +87,12 @@ func uid() -> int:
 func day() -> int:
 	return int(hours / 24.0) + 1
 
+## The season of a day. A year has four, and starts with spring on day 1.
+func season(on_day := day()) -> Dictionary:
+	var list: Array = Content.seasons().list
+	@warning_ignore("integer_division")
+	return list[((on_day - 1) / int(Content.seasons().days)) % list.size()]
+
 func advance(delta_hours: float) -> void:
 	_step_left += delta_hours
 	while _step_left >= STEP_HOURS:
@@ -119,6 +125,10 @@ func _step(h: float) -> void:
 			history.pop_front()
 		today = 0.0
 		_check_rank()
+		if season().id != season(was_day).id:
+			message.emit("%s is here. %s" % [season().name, season().text], "info")
+		elif season(day() + 3).id != season(day() + 2).id and season(day() + 3).cooling < season().cooling:
+			message.emit("%s starts in 3 days, and cooling will get weaker." % season(day() + 3).name, "info")
 		if money < -150.0:
 			reputation = maxf(0.0, reputation - 3.0)
 			message.emit("You are in debt. Unpaid bills are hurting your reputation.", "bad")
@@ -226,7 +236,7 @@ func cooling() -> float:
 	var total: float = room_data().cooling + sums().cooling
 	if incidents.any(func(i): return Content.incidents()[i.type].effect == "cooling"):
 		total *= 0.5
-	return total * story.factor("cooling")
+	return total * season().cooling * story.factor("cooling")
 
 ## Hot labs slow down. 1.0 means no slowdown.
 func throttle() -> float:
@@ -451,7 +461,7 @@ static func commas(value: float) -> String:
 
 func market(id: String) -> float:
 	var s: Dictionary = Content.services()[id]
-	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level)) * (1.0 + perk("demand")) * edge("demand", s.path) * story.factor("demand", s.path)
+	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level)) * (1.0 + perk("demand")) * edge("demand", s.path) * season().demand.get(s.path, 1.0) * story.factor("demand", s.path)
 
 func service_target(id: String) -> float:
 	return minf(units.get(id, 0) * Content.services()[id].cap, market(id))

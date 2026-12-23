@@ -60,15 +60,33 @@ const LIGHTS := [
 		"colors": {"sky": "#ffeec2", "sky2": "#8fd0e6", "far": "#7fbf78"},
 		"ui": {"panel": "#fff6ec", "panel2": "#fbe3d0", "border": "#efc4a8", "text": "#4a3038", "muted": "#7d5c60", "accent": "#c0503a", "accent_text": "#a8432f", "on_accent": "#ffffff",
 			"meter": "#3f8f90", "good": "#35784a", "bad": "#b5342c", "radius": 20}},
+	{"id": "leaves", "name": "Autumn Breeze", "text": "Low sun, orange leaves, and tea instead of coffee.",
+		"beam": 6.5, "beam_color": "#ffb163", "fog": 0.016, "motes": true, "fairy": true, "leaves": true, "dof": 0.045, "vignette": 0.3, "gain": "#fff6ea", "saturation": 1.08,
+		"bg_top": "#d09a66", "bg_bottom": "#96603f", "base": "#8a583c",
+		"sun": "#ffcb92", "sun_energy": 0.95, "ambient": "#d9bba4", "ambient_energy": 0.52, "lamp": "#ffab5c", "lamp_energy": 1.3,
+		"colors": {"sky": "#ffe0ac", "sky2": "#e8955c", "far": "#8c5936", "fairy": "#ffcf85"},
+		"ui": {"panel": "#fcf4e6", "panel2": "#f3e3ca", "border": "#dcc09a", "text": "#40302a", "muted": "#735f50", "accent": "#b04e27", "accent_text": "#9a4423", "on_accent": "#ffffff",
+			"meter": "#5f7f3f", "good": "#3f7038", "bad": "#ab3325"}},
+	{"id": "snow", "name": "Snowy Night", "text": "Quiet outside, warm inside, and free cooling through the window.",
+		"snow": true, "fairy": true, "dof": 0.045, "vignette": 0.26, "gain": "#f8faff", "saturation": 1.04, "window": 3, "glow": 0.8, "led": 3.4,
+		"bg_top": "#5f7aa8", "bg_bottom": "#33476b", "base": "#465d86",
+		"sun": "#a6bfe8", "sun_energy": 0.45, "ambient": "#8199c8", "ambient_energy": 0.46, "lamp": "#ffa858", "lamp_energy": 2.6,
+		"colors": {"sky": "#8ea4cc", "sky2": "#33456b", "far": "#26365a", "fairy": "#ffcf85", "screen_bg": "#0d1b24"},
+		"ui": {"panel": "#f5f8fd", "panel2": "#e3ebf6", "border": "#c2cfe4", "text": "#27344a", "muted": "#56657f", "accent": "#b5453a", "accent_text": "#a33d33", "on_accent": "#ffffff",
+			"meter": "#3c74a6", "good": "#2a7450", "bad": "#b02c2c"}},
 ]
 
-## Weather for the "auto" setting: a new light every few days, never the same twice in a row.
+## Weather for the "auto" setting: a new light every few days, to fit the season. A new world keeps
+## the light of its room for the first days.
 const SPELL_DAYS := 5
-const WEATHER := ["morning", "golden", "rain", "golden", "morning", "rain", "soft", "rain"]
+const WEATHER := {"spring": ["morning", "rain", "soft"], "summer": ["golden", "morning", "golden"], "autumn": ["leaves", "rain", "leaves"], "winter": ["snow", "morning", "snow"]}
 
-static func weather(day: int) -> String:
+static func weather(day: int, season: String, room: String) -> String:
+	if day <= SPELL_DAYS:
+		return entry(ROOMS, room).light
+	var spells: Array = WEATHER[season]
 	@warning_ignore("integer_division")
-	return WEATHER[((day - 1) / SPELL_DAYS) % WEATHER.size()]
+	return spells[((day - 1) / SPELL_DAYS) % spells.size()]
 
 static var _built := {}
 

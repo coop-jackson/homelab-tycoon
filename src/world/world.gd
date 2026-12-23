@@ -23,6 +23,7 @@ const HEIGHTS := {"desk": 0.76, "shelf": 1.74, "mini_rack": 1.3, "open_rack": 2.
 
 var sim: Sim
 var kit: Kit
+var season := ""           ## the one the room is decorated for
 var quality := "high"      ## high, medium or low, from the settings
 var style: Dictionary
 
@@ -149,6 +150,8 @@ func _flat(c: Color) -> StandardMaterial3D:
 func apply_style(id: String) -> void:
 	style = Styles.by_id(id)
 	kit = Kit.new(style)
+	season = sim.season().id
+	kit.season = season
 	_fit_window()
 	view.msaa_3d = Viewport.MSAA_4X
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
@@ -290,8 +293,14 @@ func _build_room(room: Dictionary) -> void:
 	gm.set_shader_parameter("room_size", Vector2(w, d))
 	_ground.material_override = gm
 	gm.set_shader_parameter("rain", 1.0 if style.get("rain", false) else 0.0)
+	gm.set_shader_parameter("snow", 1.0 if style.get("snow", false) else 0.0)
+	var litter: Array = Atmosphere.litter(style, season)
+	gm.set_shader_parameter("litter", 0.0 if litter.is_empty() else 1.0)
+	if not litter.is_empty():
+		gm.set_shader_parameter("litter_a", Color(litter[0]))
+		gm.set_shader_parameter("litter_b", Color(litter[1]))
 	_room_root.add_child(_ground)
-	Atmosphere.decorate(_room_root, style, built.beam, Vector2(w, d), built.height)
+	Atmosphere.decorate(_room_root, style, season, built.beam, Vector2(w, d), built.height)
 	_look_at_room()
 	if focus == Vector3.ZERO:
 		focus = focus_target

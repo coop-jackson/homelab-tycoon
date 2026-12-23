@@ -6,6 +6,7 @@ const LED := preload("res://shaders/led.gdshader")
 const SCREEN := preload("res://shaders/screen.gdshader")
 
 var style: Dictionary
+var season := "summer"     ## for decoration on window sills and doors
 var _materials := {}
 var _models := {}          ## finished models, one mesh each, see model()
 static var _meshes := {}
@@ -55,6 +56,7 @@ func screen(mode: int, bg := "screen_bg", ink := "screen_ink", energy := -1.0) -
 		m.set_shader_parameter("mode", mode)
 		m.set_shader_parameter("bg", color(bg))
 		m.set_shader_parameter("ink", color(ink))
+		m.set_shader_parameter("snow", 1.0 if style.get("snow", false) else 0.0)
 		m.set_shader_parameter("far", color("far" if style.colors.has("far") else "leaf"))
 		m.set_shader_parameter("energy", energy if energy > 0.0 else (1.0 + style.led * 0.12))
 		_materials[id] = m
