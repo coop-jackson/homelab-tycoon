@@ -52,7 +52,11 @@ func apply_style(style: Dictionary) -> void:
 	if not _busy:
 		_work()
 
+## Pictures that are looked at are painted first.
 func texture(type: String) -> Texture2D:
+	if _queue.has(type):
+		_queue.erase(type)
+		_queue.push_front(type)
 	return _textures.get(type)
 
 func _work() -> void:
