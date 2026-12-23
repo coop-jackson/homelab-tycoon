@@ -139,6 +139,8 @@ func _hint(c: Dictionary) -> String:
 	var parts := []
 	if c.effects.has("job"):
 		parts.append("Takes %d hours of your time" % c.effects.job.hours)
+	if c.effects.has("guests"):
+		parts.append("Visitors stay for a while")
 	if c.effects.has("gamble"):
 		parts.append("Could go either way")
 	return ". ".join(parts)

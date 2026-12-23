@@ -86,6 +86,18 @@ static func random_look(seed_value := 0) -> Dictionary:
 	look.footwear = options("footwear")[rng.randi() % options("footwear").size()].id if rng.randf() < 0.35 else "sneakers"
 	return look
 
+## Somebody who comes to visit. The first one can be special, like the teacher of a class. size: 1 is a grown-up.
+static func guest(kind: String, number: int, seed_value: int) -> Dictionary:
+	var list: Array = data().guests[kind]
+	var one: Dictionary = list[number] if number < list.size() else list[1 + (number - 1) % (list.size() - 1)] if list.size() > 1 else list[0]
+	var look := random_look(hash("%s %d %d" % [kind, number, seed_value]) + 1)
+	look.merge(one.get("look", {}), true)
+	if one.get("size", 1.0) < 0.85:
+		# Children have neither gray hair nor none at all.
+		if look.hair_color in ["silver", "platinum"]: look.hair_color = "chestnut"
+		if look.hair in ["bald", "shaved"]: look.hair = "short"
+	return {"look": clean(look), "size": float(one.get("size", 1.0))}
+
 ## An employee: always the same person for the same job, dressed for it.
 static func crew_look(job: String, number := 0) -> Dictionary:
 	var look := random_look(hash("%s %d" % [job, number]) + 1)

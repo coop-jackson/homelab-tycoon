@@ -53,6 +53,13 @@ window sills and doors, brings its own story events and changes one small thing:
 
 Numbers and texts are in `data/seasons.json`.
 
+## Character, clothes and visitors
+
+The character never blocks anything: rules do not wait for it. Clothes are data in `data/looks.json`. An option with
+`earn` opens with that award, and stays open in every world (saved in the settings). Locked clothes can be tried on.
+Story events can bring `guests`: people of one kind who hop in, look around and leave after about a day. Fast time does
+not send them away early, they stay at least half a minute.
+
 ## Decor and comfort
 
 Decor is furniture without room for hardware. Each piece brings comfort, repeats count half. Every 5 comfort
@@ -214,6 +221,6 @@ Two things keep large labs fast. The rules keep totals over all hardware and cou
 | 0.3 | Office, warehouse, data center, staff, specialties, character, worlds and room designs | Done |
 | 0.4 | Seasons, nights, decor, photo album, guided first steps, more story chains, faster start | Done |
 | 0.5 | Room designs for all rooms | Done |
-| 0.6 | More clothes, some earned with awards, and more activities | Done |
+| 0.6 | More clothes, some earned with awards, more activities, visitors | Done |
 | 0.7 | Balance after real play, sites you can see, more late events | Next |
 | 0.9 | Final balance, controller support, standalone Windows version | Planned |

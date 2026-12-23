@@ -500,6 +500,24 @@ func _character(sim: Sim) -> void:
 		you.skip_walk()
 		check(you.act == id and live(2.0), "the character can do this: " + id)
 	check(people.plan(you, "chat").is_empty(), "nobody talks to themselves")
+	# Visitors come in one by one, look around and leave again.
+	w.controls = true
+	sim.story.apply({"guests": {"kind": "class", "count": 3, "hours": 12}}, "")
+	for turn in 4:
+		people._call_guests()
+		live(1.2)
+	check(people.guests.size() == 3 and people.everyone().size() == 4, "three visitors in the bedroom")
+	check(people.guests.values().any(func(g): return g.who.scale.x < 0.9), "children are small")
+	check(live(30.0), "visitors stay on free floor")
+	sim.story.state.guests.clear()
+	for g in people.guests.values(): g.since -= 100.0
+	people._call_guests()
+	check(people.guests.values().all(func(g): return g.who.leaving), "they notice that it is late")
+	live(14.0)
+	for g in people.guests.values(): g.since -= 100.0
+	people._call_guests()
+	await frames(2)
+	check(people.guests.is_empty() and people.everyone().size() == 1, "and go home")
 	sleep_check()
 	every_room()
 

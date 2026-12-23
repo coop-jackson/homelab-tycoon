@@ -153,6 +153,11 @@ func _init() -> void:
 			s.story._ask(id)
 			check(s.story.state.pending == id, "event waits: " + id)
 			check(s.story.choose(n) != "", "choice explains itself: %s %d" % [id, n])
+			var visit: Dictionary = event.choices[n].effects.get("guests", {})
+			if not visit.is_empty():
+				check(Looks.data().guests.has(visit.kind) and Content.table("chatter").guests.has(visit.kind), "visitors have clothes and something to say: " + id)
+				check(s.story.state.guests.size() == 1 and int(s.story.state.guests[0].count) == visit.count, "visitors come: %s %d" % [id, n])
+			if event.choices[n].effects.has("buff"): check(event.choices[n].effects.buff.kind in ["demand", "income", "cash", "power", "cooling", "network"], "the effect does something: %s %d" % [id, n])
 			s.advance(24.0)
 	s = fresh()
 	setup_laptop(s)

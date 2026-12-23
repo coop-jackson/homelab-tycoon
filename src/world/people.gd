@@ -14,6 +14,8 @@ const DecorUse := preload("res://src/world/decor_use.gd")
 signal said(text: String, who: Node3D)      ## a short line for a speech bubble
 
 const MAX_STAFF := 4
+const MAX_GUESTS := 5
+const STAY_SECONDS := 35.0                   ## guests stay at least this long, however fast the days go
 const STAFF_ROOM := 3                        ## the office suite
 const CLOSE := 0.2                           ## from the edge of a tile to someone who works on what stands next to it
 const QUIET_SECONDS := 25.0                  ## between lines that nobody asked for
@@ -40,6 +42,7 @@ var world: Node                              ## world.gd
 var you: Person                              ## the player's character
 var uses: DecorUse                           ## what to do with the decor
 var crew: Array[Person] = []
+var guests := {}                             ## who came to visit: key -> {who, since}
 var _all: Array[Person] = []
 var kit: Kit
 var _room := ""
@@ -85,12 +88,14 @@ func enter(p_kit: Kit) -> void:
 	_survey()
 	you.wear(kit, sim.character)
 	for p in crew: p.wear(kit, Looks.crew_look(p.job, p.number))
+	for g in guests.values(): g.who.wear(kit, g.look)
 	_furnish()
 	if moved:
 		_last_uid = sim.next_uid
 		_news = 0
 		you.arrive(nearest_free(Vector3(_size.x * 0.5, 0, _size.y * 0.72), you))
 		for p in crew: p.arrive(_any_tile(p))
+		for g in guests.values(): g.who.arrive(_any_tile(g.who))
 	_call_crew()
 
 ## Changes the player's character on the spot.
@@ -110,6 +115,7 @@ func _process(delta: float) -> void:
 	if _roll_call <= 0.0:
 		_roll_call = 1.0
 		_call_crew()
+		_call_guests()
 	uses.step(delta)
 	_slide_stool(delta)
 
@@ -137,6 +143,69 @@ func _call_crew() -> void:
 			crew.append(p)
 			p.wear(kit, Looks.crew_look(p.job, p.number))
 			p.arrive(_any_tile(p))
+
+
+## Visitors from the story events. They hop in from the edge of the room, and out again when their time is over.
+func _call_guests() -> void:
+	var due := {}
+	for g in sim.story.state.guests:
+		for n in g.count:
+			if due.size() < MAX_GUESTS: due["%s %d %d" % [g.kind, g.seed, n]] = [g, n]
+	var now := Time.get_ticks_msec() * 0.001
+	for key in guests.keys():
+		var g: Dictionary = guests[key]
+		if not due.has(key) and not g.who.leaving and now - g.since > STAY_SECONDS:
+			g.who.leaving = true
+			g.who._left = 0.0
+			g.since = now
+		elif g.who.leaving and now - g.since > 14.0: gone(g.who)        # Found no way out. It happens.
+	for key in due:
+		if guests.has(key) or not world.controls: continue
+		var edge := _edge_tile()
+		if edge.x < 0: return
+		var made := Looks.guest(due[key][0].kind, due[key][1], due[key][0].seed)
+		var p := _add("guest", due[key][1])
+		p.kind = due[key][0].kind
+		guests[key] = {"who": p, "since": now, "look": made.look}
+		p.wear(kit, made.look)
+		p.scale = Vector3.ONE * float(made.size)
+		p.arrive(edge)
+		p._hop = {"from": _outside(edge), "to": middle(edge), "tile": edge, "t": 0.0}
+		p.position = p._hop.from
+		if due[key][1] == 0: _greet_soon(p)
+		return           # One after the other.
+
+func _greet_soon(p: Person) -> void:
+	var t := p.create_tween()
+	t.tween_interval(0.9)
+	t.tween_callback(func():
+		_quiet = QUIET_SECONDS
+		greet(p))
+
+## A free tile on one of the two open sides of the room, or (-1, -1).
+func _edge_tile() -> Vector2i:
+	var list := _area.keys().filter(func(t): return (t.x == _size.x - 1 or t.y == _size.y - 1) and not anyone_on(t))
+	if list.is_empty(): list = _area.keys().filter(func(t): return not anyone_on(t))
+	return list.pick_random() if not list.is_empty() else Vector2i(-1, -1)
+
+func _outside(t: Vector2i) -> Vector3:
+	return middle(t) + (Vector3(0, -0.3, 1.3) if t.y == _size.y - 1 else Vector3(1.3, -0.3, 0))
+
+func way_out(who: Person) -> Dictionary:
+	var list := _area.keys().filter(func(t): return (t.x == _size.x - 1 or t.y == _size.y - 1) and usable(who, t))
+	if list.is_empty(): return {"act": "leave"}
+	var t: Vector2i = _some_nearby(who, list, middle)
+	return {"act": "leave", "tile": t, "at": middle(t), "face": 0.0 if t.y == _size.y - 1 else PI / 2}
+
+func see_off(who: Person) -> void:
+	who._hop = {"from": who.position, "to": _outside(who.here()), "tile": who.here(), "t": 0.0, "gone": true}
+
+func gone(who: Person) -> void:
+	for key in guests.keys():
+		if guests[key].who == who: guests.erase(key)
+	_all.erase(who)
+	who._drop_steps()
+	who.queue_free()
 
 
 # --- Floor ----------------------------------------------------------------------------------------
@@ -451,7 +520,9 @@ func small_talk(a: Person, b: Person) -> void:
 	b.start({"act": "chat", "seconds": a._left, "tile": b.tile, "at": b.position * Vector3(1, 0, 1), "face": a.plan.face + PI})
 	if _quiet > 0.0 or not world.controls: return
 	_quiet = QUIET_SECONDS
-	var talk: Array = Content.table("chatter").talks.pick_random()
+	var tour := a.job == "guest" or b.job == "guest"
+	var talk: Array = Content.table("chatter")["tours" if tour else "talks"].pick_random()
+	if tour and b.job == "guest": talk = [talk[2], talk[3]] if talk.size() > 3 else ["Mind the cables.", "Which ones? Oh. All of them."]
 	said.emit(talk[0], a)
 	var answer := b.create_tween()        # Ends by itself when the other one leaves the lab for good.
 	answer.tween_interval(2.6)
@@ -544,6 +615,7 @@ func _look_for_news() -> void:
 ## New hardware for someone without work. Each piece is admired once.
 func take_news(who: Person) -> int:
 	var uid := _news
+	if who.job == "guest": return 0
 	if who == you or randf() < 0.05: _news = 0
 	else: uid = 0
 	return uid
@@ -594,6 +666,7 @@ func line(who: Person) -> String:
 	var all: Dictionary = Content.table("chatter")
 	var kinds := []
 	var hour := fmod(sim.hours, 24.0)
+	if who.job == "guest": return (all.guests[who.kind] as Array).pick_random()
 	if who.want == "fix": kinds = ["fixing"]
 	elif sim.lab_down(): kinds = ["dark"]
 	elif who.want == "gig": kinds = ["gig"]

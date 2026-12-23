@@ -148,6 +148,19 @@
     {"top_color": "orange", "bottom_color": "charcoal", "shoes": "teal", "hat_color": "charcoal", "extra_color": "teal"}
   ],
 
+  "guests": {
+    "friend":    [{"look": {"extra": "backpack", "hat": "none"}}, {}, {}],
+    "class":     [{"look": {"top": "shirt", "glasses": "round", "extra": "lanyard", "hat": "none"}}, {"size": 0.76, "look": {"beard": "none", "extra": "backpack", "top": "tshirt", "bottom": "shorts"}},
+                  {"size": 0.72, "look": {"beard": "none", "extra": "backpack", "top": "jumper"}}, {"size": 0.79, "look": {"beard": "none", "extra": "none", "top": "dungarees", "hat": "cap"}}],
+    "client":    [{"look": {"top": "suit", "hat": "none", "shoes": "cream", "top_color": "charcoal", "bottom_color": "charcoal"}}, {"look": {"top": "suit", "hat": "none", "extra": "none", "bottom": "trousers"}}],
+    "film":      [{"look": {"hat": "beret", "glasses": "sunglasses", "top": "jumper", "extra": "scarf"}}, {"look": {"hat": "cap", "extra": "cable", "top": "tshirt"}}, {"look": {"extra": "headphones", "top": "hoodie"}}],
+    "inspector": [{"look": {"hat": "hard_hat", "hat_color": "mustard", "top": "shirt", "extra": "lanyard", "glasses": "square", "footwear": "boots"}}],
+    "fan":       [{"look": {"hat": "cat_ears", "beard": "none"}}, {"look": {"hat": "cat_ears"}}],
+    "party":     [{"look": {"hat": "party", "extra": "none"}}, {"look": {"hat": "party", "extra": "bow_tie"}}],
+    "granny":    [{"size": 0.92, "look": {"hair": "bun", "hair_color": "silver", "hat": "none", "glasses": "round", "beard": "none", "top": "jumper", "top_color": "lilac", "bottom": "skirt", "bottom_color": "cocoa", "extra": "scarf", "footwear": "slippers"}}],
+    "scientist": [{"look": {"top": "lab_coat", "glasses": "round", "hat": "none", "extra": "none", "hair_color": "silver", "hair": "curly"}}, {"look": {"top": "lab_coat", "hat": "none", "extra": "lanyard"}}]
+  },
+
   "crew": {
     "helper":     {"hat": "cap", "top": "tshirt", "bottom": "shorts", "extra": "cable"},
     "front_desk": {"hat": "none", "top": "shirt", "extra": "lanyard", "glasses": "round"},

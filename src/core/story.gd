@@ -9,7 +9,7 @@ const GAP_DAYS := [4.0, 8.0]          ## time between events
 const WAIT_HOURS := 24.0              ## unanswered events pick their last choice
 
 var sim: WeakRef                      ## weak, so the sim and its story can be freed
-var state := {"next": FIRST_DAY * 24.0, "seen": {}, "pending": "", "asked": 0.0, "chain": []}
+var state := {"next": FIRST_DAY * 24.0, "seen": {}, "pending": "", "asked": 0.0, "chain": [], "guests": []}      ## guests: {kind, count, left, seed}, see people.gd
 var patient := false                  ## the game sets this: the card on screen waits as long as the player needs
 var buffs := []                       ## {kind, path, mult, amount, hours, name}
 
@@ -27,6 +27,9 @@ func step(h: float) -> void:
 			buffs.erase(b)
 			s.message.emit("%s has worn off." % b.name, "info")
 			s.economy_changed.emit()
+	for g in state.guests.duplicate():
+		g.left -= h
+		if g.left <= 0.0: state.guests.erase(g)
 	if state.pending != "":
 		if not patient and s.hours - state.asked >= WAIT_HOURS:
 			choose(definition(state.pending).choices.size() - 1)
@@ -142,6 +145,8 @@ func apply(e: Dictionary, title: String) -> String:
 	if e.has("buff"):
 		var b: Dictionary = e.buff
 		buffs.append({"kind": b.kind, "path": b.get("path", "all"), "mult": b.get("mult", 1.0), "amount": b.get("amount", 0.0) * money_scale(), "hours": b.days * 24.0, "name": title})
+	if e.has("guests"):
+		state.guests.append({"kind": e.guests.kind, "count": int(e.guests.count), "left": float(e.guests.get("hours", 30)), "seed": int(s.hours) % 9973})
 	if e.has("incident"):
 		s.start_incident(e.incident)
 	if e.has("then"):

@@ -72,6 +72,14 @@ func _run() -> void:
 			# hour=22 shows the evening or the night.
 			if args.has("hour"): main.sim.hours = floorf(main.sim.hours / 24.0) * 24.0 + float(args.hour)
 			main.world.daylight.jump(fposmod(main.sim.hours, 24.0), 1)
+			# guests=class:5 brings visitors.
+			if args.has("guests"):
+				var g: PackedStringArray = args.guests.split(":")
+				sim.story.apply({"guests": {"kind": g[0], "count": int(g[1])}}, "")
+				main.world.controls = true
+				for i in int(g[1]):
+					main.world.people._call_guests()
+					for f in 8: await process_frame
 			for act in args.get("act", "").split(","):
 				if act != "": show_act(main, act)
 				if args.has("near"): follow(main, float(args.near), float(args.get("side", "0.6")))

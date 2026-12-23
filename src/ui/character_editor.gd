@@ -204,7 +204,7 @@ func _turn_page(part: String, step: int) -> void:
 
 ## Everything can be tried on. Clothes that are not earned yet stay in the shop window: they are not saved.
 func _pick(part: String, id: String) -> void:
-	if _shown[part] == id:
+	if _shown[part] == id and _shown == look:
 		return
 	var open := Looks.is_open(part, id, earned) if not Looks.PALETTES.has(part) else true
 	_shown = look.duplicate()

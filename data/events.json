@@ -1,4 +1,54 @@
 {
+  "friend_visit": {
+    "title": "Knock knock", "icon": "house", "text": "It's your friend Robin, with a bag of snacks and no reason at all.",
+    "when": {"min_day": 5, "max_tier": 3}, "choices": [
+      {"text": "Come in!", "effects": {"guests": {"kind": "friend", "count": 1}, "reputation": 3}, "result": "Robin tells everyone about \"the room with the lights\". That includes two people who need a website."},
+      {"text": "Come in, and hold this cable", "effects": {"guests": {"kind": "friend", "count": 1}, "job": {"label": "Tidy up with Robin", "hours": 2}, "reputation": 5}, "result": "With two people it takes half the time and twice the talking."},
+      {"text": "Bad moment, sorry", "effects": {}, "result": "You keep the peace. Robin keeps the snacks."}]},
+  "granny_visit": {
+    "title": "Grandma is here", "icon": "heart", "text": "She wants to see what you do for a living. She brought cookies, a scarf and questions.",
+    "when": {"min_day": 9, "max_tier": 4}, "choices": [
+      {"text": "Explain everything", "effects": {"guests": {"kind": "granny", "count": 1}, "job": {"label": "Explain the cloud to Grandma", "hours": 4}, "reputation": 7}, "result": "She gets it at once. \"So you keep things for people. Like I do, with the jars.\""},
+      {"text": "Cookies first", "effects": {"guests": {"kind": "granny", "count": 1}, "reputation": 2, "buff": {"kind": "demand", "path": "all", "mult": 1.1, "days": 4}}, "result": "She hands out cookies and your phone number on the bus. Demand is up 10% for 4 days."}]},
+  "cat_fans": {
+    "title": "The cat is famous", "icon": "sparkles", "text": "Someone put a video of your cat asleep on a router online. Two fans are outside. They made ears.",
+    "when": {"min_day": 16, "min_tier": 2}, "choices": [
+      {"text": "Let them meet the cat", "effects": {"guests": {"kind": "fan", "count": 2}, "reputation": 5}, "result": "The cat looks at them for a second, then goes back to sleep. They are overjoyed."},
+      {"text": "Sell signed photos for $60", "effects": {"guests": {"kind": "fan", "count": 2}, "money": 60, "reputation": 1}, "result": "The signature is a paw print. It took eleven tries and a wet cloth."},
+      {"text": "The cat is in a meeting", "effects": {"reputation": 1}, "result": "They understand completely. They leave a tiny fish."}]},
+  "inspection": {
+    "title": "A clipboard at the door", "icon": "clipboard-list", "text": "Safety inspection. The inspector has a helmet, a pen and all the time in the world.",
+    "when": {"min_day": 18, "min_tier": 3}, "choices": [
+      {"text": "Tidy up first, then open the door", "effects": {"guests": {"kind": "inspector", "count": 1}, "job": {"label": "Tidy up very quickly", "hours": 8}, "reputation": 5}, "result": "No remarks. The inspector looks almost disappointed."},
+      {"text": "Come in, we have nothing to hide", "effects": {"guests": {"kind": "inspector", "count": 1}, "gamble": {"chance": 0.6, "win": {"reputation": 7}, "win_text": "\"Cleaner than my kitchen,\" says the report. You frame it.", "lose": {"money": -90, "reputation": -2}, "lose_text": "There was an extension cord in an extension cord in an extension cord. That is $90."}}, "result": ""},
+      {"text": "Offer coffee until the shift ends", "effects": {"guests": {"kind": "inspector", "count": 1}, "reputation": 1}, "result": "It was good coffee. The form says \"to be continued\"."}]},
+  "open_house": {
+    "title": "Open house", "icon": "users", "text": "The town has a day of open doors. The bakery is in. So is the fire station. Are you?",
+    "when": {"min_day": 30, "min_tier": 4}, "choices": [
+      {"text": "Doors open, snacks for $150", "effects": {"guests": {"kind": "friend", "count": 5}, "money": -150, "reputation": 9, "buff": {"kind": "demand", "path": "all", "mult": 1.15, "days": 6}}, "result": "Half the town says hello to its own data. Demand is up 15% for 6 days."},
+      {"text": "Doors open, no snacks", "effects": {"guests": {"kind": "friend", "count": 4}, "reputation": 4}, "result": "A good day. Several people asked about snacks."},
+      {"text": "We are a serious data company", "effects": {"reputation": -1}, "result": "The fire station had a slide."}]},
+  "investors": {
+    "title": "People in very good shoes", "icon": "dollar-sign", "text": "Three investors would like to \"see the vision\". They have already used the word \"disrupt\" twice, in the elevator.",
+    "when": {"min_day": 35, "min_tier": 4, "min_reputation": 45}, "choices": [
+      {"text": "Take their money", "effects": {"guests": {"kind": "client", "count": 3}, "money_scaled": 3, "reputation": -4}, "result": "They would like a monthly report, a mascot and a second monitor for the cat."},
+      {"text": "Give a tour, keep the company", "effects": {"guests": {"kind": "client", "count": 3}, "reputation": 7}, "result": "They leave impressed, and a little confused that someone said no."},
+      {"text": "Let the cat do the pitch", "effects": {"guests": {"kind": "client", "count": 3}, "gamble": {"chance": 0.5, "win": {"money_scaled": 5}, "win_text": "It sat on the contract until they raised the offer. No strings attached.", "lose": {"reputation": -2}, "lose_text": "It knocked over the water, looked them in the eyes, and left."}}, "result": ""}]},
+  "lab_birthday": {
+    "title": "Happy birthday, lab!", "icon": "gift", "text": "One year ago you plugged in an old laptop. Today your friends are at the door, wearing small pointed hats.",
+    "when": {"min_day": 61, "once": true}, "choices": [
+      {"text": "Party!", "effects": {"guests": {"kind": "party", "count": 5, "hours": 48}, "reputation": 6, "buff": {"kind": "demand", "path": "all", "mult": 1.2, "days": 5}}, "result": "There is cake. There is a playlist called \"99.9\". Someone makes a speech to the first laptop, and everybody means it."},
+      {"text": "A quiet evening with the servers", "effects": {"reputation": 2, "money_scaled": 1}, "result": "You turn off the lights and watch the LEDs. A year. Look at them all."}]},
+  "scientists": {
+    "title": "A very large question", "icon": "star", "text": "Two astronomers have four years of pictures of the same bit of sky, and nowhere to put them. They look like they have not slept in three.",
+    "when": {"min_day": 40, "min_tier": 5}, "choices": [
+      {"text": "Give them a corner for free", "effects": {"guests": {"kind": "scientist", "count": 2}, "job": {"label": "Copy the sky", "hours": 9}, "reputation": 12}, "result": "Six weeks later they find a small planet. It has a long number for a name, and in brackets, yours."},
+      {"text": "A fair price for science", "effects": {"guests": {"kind": "scientist", "count": 2}, "money_scaled": 1.5, "reputation": 4}, "result": "They pay from three different budgets and one jar of coins."}]},
+  "students": {
+    "title": "They grew up", "icon": "users", "text": "A group of students is here for an internship day. One of them says: \"I was here with my class once. I found the power switch.\"",
+    "when": {"min_day": 70, "min_tier": 5, "once": true}, "choices": [
+      {"text": "Show them everything", "effects": {"guests": {"kind": "friend", "count": 4}, "job": {"label": "Internship day", "hours": 8}, "reputation": 10}, "result": "By the evening they have labeled every cable. One label says \"thank you\"."},
+      {"text": "Everything but the power switch", "effects": {"guests": {"kind": "friend", "count": 4}, "reputation": 7}, "result": "Fair. She laughs the loudest."}]},
   "viral_post": {"title": "You went viral", "icon": "globe", "text": "Someone posted a photo of your lab online. The comments are 90% jealous and 10% about your cable management.",
     "when": {"min_day": 5}, "choices": [
       {"text": "Post a full tour", "effects": {"reputation": 5, "buff": {"kind": "demand", "path": "hosting", "mult": 1.3, "days": 6}}, "result": "The tour gets shared everywhere. Hosting demand is up 30% for 6 days."},
@@ -32,8 +82,8 @@
       {"text": "Ride it out", "effects": {"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "result": "Power costs more than double for 10 days."}]},
   "school_visit": {"title": "Class visit", "icon": "users", "text": "A teacher asks if 24 kids can come and see \"where the internet lives\".",
     "when": {"min_day": 8, "min_reputation": 20}, "choices": [
-      {"text": "Host the class", "effects": {"job": {"label": "Host the class visit", "hours": 5}, "reputation": 6}, "result": "One kid asks a better question than most engineers."},
-      {"text": "Host them and let them press buttons", "effects": {"reputation": 9, "incident": "crash"}, "result": "They loved it. One of them found the power switch."},
+      {"text": "Host the class", "effects": {"guests": {"kind": "class", "count": 5}, "job": {"label": "Host the class visit", "hours": 5}, "reputation": 6}, "result": "One kid asks a better question than most engineers."},
+      {"text": "Host them and let them press buttons", "effects": {"guests": {"kind": "class", "count": 5}, "reputation": 9, "incident": "crash"}, "result": "They loved it. One of them found the power switch."},
       {"text": "Send a video instead", "effects": {"reputation": 1}, "result": "They watch it twice. Mostly for the cat."}]},
   "competitor": {"title": "Price war", "icon": "trending-up", "text": "A new hosting company in town undercuts everyone. Some of your customers are asking questions.",
     "when": {"min_day": 18, "min_path": {"hosting": 2}}, "choices": [
@@ -115,16 +165,16 @@
       {"text": "Switch to tea", "effects": {"buff": {"kind": "income", "path": "all", "mult": 0.94, "days": 4}}, "result": "There is a petition. Income is down 6% for 4 days."}]},
   "big_client_tour": {"title": "The tour", "icon": "users", "text": "A very important client wants to see where their data will live. They are wearing white shoes.",
     "when": {"min_tier": 4, "min_reputation": 50}, "choices": [
-      {"text": "Clean everything first", "effects": {"job": {"label": "Deep clean for the tour", "hours": 10}, "reputation": 6, "buff": {"kind": "demand", "path": "hosting", "mult": 1.35, "days": 8}}, "result": "They took photos of your cable labels. Hosting demand is up 35% for 8 days."},
-      {"text": "Let them see it as it is", "effects": {"gamble": {"chance": 0.55, "win": {"reputation": 8}, "win_text": "\"Finally, an honest place,\" they say, and shake your hand.", "lose": {"reputation": -3}, "lose_text": "They stepped in something. It was the cat's fault."}}, "result": ""}]},
+      {"text": "Clean everything first", "effects": {"guests": {"kind": "client", "count": 3}, "job": {"label": "Deep clean for the tour", "hours": 10}, "reputation": 6, "buff": {"kind": "demand", "path": "hosting", "mult": 1.35, "days": 8}}, "result": "They took photos of your cable labels. Hosting demand is up 35% for 8 days."},
+      {"text": "Let them see it as it is", "effects": {"guests": {"kind": "client", "count": 3}, "gamble": {"chance": 0.55, "win": {"reputation": 8}, "win_text": "\"Finally, an honest place,\" they say, and shake your hand.", "lose": {"reputation": -3}, "lose_text": "They stepped in something. It was the cat's fault."}}, "result": ""}]},
   "poached": {"title": "Your people are popular", "icon": "handshake", "text": "A large company offers jobs to anyone who has ever touched one of your racks.",
     "when": {"min_tier": 4}, "choices": [
       {"text": "Give everyone a bonus: $160", "effects": {"money": -160, "reputation": 4}, "result": "They stay. Someone frames the offer letter as a joke."},
       {"text": "Order pizza and talk", "effects": {"money": -20, "job": {"label": "An honest talk over pizza", "hours": 4}, "gamble": {"chance": 0.7, "win": {"reputation": 3}, "win_text": "It was never about the money. It was a little about the pizza.", "lose": {"buff": {"kind": "income", "path": "all", "mult": 0.92, "days": 6}}, "lose_text": "Two people leave anyway. Income is down 8% for 6 days."}}, "result": ""}]},
   "movie_shoot": {"title": "Lights, camera, racks", "icon": "sparkles", "text": "A film crew wants your hall as the villain's lair. They promise not to touch anything. They always promise that.",
     "when": {"min_tier": 5}, "choices": [
-      {"text": "Rent it out for $420", "effects": {"money": 420, "gamble": {"chance": 0.6, "win": {}, "win_text": "It goes well. The villain is very polite and asks about your cooling.", "lose": {"incident": "crash"}, "lose_text": "The villain leaned on a server. You keep the money, and the dent."}}, "result": ""},
-      {"text": "Only if you get a part", "effects": {"money": 200, "reputation": 6}, "result": "You play Technician Two. Your line is \"It's not DNS.\" It was DNS."},
+      {"text": "Rent it out for $420", "effects": {"guests": {"kind": "film", "count": 4}, "money": 420, "gamble": {"chance": 0.6, "win": {}, "win_text": "It goes well. The villain is very polite and asks about your cooling.", "lose": {"incident": "crash"}, "lose_text": "The villain leaned on a server. You keep the money, and the dent."}}, "result": ""},
+      {"text": "Only if you get a part", "effects": {"guests": {"kind": "film", "count": 4}, "money": 200, "reputation": 6}, "result": "You play Technician Two. Your line is \"It's not DNS.\" It was DNS."},
       {"text": "Decline", "effects": {}, "result": "They film in a parking garage instead."}]},
   "forklift_rodeo": {"title": "Forklift championship", "icon": "package", "text": "The night shift has started a forklift league. There is a trophy. There is a scoreboard. There is a hole in the wall.",
     "when": {"rooms": ["warehouse"]}, "choices": [

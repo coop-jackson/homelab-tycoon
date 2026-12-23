@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased (0.6.0)
+## 0.6.0 (2026-12-23)
 
 - 23 new pieces to wear: berets, lab coats, bathrobes, joggers, bunny slippers, sunglasses and more. 12 of them come with
   awards, like a hard hat for the warehouse or a crown for the best lab. Locked clothes can be tried on, and what you
   earned stays open in every world.
+- Visitors: school classes, film crews, investors, Grandma and others hop in, look around, chat and leave again.
+  Nine new story events bring them, and three old ones now do too. The lab has a birthday.
 - Seven new things to do for people in the lab: sit on the floor with the laptop, sweep, eat, phone, work out, take a
   picture with a rack, and talk to each other.
 

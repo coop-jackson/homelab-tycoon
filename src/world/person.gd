@@ -18,13 +18,17 @@ const IDEAS := {
 	"floor": [12.0, 22.0, 0.8], "sweep": [8.0, 13.0, 1.0], "call": [8.0, 13.0, 0.8], "eat": [8.0, 11.0, 0.9], "workout": [6.5, 9.5, 0.5], "selfie": [4.6, 5.2, 0.4],
 	"chat": [8.0, 13.0, 2.6],        ## needs somebody else who has time
 	"enjoy": [8.0, 14.0, 1.0]}       ## something with the decor, see decor_use.gd
+## Visitors look around, talk and take pictures. They do not work.
+const VISIT := {"look": 3.0, "chat": 4.0, "selfie": 1.8, "window": 1.0, "idle": 1.0, "pet": 1.8, "sit": 0.7, "eat": 0.4}
 const TOOLS := {"fix": "wrench", "wipe": "cloth", "coffee": "mug", "tablet": "tablet", "relax": "tablet",
 	"drink": "soda", "water": "can", "feed": "food", "floor": "laptop", "sweep": "broom", "call": "phone", "selfie": "phone",
 	"read": "book", "draw": "marker", "rally": "paddle", "juggle": "paddle"}
 
 var sim: Sim
 var people: Node                  ## people.gd
-var job := ""                     ## "" for the player, or the kind of employee
+var job := ""                     ## "" for the player, the kind of employee, or "guest"
+var kind := ""                    ## what sort of guest
+var leaving := false              ## a guest on the way out
 var number := 0                   ## tells employees with the same job apart
 
 var act := "idle"                 ## what it does where it stands
@@ -115,7 +119,8 @@ func _check_work() -> void:
 	var now := "idle"
 	var ref := 0
 	var mine := {}
-	if job == "":
+	if job == "guest": pass
+	elif job == "":
 		if not sim.jobs.is_empty(): mine = sim.jobs[0]
 	else:
 		var skip := number
@@ -149,6 +154,9 @@ func _check_news() -> void:
 		if not look.is_empty(): start(look)
 
 func _next() -> void:
+	if leaving:
+		start(people.way_out(self))
+		return
 	if want in ["fix", "gig"]:
 		start(people.plan_work(self, want, _want_ref))
 		return
@@ -174,6 +182,7 @@ func _next() -> void:
 func _wish(id: String) -> float:
 	if id == _last:
 		return 0.0
+	if job == "guest": return people.uses.appeal() if id == "enjoy" else float(VISIT.get(id, 0.0))
 	var often: float = IDEAS[id][2]
 	var hour := fmod(sim.hours, 24.0)
 	if id in ["sit", "coffee"] and (hour > 21.0 or hour < 7.0): often *= 1.8
@@ -181,7 +190,7 @@ func _wish(id: String) -> float:
 	if id == "enjoy": often = people.uses.appeal()
 	if id == "eat" and (absf(hour - 12.5) < 1.5 or absf(hour - 19.0) < 1.5): often *= 3.0
 	if id == "workout" and hour > 6.0 and hour < 9.5: often *= 3.0
-	if id == "chat" and people.crew.is_empty(): often = 0.0
+	if id == "chat" and people.everyone().size() < 2: often = 0.0
 	if id == "sleep" and people.world.daylight.night > 0.6: often = 9.0
 	return often
 
@@ -221,7 +230,8 @@ func _begin() -> void:
 	_t = 0.0
 	_done = false
 	people.uses.began(self)
-	if act == "admire": people.say(self, "new", 0.7)
+	if act == "leave": people.see_off(self)
+	elif act == "admire": people.say(self, "new", 0.7)
 	elif act == "pet":
 		people.pet_cat()
 		people.say(self, "cat", 0.25)
@@ -318,6 +328,9 @@ func _jump(delta: float) -> void:
 	var t := minf(_hop.t, 1.0)
 	position = (_hop.from as Vector3).lerp(_hop.to, t) + Vector3(0, 0.3 * sin(t * PI), 0)
 	if t >= 1.0:
+		if _hop.has("gone"):
+			people.gone(self)
+			return
 		_hop = {}
 		act = "idle"
 		_t = 0.0
