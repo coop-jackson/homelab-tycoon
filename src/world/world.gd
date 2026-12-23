@@ -7,6 +7,7 @@ const Styles := preload("res://src/world/styles.gd")
 const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
 const Rooms := preload("res://src/world/rooms.gd")
+const Atmosphere := preload("res://src/world/atmosphere.gd")
 
 signal selected(kind: String, uid: int)   ## kind: device, furniture or "" for nothing
 signal placement_changed(type: String)    ## "" when placement ends
@@ -150,7 +151,9 @@ func apply_style(id: String) -> void:
 		e.volumetric_fog_density = style.fog
 		e.volumetric_fog_albedo = Color(style.ambient)
 		e.volumetric_fog_length = 30.0
+	Atmosphere.tune(e, style)
 	_env.environment = e
+	camera.attributes = Atmosphere.lens(style)
 	_sun.light_color = Color(style.sun)
 	_sun.light_energy = style.sun_energy
 	_sun.shadow_blur = 0.0 if style.shading == "toon" else 1.6
@@ -161,7 +164,7 @@ func apply_style(id: String) -> void:
 		m.shader = preload("res://shaders/retro.gdshader")
 		material = m
 	else:
-		material = null
+		material = Atmosphere.finish(style)
 	for uid in _nodes:
 		_nodes[uid].node.free()
 	_nodes.clear()
@@ -259,7 +262,9 @@ func _build_room(room: Dictionary) -> void:
 	gm.set_shader_parameter("room_size", Vector2(w, d))
 	gm.set_shader_parameter("dots", 1.0 if style.shading == "toon" else 0.0)
 	_ground.material_override = gm
+	gm.set_shader_parameter("rain", 1.0 if style.get("rain", false) else 0.0)
 	_room_root.add_child(_ground)
+	Atmosphere.decorate(_room_root, style, built.beam, Vector2(w, d))
 	focus_target = Vector3(w / 2, 0.75, d / 2)
 	dist_target = 6.4 + maxf(w, d) * 1.35
 	if focus == Vector3.ZERO:
@@ -300,6 +305,7 @@ func snap_camera() -> void:
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	camera.position = focus + dir * dist
 	camera.look_at(focus)
+	Atmosphere.focus(camera, dist)
 	camera.h_offset = side_shift * dist * 0.05
 	for w in _walls:
 		w.node.visible = w.normal.dot(Vector3(dir.x, 0, dir.z)) > -0.05

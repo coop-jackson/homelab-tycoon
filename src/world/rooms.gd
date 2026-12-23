@@ -55,7 +55,13 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 	# Walls must not block the sun, which shines in from the open side.
 	for wall in walls:
 		_no_shadow(wall.node)
-	return {"root": root, "walls": walls, "lamps": lamps}
+	# Sunlight through a window: [behind the glass, spot on the floor].
+	var beam: Array = {
+		"bedroom": [Vector3(0.6, 3.6, -2.6), Vector3(1.75, 0.0, 2.3)],
+		"garage": [Vector3(1.0, 4.0, -2.8), Vector3(2.4, 0.0, 2.9)],
+		"basement": [Vector3(-2.8, 4.2, 3.4), Vector3(3.0, 0.0, 4.4)],
+	}.get(room.id, [])
+	return {"root": root, "walls": walls, "lamps": lamps, "beam": beam}
 
 static func _no_shadow(n: Node) -> void:
 	if n is GeometryInstance3D:
@@ -64,7 +70,7 @@ static func _no_shadow(n: Node) -> void:
 		_no_shadow(c)
 
 static func _window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: float) -> void:
-	k.quad(wall, Vector2(w, h), Vector3(x, y + h / 2, 0.012), k.screen(2, "sky2", "sky", 1.15 if k.style.id != "neon" else 0.9))
+	k.quad(wall, Vector2(w, h), Vector3(x, y + h / 2, 0.012), k.screen(k.style.get("window", 2), "sky2", "sky", 1.15 if k.style.id != "neon" else 0.9))
 	var trim := k.surface("trim")
 	for side in [-1, 1]:
 		k.box(wall, Vector3(0.07, h + 0.14, 0.06), Vector3(x + side * (w / 2 + 0.03), y - 0.07, 0.02), trim, 0.012)
@@ -72,6 +78,21 @@ static func _window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: float
 	k.box(wall, Vector3(w + 0.26, 0.05, 0.16), Vector3(x, y - 0.08, 0.06), trim, 0.012)
 	k.box(wall, Vector3(0.035, h, 0.03), Vector3(x, y, 0.02), trim, 0.0)
 	k.box(wall, Vector3(w, 0.035, 0.03), Vector3(x, y + h * 0.5, 0.02), trim, 0.0)
+
+## Small warm bulbs on a sagging wire, from x0 to x1 along a wall.
+static func _fairy_lights(k: Kit, wall: Node3D, x0: float, x1: float, y: float, dips: int) -> void:
+	if not k.style.get("fairy", false):
+		return
+	var steps := int((x1 - x0) / 0.17)
+	var last := Vector3.ZERO
+	for i in steps + 1:
+		var t := float(i) / steps
+		var p := Vector3(lerpf(x0, x1, t), y - 0.16 * absf(sin(t * PI * dips)), 0.05)
+		if i > 0:
+			var wire := k.box(wall, Vector3(p.distance_to(last), 0.006, 0.006), (p + last) / 2.0, k.surface("dark"), 0.0)
+			wire.rotation.z = atan2(p.y - last.y, p.x - last.x)
+		k.ball(wall, 0.02, p - Vector3(0, 0.026, 0), k.led("fairy", 0), Vector3(1, 1.3, 1))
+		last = p
 
 static func _plant(k: Kit, parent: Node3D, pos: Vector3, size := 1.0) -> void:
 	var p := Node3D.new()
@@ -120,6 +141,7 @@ static func _bedroom(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float
 	_plant(k, walls.z0, Vector3(1.84, 1.655, 0.1), 0.95)
 	k.box(walls.z0, Vector3(0.1, 0.12, 0.1), Vector3(1.45, 1.655, 0.1), k.surface("yellow"), 0.02)
 	_poster(k, walls.z0, Vector3(0.15, 1.28, 0.01), 0.52, 0.74)
+	_fairy_lights(k, walls.z0, -2.45, 2.45, 2.44, 4)
 	# Side wall: door and pennants. Wall x runs toward -z on this side.
 	var dw := walls.x0 as Node3D
 	k.box(dw, Vector3(0.96, 2.08, 0.05), Vector3(-1.2, 0, 0.0), k.surface("trim"), 0.012)
@@ -194,7 +216,7 @@ static func _garage(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float)
 		k.box(x0, Vector3(2.9, 0.42, 0.05), Vector3(-0.2, 0.02 + i * 0.44, 0.02), k.surface("plastic"), 0.02)
 		if i == 3:
 			for j in 4:
-				k.quad(x0, Vector2(0.5, 0.22), Vector3(-1.25 + j * 0.7, 0.02 + i * 0.44 + 0.21, 0.052), k.screen(2, "sky2", "sky"))
+				k.quad(x0, Vector2(0.5, 0.22), Vector3(-1.25 + j * 0.7, 0.02 + i * 0.44 + 0.21, 0.052), k.screen(k.style.get("window", 2), "sky2", "sky"))
 	k.box(x0, Vector3(0.3, 0.05, 0.05), Vector3(-0.2, 0.3, 0.06), k.metal("dark"), 0.01)
 	# Oil stain and strip lights.
 	k.cyl(root, 0.42, 0.004, Vector3(2.7, 0.0, 3.6), k.surface("concrete2"))
