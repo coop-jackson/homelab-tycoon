@@ -176,6 +176,31 @@ func _init() -> void:
 	_late_game_tests()
 	_edge_tests()
 
+	# Specialties.
+	const KNOWN := ["need_cores", "need_tb", "need_gpu", "need_mbps", "demand", "income", "growth", "power", "lease_days", "lease_rate", "lease_reputation"]
+	for path in Content.specialties():
+		check(Content.paths().has(path), "specialty path exists: " + path)
+		for level in Content.specialties()[path]:
+			check(Content.specialties()[path][level].size() == 2 and int(level) <= Sim.PATH_LEVELS.size(), "two options at %s %s" % [path, level])
+			for option in Content.specialties()[path][level]:
+				for key in option.effects:
+					check(key in KNOWN or Content.incidents().has(key.trim_prefix("incident_")), "effect is used: " + key)
+	s = fresh()
+	setup_laptop(s)
+	check(s.open_specialty("hosting") == 0 and not s.pick_specialty("hosting", 0), "no specialty at level 1")
+	s.path_xp.hosting = Sim.PATH_LEVELS[4]
+	check(s.open_specialty("hosting") == 2, "lowest open level comes first")
+	s.units.game_servers = 1
+	s.customers.game_servers = 5.0
+	var cores: float = s.demand().cores
+	check(s.pick_specialty("hosting", 0) and is_equal_approx(s.demand().cores, cores * 0.8), "lean code lowers the need for cores")
+	before = s.path_bonus("hosting")
+	check(s.open_specialty("hosting") == 4 and s.pick_specialty("hosting", 0) and is_equal_approx(s.path_bonus("hosting"), before * 1.15), "premium support pays more")
+	check(s.open_specialty("hosting") == 0 and is_equal_approx(s.edge("income", "storage"), 1.0), "other paths are untouched")
+	var copy := Sim.new(1)
+	copy.from_save(JSON.parse_string(JSON.stringify(s.to_save())))
+	check(is_equal_approx(copy.demand().cores, cores * 0.8) and copy.open_specialty("hosting") == 0, "specialties survive saving")
+
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
 

@@ -31,9 +31,9 @@ room, the next rack and a larger daily income.
 | Cores | Computers and servers | Hosting, leasing |
 | Storage (TB) | Drives, NAS, storage shelves | Backups, archives |
 | GPUs | GPU rigs and servers | AI and rendering |
-| Network (Mbps) | Internet plan | Everything sold |
-| Power (W) | Room and circuit | How much can be placed |
-| Cooling (W) | Room, fans, AC | Going over slows the lab and causes overheating |
+| Network (Mbps) | Internet plan, network switches | Everything sold |
+| Power (W) | Room, circuit, substation | How much can be placed |
+| Cooling (W) | Room, fans, AC, row coolers, chillers | Going over slows the lab and causes overheating |
 | Your time | One job at a time | Gigs compete with repairs |
 | Reputation | Uptime | How many customers want you |
 
@@ -58,15 +58,42 @@ focusing pays off, while mixing spreads the risk.
 | Stage | Room | Hardware step | Status |
 |---|---|---|---|
 | 1 | Bedroom | Laptop, mini PC, NAS, mini rack | Playable |
-| 2 | Garage | Open-frame rack, 1U and 2U servers | Playable |
+| 2 | Garage | Open-frame rack, 1U and 2U servers, first employee | Playable |
 | 3 | Basement | 42U cabinets, GPU servers, in-row cooling | Playable |
-| 4 | Office suite | Staff, network switches, backup generator | Planned |
-| 5 | Warehouse | Rack rows, hot and cold aisles, solar | Planned |
-| 6 | Data center | Multiple halls, regions, enterprise deals | Planned |
+| 4 | Office suite | Blade chassis, dense storage, switches, generator, ready-made racks, staff | Playable |
+| 5 | Warehouse | Liquid-cooled GPUs, chillers, night crew, solar roof | Playable |
+| 6 | Data center | Own substation, research lab, quantum computer | Playable |
+
+**Pace.** `tests/pacing_bot.gd` plays every strategy. The mixed one should reach the basement around day 50,
+the office around day 85, the warehouse around day 140 and the data center around day 220.
+
+**What limits each stage.** Early on it is cash. From the office on it is power: old hardware is cheap to buy
+but draws three times more power for the same work, so the way forward is to replace it. Rent, wages and a
+higher power price take 10 to 20% of the income there, and more right after a move.
+
+**Few clicks at scale.** Buying, selling and launching work in steps of 1, 5 or 10. Ready-made racks arrive
+filled. "Place all" fills every free spot.
+
+**No end.** After the last room, the research lab can be expanded forever, at a rising price, and the last goal
+repeats with a higher target.
+
+## Staff
+
+People are hired once and paid daily. They live in `data/staff.json`.
+
+| Who | From | What they do |
+|---|---|---|
+| Part-time Helper | Garage | One repair at a time |
+| Technician | Office suite | Two repairs at once, 50% faster |
+| Sales Lead | Office suite | 15% more demand, 10% better lease offers |
+| Facilities Manager | Office suite | Power costs 20% less, prevents forklift mishaps |
+| Night Crew | Warehouse | Four repairs at once, 150% faster |
 
 ## Problems
 
-Random events with a cause the player can prepare for.
+Random events with a cause the player can prepare for. A precaution stops most of them, and says so,
+so that the money feels well spent. Larger rooms have more problems, and repairs there cost more
+(`money_scale` in `data/rooms.json`, also used for prices in story events).
 
 | Problem | Effect | Prevention |
 |---|---|---|
@@ -74,13 +101,18 @@ Random events with a cause the player can prepare for.
 | System crash | One device offline | None, it happens |
 | Overheating | One device offline | Cooling |
 | Tripped breaker | Whole lab offline | Stay under 85% power |
-| Power flicker | Whole lab offline | UPS |
+| Power flicker | Whole lab offline | UPS or generator |
 | Internet outage | Network down | Clears by itself, or pay |
 | Traffic attack | Half speed | Firewall |
 | Bad update | One service down | Automatic Updates |
 | Cat on the keyboard | One device offline | Leave the bedroom |
 | Noise complaint | Reputation drops | Soundproofing |
-| Water leak | One device offline | Planned |
+| Water leak | One device offline | Leave the garage and basement |
+| Fiber cut | Network down | Second Fiber Line |
+| Cooling failure | Half the cooling | Backup Pumps, or spare cooling |
+| Power grid fault | Whole lab offline | Diesel Generator |
+| Failed audit | Reputation drops quickly | Compliance Binder |
+| Forklift mishap | One device offline | Facilities Manager |
 
 ## Camera and controls
 
@@ -104,6 +136,10 @@ Being compared now, and switchable while playing:
 Moods are defined in `src/world/styles.gd`, weather and light in `src/world/atmosphere.gd`.
 Interfaces are defined in `src/ui/designs.gd` and arranged in `src/ui/layouts.gd`.
 
+**Rooms.** Each one has its own floor, walls and jokes: the office has a skyline and a coffee corner, the
+warehouse a forklift, the data center a wall of screens and the first laptop behind glass. Decoration sits on the
+two back walls and on blocked tiles, because walls that face the camera are hidden.
+
 ## Architecture
 
 | Folder | Role |
@@ -112,7 +148,12 @@ Interfaces are defined in `src/ui/designs.gd` and arranged in `src/ui/layouts.gd
 | `src/core/` | Rules only, no graphics. Runs without a window, so it can be tested |
 | `src/world/` | 3D rooms, models, camera, placement, art styles |
 | `src/ui/` | Interface |
+| `src/world/rooms_late.gd` | Interiors of the office, warehouse and data center |
 | `tests/` | Automated tests, a bot that plays the game to check pacing, and a screenshot tool |
+
+Two things keep large labs fast. The rules keep totals over all hardware and count again only after a change
+(`sums()` in `sim.gd`). The 3D view merges the parts of each model into one mesh that all copies share
+(`model()` in `kit.gd`), so a server is one object instead of thirty.
 
 ## Roadmap
 
@@ -120,7 +161,7 @@ Interfaces are defined in `src/ui/designs.gd` and arranged in `src/ui/layouts.gd
 |---|---|
 | 0.1 | Foundation: full loop, three rooms, four art drafts |
 | 0.2 | Cozy style with moods, interface designs, sound, story events, settings |
-| 0.3 | Office suite: staff, network switches, generator |
-| 0.4 | Warehouse and data center, enterprise contracts |
+| 0.3 | Office suite, warehouse and data center, staff, specialties |
+| 0.4 | Several halls or regions, enterprise contracts |
 | 0.5 | Rivals, seasons, more achievements and story chains |
 | 0.9 | Balance pass, controller support, Windows build |

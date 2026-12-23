@@ -543,7 +543,8 @@ func _refresh_numbers() -> void:
 	for t in sim.inventory:
 		owned += sim.inventory[t]
 	_bubble("inventory", owned)
-	_bubble("leasing", sim.lease_offers.size())
+	_bubble("leasing", sim.lease_offers.size() + int(sim.open_specialty("leasing") > 0))
+	_bubble("services", ["hosting", "storage", "ai"].filter(func(p): return sim.open_specialty(p) > 0).size())
 	_bubble("jobs", sim.gig_offers.size() if sim.jobs.is_empty() else 0)
 	_refresh_buffs()
 	if _goal_text.text != sim.current_goal().get("text", ""):

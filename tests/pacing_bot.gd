@@ -59,6 +59,8 @@ func play(seed_value: int) -> void:
 		s.stats.incidents_fixed, s.stats.covered, s.achieved.size()])
 
 func act(s: Sim) -> void:
+	for path in Content.specialties():
+		if s.open_specialty(path) > 0: s.pick_specialty(path, s.rng.randi() % 2)
 	if s.story.state.pending != "":
 		var choices: Array = s.story.definition(s.story.state.pending).choices
 		var pick := s.rng.randi() % choices.size()
@@ -78,7 +80,7 @@ func act(s: Sim) -> void:
 	var order := Content.services().keys()
 	order.reverse()
 	for id in order:
-		var sv: Dictionary = Content.services()[id]
+		var sv: Dictionary = s.need(id)
 		if not s.service_unlocked(id): continue
 		if focus != "mix" and focus != sv.path and not (sv.path == "hosting" and s.path_level(focus) == 1): continue
 		while s.units.get(id, 0) * sv.cap < s.market(id) * 1.02:
@@ -96,9 +98,9 @@ func want(short: Dictionary, resource: String) -> void:
 func make_room(s: Sim, id: String) -> bool:
 	if s.power_used() < s.power_max() * 0.8:
 		return false
-	var sv: Dictionary = Content.services()[id]
+	var sv: Dictionary = s.need(id)
 	for other in Content.services():
-		var o: Dictionary = Content.services()[other]
+		var o: Dictionary = s.need(other)
 		if o.path == sv.path and o.level < sv.level:
 			while s.units.get(other, 0) > 0:
 				s.remove_unit(other)
