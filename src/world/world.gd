@@ -8,8 +8,10 @@ const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
 const Rooms := preload("res://src/world/rooms.gd")
 const Atmosphere := preload("res://src/world/atmosphere.gd")
+const Cat := preload("res://src/world/cat.gd")
 
 signal selected(kind: String, uid: int)   ## kind: device, furniture or "" for nothing
+signal cat_petted(at: Vector2)               ## screen position
 signal placement_changed(type: String)    ## "" when placement ends
 signal room_entered(room: Dictionary)      ## after moving to another room
 
@@ -32,7 +34,7 @@ var _overlay: Node3D
 var _walls := []
 var _room_id := ""
 var _nodes := {}          ## uid -> {node, sig, place, spin}
-var _cat: Node3D
+var _cat: Cat
 
 var controls := true      ## false while a menu is open
 ## The interface is laid out for 1600 x 900 and scaled to the window. The 3D picture uses the real
@@ -272,7 +274,9 @@ func _build_room(room: Dictionary) -> void:
 	_room_root = built.root
 	_walls = built.walls
 	view.add_child(_room_root)
-	_cat = _room_root.find_child("Cat", true, false)
+	_cat = Cat.new()
+	_room_root.add_child(_cat)
+	_cat.setup(sim, self, kit)
 	var w := float(room.size[0])
 	var d := float(room.size[1])
 	for i in built.lamps.size():
@@ -358,8 +362,6 @@ func _process(delta: float) -> void:
 	for uid in _nodes:
 		if _nodes[uid].spin:
 			_nodes[uid].spin.rotation.z -= delta * 14.0
-	if _cat:
-		_cat.scale = Vector3(1, 1.0 + 0.035 * sin(Time.get_ticks_msec() * 0.0022), 1)
 
 ## Ends placing when the item was sold or put away in the meantime.
 func _check_held() -> void:
@@ -503,6 +505,10 @@ func _click(screen: Vector2, again := false) -> void:
 				if sim.mount(place_type, s.uid, s.slot):
 					_after_place(again)
 		_:
+			if _on_cat(screen):
+				_cat.pet()
+				cat_petted.emit(to_screen(camera.unproject_position(_cat.global_position + Vector3(0, 0.35, 0))))
+				return
 			var hit := pick(screen)
 			select(hit.kind, hit.uid)
 
@@ -630,6 +636,24 @@ func _bounds(kind: String, uid: int) -> Array:
 	var f := sim.find_furniture(uid)
 	var s: Array = Content.furniture()[f.type].size
 	return [_furniture_transform(f.type, f.x, f.y, f.rot), AABB(Vector3(-s[0] * 0.48, 0, -s[1] * 0.45), Vector3(s[0] * 0.96, HEIGHTS[f.type], s[1] * 0.9))]
+
+## True when the mouse is on the cat and nothing stands in front of it.
+func _on_cat(screen: Vector2) -> bool:
+	var r := _ray(screen)
+	var near := _ray_box(r, [Transform3D.IDENTITY, _cat.bounds()])
+	if near == INF:
+		return false
+	for uid in sim.devices:
+		if _ray_box(r, _bounds("device", uid)) < near - 0.3: return false
+	return true
+
+## Where something could sit on top of a device. INF when the device is gone.
+func device_top(uid: int) -> Vector3:
+	if not sim.devices.has(uid):
+		return Vector3.INF
+	var b := _bounds("device", uid)
+	var box: AABB = b[1]
+	return b[0] * Vector3(box.get_center().x, box.end.y if box.size.y < 0.3 else box.position.y + 0.1, box.get_center().z + 0.05)
 
 func pick(screen: Vector2) -> Dictionary:
 	var r := _ray(screen)

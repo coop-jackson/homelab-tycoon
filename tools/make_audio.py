@@ -293,6 +293,16 @@ def story(rng):
     notes = [(0.14 + i * 0.16, 0.6, epiano(hz(n), 0.55, 0.55)) for i, n in enumerate([G4, A4, D5])]
     return mix(1.7, (0, 0.13, page), *notes, (0.46, 0.3, bell(hz(D5), 0.4, 0.2)), (0.14, 0.3, epiano(hz(C4), 0.9, 0.4)))
 
+def purr(rng):
+    # Soft pulses, about 25 a second, a little slower on the way in than on the way out.
+    dur = 1.5
+    t = seconds(dur)
+    rate = 24 + 2.5 * np.sin(TAU * t / dur)
+    pulse = np.clip(np.sin(TAU * np.cumsum(rate) / SR), 0, 1) ** 1.6
+    body = noise(rng, dur, 90, 420, 2) + 0.35 * noise(rng, dur, 500, 1100, 2)
+    swell = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 0.7 * (1 - 0.35 * np.exp(-((t - 0.75) / 0.09) ** 2))
+    return body * (0.25 + pulse) * swell
+
 def spin(f0, f1, dur, bend):
     """Fans changing speed. The overtones stay below 2 kHz."""
     phase = glide(f0, f1, dur, bend)
@@ -315,7 +325,7 @@ def power_up(rng):
 # name: how much of a small room to add
 EFFECTS = {ui_click: 0.0, ui_open: 0.10, buy: 0.12, place_device: 0.10, place_furniture: 0.12, sell: 0.12, cash: 0.14,
     lease_signed: 0.16, problem: 0.12, fixed: 0.14, achievement: 0.2, goal: 0.18, level_up: 0.18, error: 0.06,
-    story: 0.2, room_move: 0.22, power_down: 0.14, power_up: 0.16}
+    story: 0.2, purr: 0.05, room_move: 0.22, power_down: 0.14, power_up: 0.16}
 
 def small_room(x, amount, rng):
     if amount <= 0:

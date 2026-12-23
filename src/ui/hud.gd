@@ -80,6 +80,7 @@ func setup(p_sim: Sim, p_world: Node, p_thumbs: Node) -> void:
 	sim.goal_completed.connect(func(g): toast("Goal reached: %s. +$%s" % [g.text, Sim.commas(g.reward)], "good"); _update_goal())
 	world.selected.connect(_on_selected)
 	world.placement_changed.connect(_on_placement)
+	world.cat_petted.connect(_on_cat)
 
 func apply_style(style: Dictionary) -> void:
 	k = UiKit.new(style)
@@ -441,6 +442,16 @@ func _on_selected(kind: String, _uid: int) -> void:
 	elif _open_tab == "inspect":
 		close_tab()
 
+func _on_cat(at: Vector2) -> void:
+	sim.stats.pets = sim.stats.get("pets", 0) + 1
+	var heart := k.icon("heart", 26, "bad")
+	heart.position = at - Vector2(13, 20)
+	_badge_layer.add_child(heart)
+	var t := heart.create_tween().set_parallel()
+	t.tween_property(heart, "position:y", heart.position.y - 46.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(heart, "modulate:a", 0.0, 0.5).set_delay(0.6)
+	t.chain().tween_callback(heart.queue_free)
+
 func _on_placement(type: String) -> void:
 	_place_bar.visible = type != ""
 	if type != "":
@@ -671,7 +682,8 @@ func _update_badges() -> void:
 	for uid in _badges:
 		var at: Vector2 = world.screen_pos(uid)
 		_badges[uid].visible = at.x >= 0.0
-		_badges[uid].position = at - Vector2(17, 46 + bob)
+		# The cat sits where the badge would be.
+		_badges[uid].position = at - Vector2(17, (46 if sim.device_incident(uid).get("type", "") != "cat" else 92) + bob)
 
 
 # --- Messages -------------------------------------------------------------------------------------

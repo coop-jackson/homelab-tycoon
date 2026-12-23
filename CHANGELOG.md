@@ -5,6 +5,7 @@
 - The weather can change by itself every few days ("Let the weather change" in the menu).
 - Rain can be heard during Rainy Evening.
 - Picture quality settings: Fast, Balanced, Beautiful.
+- The cat walks around, naps in favorite places, sits on the machine it turns off, and can be petted.
 - Play.bat prepares files again after every update.
 
 ## 0.2.0 (2026-12-23)

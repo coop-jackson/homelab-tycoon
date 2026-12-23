@@ -129,7 +129,6 @@ static func _bedroom(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float
 	for x in [-0.4, 0.4]:
 		var pillow := k.box(bed, Vector3(0.62, 0.15, 0.4), Vector3(x, 0.46, -0.98), k.surface("fabric2"), 0.07)
 		pillow.rotation.x = 0.22
-	_cat(k, bed, Vector3(0.36, 0.53, 0.75))
 	# Rug.
 	var rug := k.box(root, Vector3(2.0, 0.012, 1.3), Vector3(1.55, 0.0, 2.35), k.surface("fabric2", "accent", 5), 0.004)
 	rug.rotation.y = 0.0
@@ -162,20 +161,6 @@ static func _poster(k: Kit, wall: Node3D, pos: Vector3, w: float, h: float) -> v
 	sun.rotation.x = PI / 2
 	for i in 3:
 		k.box(wall, Vector3((w - 0.05) * (1.0 - i * 0.22), 0.045, 0.012), pos + Vector3(0, h * 0.14 + i * 0.075, 0.014), k.surface(["accent2", "fabric", "yellow"][i]), 0.0)
-
-static func _cat(k: Kit, parent: Node3D, pos: Vector3) -> void:
-	var c := Node3D.new()
-	c.position = pos
-	c.name = "Cat"
-	parent.add_child(c)
-	var fur := k.surface("cat")
-	k.ball(c, 0.17, Vector3(0, 0.09, 0), fur, Vector3(1.25, 0.72, 1.0))
-	k.ball(c, 0.09, Vector3(0.17, 0.12, 0.09), fur)
-	for s in [-1, 1]:
-		var ear := k.cyl(c, 0.032, 0.06, Vector3(0.17 + s * 0.045, 0.18, 0.08), fur, 0.0)
-		ear.rotation.z = -s * 0.25
-	var tail := k.ball(c, 0.05, Vector3(0.02, 0.05, 0.18), fur, Vector3(3.2, 0.8, 0.9))
-	tail.rotation.y = 0.35
 
 static func _sign(k: Kit, wall: Node3D, text: String, pos: Vector3, size: float, key: String) -> void:
 	var t := MeshInstance3D.new()

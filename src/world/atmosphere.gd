@@ -104,13 +104,24 @@ static func _motes(beam: Array, color: Color) -> CPUParticles3D:
 	p.initial_velocity_min = 0.015
 	p.initial_velocity_max = 0.06
 	var q := QuadMesh.new()
-	q.size = Vector2(0.014, 0.014)
+	q.size = Vector2(0.02, 0.02)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	# Round and soft instead of square.
+	var soft := GradientTexture2D.new()
+	soft.width = 32
+	soft.height = 32
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(0.5, 0.0)
+	soft.gradient = Gradient.new()
+	soft.gradient.set_color(0, Color.WHITE)
+	soft.gradient.set_color(1, Color(1, 1, 1, 0))
+	m.albedo_texture = soft
 	q.material = m
 	p.mesh = q
 	var fade := Gradient.new()

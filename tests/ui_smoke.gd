@@ -188,6 +188,22 @@ func _run() -> void:
 	sim.end_incident(sim.incidents[0].uid, true)
 	await frames(3)
 	check(heard.has("power_up") and not heard.has("fixed"), "the lab comes back")
+	var cat: Node = main.world._cat
+	var pets: int = sim.stats.pets
+	w.select("", 0)
+	while main.hud.tab_open(): main.hud.close_tab()
+	await create_timer(1.0).timeout
+	await click(on_screen(cat.global_position + Vector3(0, 0.12, 0)))
+	check(sim.stats.pets == pets + 1 and w.selection.uid == 0, "the cat can be petted")
+	check_sound("purr", "the cat purrs")
+	cat._go(Vector3(1.5, 0, 3.5), Vector2i(1, 3), "sit")
+	await create_timer(6.0).timeout
+	check(cat.pose == "sit" and cat.position.distance_to(Vector3(1.5, 0, 3.5)) < 0.05, "the cat walks to a spot")
+	var laptop: int = sim.devices.keys()[0]
+	var trouble := sim.start_incident("cat", laptop)
+	await create_timer(6.0).timeout
+	check(cat.pose == "sit" and cat.position.y > 0.5, "the cat sits on the machine it turned off")
+	sim.end_incident(trouble.uid, true)
 	for q in ["low", "medium", "high"]:
 		main.set_quality(q)
 		await frames(3)

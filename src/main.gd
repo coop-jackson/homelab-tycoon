@@ -78,6 +78,7 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
 	audio.attach(sim, hud)
+	world.cat_petted.connect(func(_at): audio.play("purr"))
 	set_style(settings.style)
 	if sim.story.state.pending != "":
 		hud.card.ask(sim.story.state.pending)
