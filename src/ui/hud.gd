@@ -289,9 +289,11 @@ func open_tab(tab: String) -> void:
 	_sync_dock()
 
 func close_tab() -> void:
-	if _open_tab == "inspect":
-		world.select("", 0)
+	# Clear the tab first: deselecting calls back into this function.
+	var was_open := _open_tab
 	_open_tab = ""
+	if was_open == "inspect":
+		world.select("", 0)
 	_drawer.visible = false
 	_drawer.tab = ""
 	world.side_shift = 0.0

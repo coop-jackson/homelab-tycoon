@@ -56,7 +56,7 @@ func build(kit: UiKit) -> void:
 	for i in Styles.LIST.size():
 		var s: Dictionary = Styles.LIST[i]
 		var b := k.button("", func(): style_picked.emit(s.id), "normal")
-		b.custom_minimum_size = Vector2(0, 58)
+		b.custom_minimum_size = Vector2(0, 70)
 		if s.id == style_id:
 			for state in ["normal", "hover", "pressed"]:
 				var on := k.box("panel2", 8, 8)

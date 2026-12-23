@@ -20,11 +20,12 @@ var thumbs: Thumbs
 var settings := {"style": "cozy"}
 var speed := 1
 var playing := false
+var persist := true          ## tests turn this off so they never touch the player's save
 var _last_day := 1
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
-	if FileAccess.file_exists(SETTINGS):
+	if persist and FileAccess.file_exists(SETTINGS):
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 		if data is Dictionary:
 			settings.merge(data, true)
@@ -36,7 +37,7 @@ func _ready() -> void:
 	menu.quit_pressed.connect(quit)
 	menu.style_picked.connect(set_style)
 	add_child(menu)
-	menu.has_save = FileAccess.file_exists("user://save.json")
+	menu.has_save = persist and FileAccess.file_exists("user://save.json")
 	start_session(Sim.new(), true)
 	show_title()
 
@@ -46,7 +47,7 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 		world.queue_free()
 		hud.queue_free()
 	sim = p_sim
-	if not (load_save and sim.load_file()):
+	if not (load_save and persist and sim.load_file()):
 		sim.new_game()
 	_last_day = sim.day()
 	world = World.new()
@@ -71,7 +72,13 @@ func set_style(id: String) -> void:
 	menu.build(UiKit.new(style))
 	_store_settings()
 
+func save() -> void:
+	if persist:
+		sim.save_file()
+
 func _store_settings() -> void:
+	if not persist:
+		return
 	var f := FileAccess.open(SETTINGS, FileAccess.WRITE)
 	f.store_string(JSON.stringify(settings))
 	f.close()
@@ -91,7 +98,7 @@ func show_title() -> void:
 func show_menu() -> void:
 	playing = false
 	world.cancel_placement()
-	sim.save_file()
+	save()
 	menu.is_title = false
 	menu.has_save = true
 	menu.build(UiKit.new(Styles.by_id(settings.style)))
@@ -109,7 +116,7 @@ func new_game() -> void:
 
 func quit() -> void:
 	if not menu.is_title or playing:
-		sim.save_file()
+		save()
 	get_tree().quit()
 
 func _notification(what: int) -> void:
@@ -122,7 +129,7 @@ func _process(delta: float) -> void:
 		sim.advance(minf(delta, 0.1) * HOURS_PER_SECOND[speed])
 		if sim.day() != _last_day:
 			_last_day = sim.day()
-			sim.save_file()
+			save()
 	elif menu.visible and menu.is_title:
 		world.yaw_target += delta * 0.06
 

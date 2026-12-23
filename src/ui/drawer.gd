@@ -40,8 +40,13 @@ func setup(p_hud: Control, kit: UiKit) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
+	var inset := MarginContainer.new()
+	inset.add_theme_constant_override("margin_right", 12)
+	inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(inset)
 	body = k.col(10)
-	scroll.add_child(body)
+	inset.add_child(body)
 
 func open(name: String) -> void:
 	tab = name
@@ -106,12 +111,16 @@ func _thumb(type: String, size := 66) -> TextureRect:
 static func amount(v: float) -> String:
 	return str(int(v)) if absf(v - roundf(v)) < 0.01 else str(snappedf(v, 0.01))
 
+static func needs_text(key: String, v: float) -> String:
+	var unit: String = {"cores": "core" if v == 1.0 else "cores", "tb": "TB", "gpu": "GPU" if v == 1.0 else "GPUs", "mbps": "Mbps"}[key]
+	return "%s %s" % [amount(v), unit]
+
 func _stat_chips(type: String) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
 	flow.add_theme_constant_override("v_separation", 2)
 	var i: Dictionary = Content.item(type)
-	if i.get("cores", 0) > 0: flow.add_child(k.chip("cpu", "%d cores" % i.cores))
+	if i.get("cores", 0) > 0: flow.add_child(k.chip("cpu", needs_text("cores", i.cores)))
 	if i.get("tb", 0) > 0: flow.add_child(k.chip("hard-drive", amount(i.tb) + " TB"))
 	if i.get("gpu", 0) > 0: flow.add_child(k.chip("gpu", "%d GPU" % i.gpu))
 	if i.get("cooling", 0) > 0: flow.add_child(k.chip("thermometer", "+%d W cooling" % i.cooling))
@@ -123,10 +132,9 @@ func _stat_chips(type: String) -> HFlowContainer:
 func _need_chips(need: Dictionary) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
-	var units := {"cores": " cores", "tb": " TB", "gpu": " GPU", "mbps": " Mbps"}
 	for key in ["cores", "gpu", "tb", "mbps"]:
 		if need[key] > 0:
-			var text: String = amount(need[key]) + units[key]
+			var text: String = needs_text(key, need[key])
 			var ch := k.chip(PATH_NEED[key], text)
 			flow.add_child(ch)
 			_live.append(func():
@@ -349,10 +357,9 @@ func _tab_leasing() -> void:
 func _plain_needs(need: Dictionary) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
-	var units := {"cores": " cores", "tb": " TB", "gpu": " GPU", "mbps": " Mbps"}
 	for key in ["cores", "gpu", "tb", "mbps"]:
 		if need[key] > 0:
-			flow.add_child(k.chip(PATH_NEED[key], amount(need[key]) + units[key]))
+			flow.add_child(k.chip(PATH_NEED[key], needs_text(key, need[key])))
 	return flow
 
 
@@ -429,7 +436,7 @@ func _tab_upgrades() -> void:
 		flow.add_child(k.chip("zap", "%s W" % Sim.commas(n.power * (1.5 if sim.upgrades.has("circuit") else 1.0))))
 		flow.add_child(k.chip("thermometer", "%s W cooling" % Sim.commas(n.cooling)))
 		flow.add_child(k.chip("dollar-sign", "%d/day rent" % n.rent))
-		var b := k.button("Move in for $%s" % Sim.commas(n.price), func(): sim.move_room(), "accent", "house")
+		var b := k.button("Move in for $%s" % Sim.commas(n.price), func(): sim.move_room(), "accent")
 		_live.append(func(): b.disabled = sim.money < n.price)
 		v.add_child(b)
 	_heading("Internet")

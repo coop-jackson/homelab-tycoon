@@ -60,7 +60,7 @@ const LIST := [
 			"leaf": "#3f8f3a", "soil": "#4f3622", "cat": "#d88a3a", "paper": "#e4dcc0", "yellow": "#e8b52f",
 			"led_ok": "#58ff6a", "led_busy": "#66d0ff", "led_bad": "#ff3020", "screen_bg": "#0a1c14", "screen_ink": "#58ff6a", "sky": "#a8dcff", "sky2": "#e8f4ff", "rgb": "#ff5fae"},
 		"ui": {"panel": "#262d47", "panel2": "#39436a", "border": "#8c9ad0", "text": "#f2efdf", "muted": "#a9b2d6", "accent": "#e8b52f", "on_accent": "#1b2138",
-			"good": "#7be07a", "bad": "#ff7a66", "radius": 0, "border_w": 3, "shadow": 0, "font": "PixelifySans-Regular", "bold": "PixelifySans-Bold", "size": 19}
+			"good": "#7be07a", "bad": "#ff7a66", "radius": 0, "border_w": 3, "shadow": 0, "font": "Jersey15-Regular", "bold": "Jersey15-Regular", "size": 22}
 	},
 ]
 

@@ -13,6 +13,7 @@ func _run() -> void:
 		var kv := a.split("=")
 		args[kv[0]] = kv[1]
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	main.persist = false
 	root.add_child(main)
 	await process_frame
 	var sim := Sim.new(5)
@@ -21,6 +22,8 @@ func _run() -> void:
 		demo_lab(sim, int(args.stage))
 	if args.menu == "0":
 		main.resume()
+	else:
+		main.show_title()
 	main.set_speed(0)
 	if args.trouble == "1":
 		sim.start_incident("crash")

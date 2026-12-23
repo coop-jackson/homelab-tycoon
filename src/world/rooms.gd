@@ -186,7 +186,7 @@ static func _garage(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float)
 		k.box(z, Vector3(0.035, 0.34 + 0.08 * (i % 3), 0.03), Vector3(1.85 + i * 0.2, 1.4, 0.045), k.surface(["accent", "yellow", "accent2"][i % 3]), 0.008)
 		k.box(z, Vector3(0.09, 0.08, 0.03), Vector3(1.85 + i * 0.2, 1.72 + 0.08 * (i % 3), 0.045), k.metal(), 0.008)
 	_window(k, z, -2.0, 1.45, 1.1, 0.6)
-	_sign(k, z, "UPTIME", Vector3(0.15, 1.75, 0.05), 0.34, "led_busy")
+	_sign(k, z, "UPTIME", Vector3(0.2, 2.24, 0.05), 0.3, "led_busy")
 	# Garage door on the side wall.
 	var x0 := walls.x0 as Node3D
 	k.box(x0, Vector3(3.1, 2.3, 0.05), Vector3(-0.2, 0, 0.0), k.surface("trim"), 0.012)
@@ -216,7 +216,7 @@ static func _basement(k: Kit, root: Node3D, walls: Dictionary, w: float, d: floa
 	k.box(root, Vector3(0.45, 0.32, 0.45), Vector3(8.45, 0.45, 1.5), k.surface("paper"), 0.012)
 	var z := walls.z0 as Node3D
 	# Pipes along the ceiling line.
-	for p in [[2.32, 0.05, "accent"], [2.18, 0.04, "fabric"], [2.06, 0.03, "metal"]]:
+	for p in [[2.5, 0.05, "accent"], [2.4, 0.035, "fabric"]]:
 		var pipe := k.cyl(z, p[1], w - 0.1, Vector3(0, p[0], 0.1), k.metal(p[2]))
 		pipe.position = Vector3(0, p[0], 0.1)
 		pipe.rotation.z = PI / 2
@@ -224,7 +224,7 @@ static func _basement(k: Kit, root: Node3D, walls: Dictionary, w: float, d: floa
 			var ring := k.cyl(z, p[1] + 0.012, 0.05, Vector3.ZERO, k.metal("metal2"))
 			ring.position = Vector3(-w / 2 + 0.9 + i * 1.8, p[0], 0.1)
 			ring.rotation.z = PI / 2
-	_sign(k, z, "NO DOWNTIME BELOW", Vector3(-0.6, 1.72, 0.05), 0.26, "rgb")
+	_sign(k, z, "NO DOWNTIME BELOW", Vector3(0.3, 2.18, 0.05), 0.24, "rgb")
 	for x in [2.0, 6.0]:
 		_strip_light(k, z, Vector3(x - w / 2, 1.95, 0.16))
 	var x0 := walls.x0 as Node3D
