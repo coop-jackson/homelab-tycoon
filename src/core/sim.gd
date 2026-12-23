@@ -40,6 +40,7 @@ var leases := []                          ## signed: template fields + {uid, day
 var lease_offers := []                    ## template fields + {uid, expires}
 var gig_offers := []                      ## {uid, name, hours, pay, expires}
 var jobs := []                            ## your queue: {kind, label, total, left, ref, pay}
+var specialties := {}                     ## "hosting:2" -> 0 or 1, the option picked at that level
 var staff := {}                           ## id -> true
 var staff_jobs := []                      ## repairs by employees: job fields + {who}
 var incidents := []                       ## {uid, type, target, text, name, hours, cost, age}
@@ -55,6 +56,7 @@ var story := Story.new(self)
 var _step_left := 0.0
 var _offer_clock := 0.0
 var _sums := {}                           ## see sums()
+var _needs := {}                          ## see need()
 
 
 func _init(seed_value := 0) -> void:
@@ -246,7 +248,7 @@ func capacity() -> Dictionary:
 func demand() -> Dictionary:
 	var u := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "mbps": 0.0}
 	for id in units:
-		var s: Dictionary = Content.services()[id]
+		var s := need(id)
 		for k in u:
 			u[k] += s[k] * units[id]
 	for l in leases:
@@ -293,7 +295,7 @@ func service_health(id: String, cap := {}, dem := {}) -> float:
 	for i in incidents:
 		if Content.incidents()[i.type].effect == "service" and str(i.target) == id:
 			return 0.0
-	return health(Content.services()[id], cap, dem)
+	return health(need(id), cap, dem)
 
 ## In a few words, what makes the lab earn less than it could right now. "" when all is well.
 ## Pass a service or lease to ask about that one only.
@@ -312,7 +314,7 @@ func slowdown(need := {}) -> String:
 			key = k
 	if key == "":
 		for i in incidents:
-			if Content.incidents()[i.type].effect == "service" and units.has(i.target) and (need.is_empty() or Content.services()[i.target] == need):
+			if Content.incidents()[i.type].effect == "service" and units.has(i.target) and (need.is_empty() or Content.services()[i.target].name == need.get("name", "")):
 				return "%s is down" % Content.services()[i.target].name
 		return ""
 	if key == "mbps":
@@ -336,7 +338,7 @@ func path_level(path: String) -> int:
 	return level
 
 func path_bonus(path: String) -> float:
-	return (1.0 + PATH_BONUS * (path_level(path) - 1)) * (1.0 + sums().income_bonus + perk("income_bonus")) * story.factor("income", path)
+	return (1.0 + PATH_BONUS * (path_level(path) - 1)) * (1.0 + sums().income_bonus + perk("income_bonus")) * edge("income", path) * story.factor("income", path)
 
 ## Daily rates at this moment.
 func income() -> Dictionary:
@@ -354,7 +356,7 @@ func income() -> Dictionary:
 	for p in by_path:
 		by_path[p] *= path_bonus(p)
 		gross += by_path[p]
-	var power: float = 0.0 if lab_down() else power_used() / 1000.0 * room_data().power_price * (1.0 + perk("power_cost")) * story.factor("power")
+	var power: float = 0.0 if lab_down() else power_used() / 1000.0 * room_data().power_price * (1.0 + perk("power_cost")) * edge("power") * story.factor("power")
 	var costs := {"power": power, "internet": float(net_plan().daily), "rent": float(room_data().rent), "staff": perk("daily")}
 	var total: float = power + costs.internet + costs.rent + costs.staff
 	return {"gross": gross, "paths": by_path, "costs": costs, "cost_total": total, "net": gross - total}
@@ -366,8 +368,53 @@ func _earn_path(path: String, amount: float) -> void:
 		var level := path_level(path)
 		var work := Content.leases() if path == "leasing" else Content.services().values().filter(func(s): return s.path == path)
 		message.emit("%s reached level %d. %s" % [Content.paths()[path].name, level,
-			"New work is available." if work.any(func(w): return w.level == level) else "Everything pays a little more."], "good")
+			"Pick a specialty in the %s tab." % ("Leasing" if path == "leasing" else "Services") if Content.specialties()[path].has(str(level)) else "New work is available." if work.any(func(w): return w.level == level) else "Everything pays a little more."], "good")
 		economy_changed.emit()
+
+## The lowest level of a path that still waits for a specialty, or 0.
+func open_specialty(path: String) -> int:
+	for level in Content.specialties()[path]:
+		if path_level(path) >= int(level) and not specialties.has("%s:%s" % [path, level]):
+			return int(level)
+	return 0
+
+func pick_specialty(path: String, option: int) -> bool:
+	var level := open_specialty(path)
+	if level == 0:
+		return false
+	specialties["%s:%d" % [path, level]] = option
+	_needs = {}
+	message.emit("New specialty: %s." % Content.specialties()[path][str(level)][option].name, "good")
+	economy_changed.emit()
+	return true
+
+## Specialties already picked for a path.
+func picked_specialties(path: String) -> Array:
+	var out := []
+	for level in Content.specialties()[path]:
+		var option: Variant = specialties.get("%s:%s" % [path, level])
+		if option != null:
+			out.append(Content.specialties()[path][level][int(option)])
+	return out
+
+## Combined multiplier of all picked specialties. Effects without a path count for the whole lab.
+func edge(key: String, path := "") -> float:
+	if specialties.is_empty():
+		return 1.0
+	var m := 1.0
+	for p in ([path] if path != "" else Content.specialties().keys()):
+		for option in picked_specialties(p):
+			m *= option.effects.get(key, 1.0)
+	return m
+
+## A service with its needs after specialties. Use this instead of the raw data for anything about capacity.
+func need(id: String) -> Dictionary:
+	if not _needs.has(id):
+		var s: Dictionary = Content.services()[id].duplicate()
+		for k in ["cores", "tb", "gpu", "mbps"]:
+			s[k] *= edge("need_" + k, s.path)
+		_needs[id] = s
+	return _needs[id]
 
 func _spend(amount: float) -> bool:
 	if money + 0.001 < amount:
@@ -394,7 +441,7 @@ static func commas(value: float) -> String:
 
 func market(id: String) -> float:
 	var s: Dictionary = Content.services()[id]
-	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level)) * (1.0 + perk("demand")) * story.factor("demand", s.path)
+	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level)) * (1.0 + perk("demand")) * edge("demand", s.path) * story.factor("demand", s.path)
 
 func service_target(id: String) -> float:
 	return minf(units.get(id, 0) * Content.services()[id].cap, market(id))
@@ -412,7 +459,7 @@ func service_unlocked(id: String) -> bool:
 func add_unit(id: String) -> bool:
 	if not service_unlocked(id):
 		return false
-	var lacking := missing(Content.services()[id])
+	var lacking := missing(need(id))
 	if lacking != "":
 		message.emit("Not enough free %s for %s." % [lacking, Content.services()[id].name], "bad")
 		return false
@@ -425,7 +472,7 @@ func add_unit(id: String) -> bool:
 ## Launches up to count units, as many as fit.
 func add_units(id: String, count: int) -> void:
 	for n in count:
-		if (n > 0 and missing(Content.services()[id]) != "") or not add_unit(id):
+		if (n > 0 and missing(need(id)) != "") or not add_unit(id):
 			return
 
 func remove_unit(id: String, count := 1) -> void:
@@ -445,7 +492,7 @@ func _step_customers(h: float) -> void:
 		var ok := service_health(id, cap, dem)
 		worst = minf(worst, ok)
 		var goal := service_target(id) * (0.4 + 0.6 * ok)
-		var speed := 0.016 if goal > customers[id] else 0.03
+		var speed := 0.016 * edge("growth", Content.services()[id].path) if goal > customers[id] else 0.03
 		customers[id] = move_toward(lerpf(customers[id], goal, speed * h), goal, 0.01 * h)
 	for l in leases:
 		worst = minf(worst, health(l, cap, dem))
@@ -465,7 +512,7 @@ func _step_customers(h: float) -> void:
 func _refresh_offers(first: bool) -> void:
 	var changed := false
 	var level := path_level("leasing")
-	if not first and lease_offers.size() < 2 + level and rng.randf() < 0.45 + reputation / 250.0:
+	if not first and lease_offers.size() < 2 + level and rng.randf() < (0.45 + reputation / 250.0) * edge("lease_rate", "leasing"):
 		# Small tenants stop asking a big lab, and nobody asks for a hall of GPUs when there is one.
 		var gpus := capacity().gpu as float
 		var pool := Content.leases().filter(func(t): return t.level <= level and t.level >= level - 2 and (t.gpu == 0 or gpus >= t.gpu * 0.25))
@@ -475,7 +522,7 @@ func _refresh_offers(first: bool) -> void:
 			pick = pool[rng.randi() % pool.size()]
 		var o := pick.duplicate(true)
 		o.uid = uid()
-		o.days_total = rng.randi_range(int(pick.days[0]), int(pick.days[1]))
+		o.days_total = roundi(rng.randi_range(int(pick.days[0]), int(pick.days[1])) * edge("lease_days", "leasing"))
 		o.pay = roundf(pick.pay * rng.randf_range(0.85, 1.2) * (0.9 + reputation / 250.0) * (1.0 + perk("lease_pay")))
 		o.expires = hours + rng.randf_range(30.0, 72.0)
 		lease_offers.append(o)
@@ -536,7 +583,7 @@ func _step_leases(h: float) -> void:
 				message.emit("%s left. They got too little of what they paid for." % l.who, "bad")
 			else:
 				stats.leases_done += 1
-				reputation = minf(100.0, reputation + 1.5)
+				reputation = minf(100.0, reputation + 1.5 * edge("lease_reputation", "leasing"))
 				message.emit("%s finished their lease happy." % l.who, "good")
 			economy_changed.emit()
 
@@ -653,6 +700,7 @@ func _incident_weight(type: String) -> float:
 		return 0.0
 	if def.has("min_watts") and heat() < def.min_watts:
 		return 0.0
+	w *= edge("incident_" + type)
 	match type:
 		"drive_fail": w *= 0.5 if upgrades.has("backups") else 1.0
 		"bad_update": w *= 0.2 if upgrades.has("patching") else 1.0
@@ -1098,7 +1146,7 @@ func _check_progress(net: float) -> void:
 # --- Saving ---------------------------------------------------------------------------------------
 
 const SAVED := ["money", "hours", "reputation", "room", "internet", "upgrades", "inventory", "furniture", "units",
-	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "incidents", "achieved",
+	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
 
@@ -1160,6 +1208,10 @@ func save_ok(data: Dictionary) -> bool:
 		for id in data.get(table[0], {}):
 			if not table[1].has(id):
 				return false
+	for key in data.get("specialties", {}):
+		var at: PackedStringArray = key.split(":")
+		if at.size() != 2 or not Content.specialties().has(at[0]) or not Content.specialties()[at[0]].has(at[1]) or not int(data.specialties[key]) in [0, 1]:
+			return false
 	return data.get("inventory", {}).keys().all(func(t): return Content.hardware().has(t) or Content.furniture().has(t))
 
 func _story_ok(data: Variant) -> bool:
@@ -1202,6 +1254,7 @@ func from_save(data: Dictionary) -> bool:
 	for table in [inventory, units]:
 		for k in table:
 			table[k] = int(table[k])
+	_needs = {}
 	_forget()
 	layout_changed.emit()
 	economy_changed.emit()

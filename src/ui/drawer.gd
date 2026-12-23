@@ -335,6 +335,27 @@ func _path_header(path: String) -> void:
 			b.put(1, 1))
 	v.add_child(k.label(p.blurb, -3, "muted", false, true))
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	var picked := sim.picked_specialties(path)
+	if not picked.is_empty():
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 12)
+		v.add_child(flow)
+		for option in picked:
+			flow.add_child(k.chip("star", option.name, "accent", option.text))
+	if sim.open_specialty(path) > 0:
+		_specialty_card(path)
+
+## Two options, pick one. The other is gone for this game, so both say plainly what they do.
+func _specialty_card(path: String) -> void:
+	var v := _card()
+	v.add_child(k.label("Pick a specialty", 0, "accent", true))
+	var options: Array = Content.specialties()[path][str(_sim().open_specialty(path))]
+	for i in options.size():
+		var b := k.button(options[i].name, func(): _sim().pick_specialty(path, i), "accent")
+		v.add_child(b)
+		var l := k.label(options[i].text, -2, "text", false, true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
 
 func _tab_services() -> void:
 	var sim := _sim()
@@ -358,6 +379,7 @@ func _tab_services() -> void:
 					r.add_child(k.gap())
 					r.add_child(k.label("Level %d" % s.level, -2, "muted"))
 				continue
+			s = sim.need(id)
 			var v := _card()
 			var head := k.row()
 			v.add_child(head)

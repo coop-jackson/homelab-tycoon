@@ -188,6 +188,13 @@ func _run() -> void:
 	sim.end_incident(sim.incidents[0].uid, true)
 	await frames(3)
 	check(heard.has("power_up") and not heard.has("fixed"), "the lab comes back")
+	var xp: float = sim.path_xp.hosting
+	sim.path_xp.hosting = 250.0
+	main.hud.open_tab("services")
+	await frames(3)
+	await press("Lean Code")
+	check(sim.picked_specialties("hosting").size() == 1, "a specialty can be picked in the panel")
+	sim.path_xp.hosting = xp
 	var cat: Node = main.world._cat
 	var pets: int = sim.stats.pets
 	w.select("", 0)
