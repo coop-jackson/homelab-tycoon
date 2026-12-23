@@ -2,6 +2,7 @@ extends RefCounted
 ## Style-aware interface parts. Every panel, button and label in the game comes from here.
 
 const Bar := preload("res://src/ui/bar.gd")
+const SMALLEST := -3       ## smallest text, relative to the normal size of the style
 
 var s: Dictionary          ## the "ui" block of the current art style
 var font: Font
@@ -58,13 +59,15 @@ func panel(bg := "panel", pad := 14, radius := -1, border := true) -> PanelConta
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", box(bg, radius, pad, border))
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Otherwise the mouse wheel would zoom the room behind the panel.
+	p.mouse_force_pass_scroll_events = false
 	return p
 
 func label(text: String, size := 0, color := "text", strong := false, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", int(s.size) + size + (2 if strong and comic else 0))
-	l.add_theme_color_override("font_color", c(color))
+	l.add_theme_font_size_override("font_size", int(s.size) + maxi(size, SMALLEST) + (2 if strong and comic else 0))
+	l.add_theme_color_override("font_color", c("accent_text" if color == "accent" else color))
 	if strong:
 		l.add_theme_font_override("font", bold)
 	if wrap:
@@ -97,8 +100,8 @@ func button(text: String, action: Callable, kind := "normal", icon_name := "", t
 		fg = Color.WHITE if c("bad").get_luminance() < 0.45 else c("on_accent")
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var st := box("panel2", 8, 7, kind != "ghost")
-		st.content_margin_left = 12
-		st.content_margin_right = 12
+		st.content_margin_left = 12 if text != "" else 8
+		st.content_margin_right = st.content_margin_left
 		var tone := bg
 		if state == "hover": tone = Color(c("panel2"), 0.9) if kind == "ghost" else bg.lightened(0.12) if bg.get_luminance() < 0.75 else bg.darkened(0.06)
 		if state == "pressed": tone = bg.darkened(0.12) if kind != "ghost" else c("panel2")
@@ -119,7 +122,21 @@ func button(text: String, action: Callable, kind := "normal", icon_name := "", t
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if text == "" else HORIZONTAL_ALIGNMENT_LEFT
 	if action.is_valid():
 		b.pressed.connect(action)
+	b.offset_transform_enabled = true
+	b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	b.button_down.connect(func(): _squeeze(b, 0.94, 0.05))
+	b.button_up.connect(func(): _squeeze(b, 1.0, 0.16))
 	return b
+
+func _squeeze(b: Button, to: float, time: float) -> void:
+	if b.is_inside_tree():
+		b.create_tween().tween_property(b, "offset_transform_scale", Vector2(to, to), time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## A bad state shows a warning sign as well as the color, so nobody has to tell colors apart.
+func mark(label_node: Label, icon_node: TextureRect, icon_name: String, bad: bool) -> void:
+	label_node.add_theme_color_override("font_color", c("bad" if bad else "muted"))
+	icon_node.texture = load("res://assets/icons/%s.svg" % ("triangle-alert" if bad else icon_name))
+	icon_node.modulate = c("bad" if bad else "muted")
 
 func bar(fill := "accent", height := 8.0) -> Bar:
 	var b := Bar.new(height)

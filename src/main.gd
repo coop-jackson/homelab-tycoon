@@ -37,7 +37,7 @@ func _ready() -> void:
 	menu.quit_pressed.connect(quit)
 	menu.style_picked.connect(set_style)
 	add_child(menu)
-	menu.has_save = persist and FileAccess.file_exists("user://save.json")
+	_restore_window()
 	start_session(Sim.new(), true)
 	show_title()
 
@@ -47,7 +47,10 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 		world.queue_free()
 		hud.queue_free()
 	sim = p_sim
-	if not (load_save and persist and sim.load_file()):
+	var loaded := load_save and persist and sim.load_file()
+	menu.has_save = loaded
+	menu.note = sim.load_note
+	if not loaded:
 		sim.new_game()
 	_last_day = sim.day()
 	world = World.new()
@@ -58,6 +61,7 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 	add_child(hud)
 	move_child(hud, 1)
 	hud.setup(sim, world, thumbs)
+	speed = 1
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
 	set_style(settings.style)
@@ -73,8 +77,8 @@ func set_style(id: String) -> void:
 	_store_settings()
 
 func save() -> void:
-	if persist:
-		sim.save_file()
+	if persist and not sim.save_file():
+		hud.toast("Could not write the save file. Is the disk full?", "bad")
 
 func _store_settings() -> void:
 	if not persist:
@@ -89,6 +93,7 @@ func set_speed(value: int) -> void:
 
 func show_title() -> void:
 	playing = false
+	world.controls = false
 	menu.is_title = true
 	menu.build(UiKit.new(Styles.by_id(settings.style)))
 	menu.visible = true
@@ -97,10 +102,12 @@ func show_title() -> void:
 
 func show_menu() -> void:
 	playing = false
+	world.controls = false
 	world.cancel_placement()
 	save()
 	menu.is_title = false
 	menu.has_save = true
+	menu.note = ""
 	menu.build(UiKit.new(Styles.by_id(settings.style)))
 	menu.visible = true
 
@@ -108,6 +115,7 @@ func resume() -> void:
 	menu.visible = false
 	hud.visible = true
 	world.side_shift = 1.0 if hud.tab_open() else 0.0
+	world.controls = true
 	playing = true
 
 func new_game() -> void:
@@ -117,6 +125,8 @@ func new_game() -> void:
 func quit() -> void:
 	if not menu.is_title or playing:
 		save()
+	if not settings.get("fullscreen", false): _remember_window()
+	_store_settings()
 	get_tree().quit()
 
 func _notification(what: int) -> void:
@@ -139,11 +149,49 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_F1, KEY_F2, KEY_F3, KEY_F4:
 			set_style(Styles.LIST[event.keycode - KEY_F1].id)
+		KEY_F11:
+			set_fullscreen(not settings.get("fullscreen", false))
+		KEY_ESCAPE:
+			if not playing:
+				if menu.visible and not menu.is_title: resume()
+			elif world.mode != "": world.cancel_placement()
+			elif hud.tab_open(): hud.close_tab()
+			else: show_menu()
 		KEY_SPACE when playing:
 			set_speed(0 if speed > 0 else 1)
 		KEY_1, KEY_2, KEY_3 when playing:
 			set_speed(event.keycode - KEY_0)
-		KEY_ESCAPE:
-			if playing and hud.tab_open(): hud.close_tab()
-			elif playing: show_menu()
-			elif menu.visible and not menu.is_title: resume()
+		_ when playing and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+			hud.shortcut(event.keycode)
+
+
+# --- Window ---------------------------------------------------------------------------------------
+
+func set_fullscreen(on: bool) -> void:
+	if on: _remember_window()
+	settings.fullscreen = on
+	get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
+	if not on: _place_window()
+	_store_settings()
+
+func _restore_window() -> void:
+	if not persist or DisplayServer.get_name() == "headless":
+		return
+	_place_window()
+	if settings.get("fullscreen", false): get_window().mode = Window.MODE_FULLSCREEN
+
+## Puts the window back to its remembered size, but never larger than the screen.
+func _place_window() -> void:
+	var size: Variant = settings.get("window")
+	if not (size is Array and size.size() == 2):
+		return
+	var w := get_window()
+	var area := DisplayServer.screen_get_usable_rect(w.current_screen)
+	w.size = Vector2i(int(size[0]), int(size[1])).clamp(Vector2i(960, 540), area.size.max(Vector2i(960, 540)))
+	w.position = area.position + (area.size - w.size) / 2
+	if settings.get("maximized", false): w.mode = Window.MODE_MAXIMIZED
+
+func _remember_window() -> void:
+	var w := get_window()
+	settings.maximized = w.mode == Window.MODE_MAXIMIZED
+	if w.mode == Window.MODE_WINDOWED: settings.window = [w.size.x, w.size.y]

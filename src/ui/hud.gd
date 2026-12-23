@@ -5,12 +5,14 @@ const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Drawer := preload("res://src/ui/drawer.gd")
+const Effects := preload("res://src/ui/effects.gd")
 
 signal speed_requested(speed: int)
 signal menu_requested
 
 const DOCK := [["shop", "shopping-cart", "Shop"], ["inventory", "package", "Inventory"], ["services", "globe", "Services"], ["leasing", "handshake", "Leasing"],
 	["jobs", "wrench", "Jobs"], ["upgrades", "trending-up", "Upgrades"], ["awards", "trophy", "Awards"]]
+const KEYS := {"shop": KEY_B, "inventory": KEY_I, "services": KEY_V, "leasing": KEY_L, "jobs": KEY_J, "upgrades": KEY_U, "awards": KEY_T, "finance": KEY_M}
 
 var sim: Sim
 var world: Node            ## src/world/world.gd
@@ -21,6 +23,9 @@ var speed := 1
 var _drawer: Drawer
 var _money: Label
 var _net: Label
+var _why: Control
+var _why_text: Label
+var _change: Label         ## "-$230" next to the balance after something was bought or paid
 var _clock: Label
 var _speed_buttons := []
 var _meters := {}
@@ -28,6 +33,8 @@ var _goal_box: Control
 var _goal_text: Label
 var _goal_hint: Label
 var _alerts: VBoxContainer
+var _alert_scroll: ScrollContainer
+var _alerts_dirty := false
 var _job_box: Control
 var _job_text: Label
 var _job_bar: Control
@@ -39,6 +46,10 @@ var _badges := {}
 var _badge_layer: Control
 var _popup: Control
 var _money_shown := 0.0
+var _money_last := 0.0
+var _goal_tab := ""        ## dock button that bounces until it is opened, "" for none
+var _drawer_tween: Tween
+var _confirm_away := {"uid": 0, "at": -9999}
 var _tick := 0.0
 var _open_tab := ""
 var _recent := {}
@@ -50,11 +61,12 @@ func setup(p_sim: Sim, p_world: Node, p_thumbs: Node) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_money_shown = sim.money
+	_money_last = sim.money
 	sim.layout_changed.connect(_changed)
 	sim.economy_changed.connect(_changed)
 	sim.message.connect(toast)
-	sim.incident_started.connect(func(i): _rebuild_alerts(); toast(i.name + "!", "bad"))
-	sim.incident_ended.connect(func(_i): _rebuild_alerts())
+	sim.incident_started.connect(func(i): _alerts_dirty = true; toast(i.name + "!", "bad"))
+	sim.incident_ended.connect(func(_i): _alerts_dirty = true)
 	sim.achievement_unlocked.connect(_achievement)
 	sim.goal_completed.connect(func(g): toast("Goal reached: %s. +$%s" % [g.text, Sim.commas(g.reward)], "good"); _update_goal())
 	world.selected.connect(_on_selected)
@@ -74,6 +86,7 @@ func apply_style(style: Dictionary) -> void:
 	_open_tab = ""
 	if tab != "":
 		open_tab(tab)
+	_on_placement(world.place_type)
 
 func _changed() -> void:
 	if _drawer:
@@ -87,6 +100,9 @@ func _build() -> void:
 	_badge_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_badge_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_badge_layer)
+	var effects := Effects.new()
+	add_child(effects)
+	effects.setup(sim, world, k)
 
 	# Left column.
 	var left := k.col(12)
@@ -97,15 +113,26 @@ func _build() -> void:
 
 	var cash := k.panel("panel", 14)
 	cash.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	cash.tooltip_text = "Open finances"
+	cash.tooltip_text = "Open finances (M)"
 	cash.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("finance"))
 	left.add_child(cash)
 	var cv := k.col(0)
 	cash.add_child(cv)
+	var cr := k.row()
+	cv.add_child(cr)
 	_money = k.label("$0", 17, "text", true)
-	cv.add_child(_money)
+	cr.add_child(_money)
+	cr.add_child(k.gap())
+	_change = k.label("", 0, "good", true)
+	_change.modulate.a = 0.0
+	cr.add_child(_change)
 	_net = k.label("", 0, "good", true)
 	cv.add_child(_net)
+	_why = k.row(6)
+	cv.add_child(_why)
+	_why.add_child(k.icon("triangle-alert", 15, "bad"))
+	_why_text = k.label("", -3, "bad")
+	_why.add_child(_why_text)
 
 	var stats := k.panel("panel", 14)
 	left.add_child(stats)
@@ -133,8 +160,11 @@ func _build() -> void:
 	_goal_hint = k.label("", -3, "muted", false, true)
 	gv.add_child(_goal_hint)
 
+	_alert_scroll = ScrollContainer.new()
+	_alert_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(_alert_scroll)
 	_alerts = k.col(8)
-	left.add_child(_alerts)
+	_alert_scroll.add_child(_alerts)
 
 	# Clock and speed, top right.
 	var time := k.panel("panel", 8)
@@ -161,7 +191,7 @@ func _build() -> void:
 	_job_box.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	_job_box.grow_horizontal = GROW_DIRECTION_BOTH
 	_job_box.offset_top = 18
-	_job_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: open_tab("jobs"))
+	_job_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("jobs"))
 	add_child(_job_box)
 	var jv := k.col(5)
 	jv.custom_minimum_size.x = 290
@@ -199,8 +229,10 @@ func _build() -> void:
 	stack.add_child(_toasts)
 	_place_bar = k.panel("accent", 10)
 	_place_bar.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_place_bar.mouse_filter = MOUSE_FILTER_IGNORE     # The room behind it stays clickable.
 	stack.add_child(_place_bar)
 	_place_text = k.label("", -1, "on_accent", true)
+	_place_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place_bar.add_child(_place_text)
 	_place_bar.visible = false
 
@@ -230,18 +262,19 @@ func _meter(parent: Control, id: String, icon_name: String, text: String, tip: S
 	parent.add_child(v)
 	var r := k.row(7)
 	v.add_child(r)
-	r.add_child(k.icon(icon_name, 17, "muted"))
+	var ic := k.icon(icon_name, 17, "muted")
+	r.add_child(ic)
 	r.add_child(k.label(text, -2))
 	r.add_child(k.gap())
 	var value := k.label("", -2, "muted")
 	r.add_child(value)
-	var b := k.bar("accent" if id != "rep" else "good", 6)
+	var b := k.bar("meter" if id != "rep" else "good", 6)
 	b.warn_at = {"power": 0.85, "heat": 1.0, "rep": 9.0}.get(id, 1.0)
 	v.add_child(b)
-	_meters[id] = {"box": v, "value": value, "bar": b}
+	_meters[id] = {"box": v, "value": value, "bar": b, "icon": ic, "icon_name": icon_name, "bad": false}
 
 func _dock_button(tab: String, icon_name: String, text: String) -> Button:
-	var b := k.button("", func(): toggle_tab(tab), "ghost")
+	var b := k.button("", func(): toggle_tab(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])] if KEYS.has(tab) else text)
 	b.custom_minimum_size = Vector2(88, 64)
 	b.toggle_mode = true
 	var on := k.box("panel2", 9, 6)
@@ -254,7 +287,7 @@ func _dock_button(tab: String, icon_name: String, text: String) -> Button:
 	var i := k.icon(icon_name, 25, "text")
 	i.size_flags_horizontal = SIZE_SHRINK_CENTER
 	v.add_child(i)
-	var l := k.label(text, -4, "text")
+	var l := k.label(text, -3, "text")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	var dot := k.label("", -5, "on_accent", true)
@@ -282,9 +315,13 @@ func toggle_tab(tab: String) -> void:
 	else: open_tab(tab)
 
 func open_tab(tab: String) -> void:
+	var was_open := _open_tab != ""
 	_open_tab = tab
-	_drawer.visible = true
+	if tab == _goal_tab:
+		_goal_tab = ""
 	_drawer.open(tab)
+	if not was_open:
+		_slide_drawer(true)
 	world.side_shift = 1.0
 	_sync_dock()
 
@@ -294,10 +331,47 @@ func close_tab() -> void:
 	_open_tab = ""
 	if was_open == "inspect":
 		world.select("", 0)
-	_drawer.visible = false
 	_drawer.tab = ""
+	_slide_drawer(false)
 	world.side_shift = 0.0
 	_sync_dock()
+
+func _slide_drawer(show_it: bool) -> void:
+	if _drawer_tween:
+		_drawer_tween.kill()
+	if show_it and not _drawer.visible:
+		_drawer.modulate.a = 0.0
+		_drawer.offset_transform_position.x = 36.0
+	_drawer.visible = true
+	_drawer_tween = _drawer.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_drawer_tween.tween_property(_drawer, "modulate:a", 1.0 if show_it else 0.0, 0.16)
+	_drawer_tween.tween_property(_drawer, "offset_transform_position:x", 0.0 if show_it else 36.0, 0.2)
+	if not show_it:
+		_drawer_tween.chain().tween_callback(_drawer.hide)
+
+## Keys that belong to the interface. Speed, menu and style keys are handled in main.gd.
+func shortcut(code: Key) -> void:
+	var tab: Variant = KEYS.find_key(code)
+	if tab != null:
+		toggle_tab(tab)
+		return
+	match code:
+		KEY_F: world.focus_selection()
+		KEY_X, KEY_DELETE: _put_away_selection()
+
+func _put_away_selection() -> void:
+	var sel: Dictionary = world.selection
+	if sel.kind == "device":
+		sim.unmount(sel.uid)
+	elif sel.kind == "furniture":
+		# One key press must not take a full rack offline.
+		var f := sim.find_furniture(sel.uid)
+		var now := Time.get_ticks_msec()
+		if f.slots.count(0) < f.slots.size() and (_confirm_away.uid != sel.uid or now - _confirm_away.at > 4000):
+			_confirm_away = {"uid": sel.uid, "at": now}
+			toast("Press again to put away the %s and everything on it." % Content.item(f.type).name)
+		else:
+			sim.store_furniture(sel.uid)
 
 func tab_open() -> bool:
 	return _open_tab != ""
@@ -315,11 +389,13 @@ func _on_selected(kind: String, _uid: int) -> void:
 func _on_placement(type: String) -> void:
 	_place_bar.visible = type != ""
 	if type != "":
-		var name: String = Content.item(type).name
-		if Content.is_furniture(type):
-			_place_text.text = "Placing %s. Click a tile. R rotates, right-click cancels." % name
+		var item: Dictionary = Content.item(type)
+		if world.mode == "move":
+			_place_text.text = "Moving %s. Click a tile. R rotates, right-click cancels." % item.name
+		elif Content.is_furniture(type):
+			_place_text.text = "Placing %s. Click a tile. R rotates, right-click cancels.\nShift-click buys another for $%s." % [item.name, Sim.commas(item.price)]
 		else:
-			_place_text.text = "Placing %s. Click a glowing spot. Right-click cancels." % name
+			_place_text.text = "Placing %s. Click a glowing spot. Right-click cancels.\nShift-click buys another for $%s." % [item.name, Sim.commas(item.price)]
 
 func buy(type: String) -> void:
 	if sim.buy(type):
@@ -334,17 +410,42 @@ func _process(delta: float) -> void:
 	_money_shown = lerpf(_money_shown, sim.money, 1.0 - exp(-delta * 8.0))
 	if absf(_money_shown - sim.money) < 0.6:
 		_money_shown = sim.money
-	_money.text = ("-$" if _money_shown < -0.5 else "$") + Sim.commas(absf(floorf(_money_shown)))
+	_money.text = ("-$" if _money_shown <= -1.0 else "$") + Sim.commas(floorf(absf(_money_shown)))
+	_watch_money()
+	# Never rebuild in the middle of a click, or the click would be lost.
+	if _alerts_dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_rebuild_alerts()
+	if _goal_tab != "" and _dock_buttons.has(_goal_tab):
+		_dock_buttons[_goal_tab].button.offset_transform_position.y = -7.0 * maxf(0.0, sin(Time.get_ticks_msec() * 0.006)) * float(fmod(Time.get_ticks_msec() * 0.001, 2.1) < 1.05)
 	_tick += delta
 	if _tick > 0.2:
 		_tick = 0.0
 		_refresh_numbers()
 	_update_badges()
 
+## Shows sudden changes, like a purchase or a finished gig. Steady income only moves the number.
+func _watch_money() -> void:
+	var change := sim.money - _money_last
+	_money_last = sim.money
+	if absf(change) < 1.0 or absf(change) < absf(sim.income().net) * 0.04 + 0.5:
+		return
+	var color := k.c("good" if change > 0.0 else "bad")
+	_change.text = ("+$" if change > 0.0 else "-$") + Sim.commas(absf(change))
+	_change.add_theme_color_override("font_color", color)
+	_change.modulate.a = 1.0
+	_money.add_theme_color_override("font_color", color)
+	var t := _change.create_tween()
+	t.tween_interval(0.9)
+	t.tween_callback(_money.add_theme_color_override.bind("font_color", k.c("text")))
+	t.tween_property(_change, "modulate:a", 0.0, 0.5)
+
 func _refresh_numbers() -> void:
+	_fit_alerts()
 	var i := sim.income()
 	_net.text = "%s$%s per day" % ["+" if i.net >= 0.0 else "-", Sim.commas(absf(i.net))]
 	_net.add_theme_color_override("font_color", k.c("good" if i.net >= 0.0 else "bad"))
+	_why_text.text = sim.slowdown()
+	_why.visible = _why_text.text != ""
 	_clock.text = "Day %d   %02d:%02d" % [sim.day(), int(sim.hours) % 24, int(fmod(sim.hours, 1.0) * 4.0) * 15]
 	var cap := sim.capacity()
 	var dem := sim.demand()
@@ -359,6 +460,10 @@ func _refresh_numbers() -> void:
 	_meters.heat.bar.put(sim.heat(), sim.cooling())
 	_meters.rep.value.text = str(int(sim.reputation))
 	_meters.rep.bar.put(sim.reputation, 100.0)
+	for m in _meters.values():
+		if m.bar.is_over() != m.bad:
+			m.bad = not m.bad
+			k.mark(m.value, m.icon, m.icon_name, m.bad)
 	_job_box.visible = not sim.jobs.is_empty()
 	if not sim.jobs.is_empty():
 		var j: Dictionary = sim.jobs[0]
@@ -379,10 +484,17 @@ func _bubble(tab: String, n: int) -> void:
 
 func _update_goal() -> void:
 	var g := sim.current_goal()
-	_goal_box.visible = not g.is_empty()
+	_goal_box.visible = not g.is_empty() and sim.incidents.size() < 3
 	if not g.is_empty():
 		_goal_text.text = g.text
 		_goal_hint.text = g.hint
+	# The first goals point at a tab. Its button hops until it has been opened once.
+	if _dock_buttons.has(_goal_tab):
+		_dock_buttons[_goal_tab].button.offset_transform_position.y = 0.0
+	_goal_tab = ""
+	for d in DOCK:
+		if not g.is_empty() and sim.goal_index < 6 and d[2].to_lower() in g.hint.to_lower() and _open_tab != d[0]:
+			_goal_tab = d[0]
 
 func set_speed(value: int) -> void:
 	speed = value
@@ -396,24 +508,37 @@ func set_speed(value: int) -> void:
 # --- Problems -------------------------------------------------------------------------------------
 
 func _rebuild_alerts() -> void:
-	if _alerts == null:
-		return
+	_alerts_dirty = false
 	for child in _alerts.get_children():
 		_alerts.remove_child(child)
 		child.queue_free()
 	for i in sim.incidents:
-		_alerts.add_child(incident_card(i, k))
+		_alerts.add_child(incident_card(i, k, sim.incidents.size() > 1))
+	_goal_box.visible = not sim.current_goal().is_empty() and sim.incidents.size() < 3
 	_update_badge_set()
+	_fit_alerts()
 
-func incident_card(i: Dictionary, kit: UiKit) -> PanelContainer:
+## The column of problems never runs off the screen. It scrolls if it has to.
+func _fit_alerts() -> void:
+	var want := _alerts.get_combined_minimum_size().y
+	var room := size.y - _alert_scroll.global_position.y - 14.0
+	_alert_scroll.custom_minimum_size.y = maxf(0.0, minf(want, room))
+	_alert_scroll.clip_contents = want > room     # Clipping would also cut off the shadows.
+	_alert_scroll.visible = want > 0.0
+
+## short leaves out the explanation, which then shows as a tooltip.
+func incident_card(i: Dictionary, kit: UiKit, short := false) -> PanelContainer:
 	var p := kit.panel("panel", 11)
+	p.tooltip_text = i.text
+	p.mouse_filter = MOUSE_FILTER_PASS
 	var v := kit.col(5)
 	p.add_child(v)
 	var head := kit.row(7)
 	v.add_child(head)
 	head.add_child(kit.icon("triangle-alert", 18, "bad"))
 	head.add_child(kit.label(i.name, 0, "bad", true))
-	v.add_child(kit.label(i.text, -4, "text", false, true))
+	if not short:
+		v.add_child(kit.label(i.text, -3, "text", false, true))
 	var acts := kit.row(6)
 	v.add_child(acts)
 	var diy := kit.button("Fix it (%dh)" % ceili(i.hours), func(): sim.diy_fix(i.uid), "normal", "", "Costs your time")
@@ -425,12 +550,19 @@ func incident_card(i: Dictionary, kit: UiKit) -> PanelContainer:
 	timer.wait_time = 0.25
 	timer.autostart = true
 	p.add_child(timer)
-	timer.timeout.connect(func():
+	var update := func():
 		var queued := sim.jobs.any(func(j): return j.kind == "fix" and j.ref == i.uid)
 		diy.disabled = queued
 		if queued: diy.text = "Working on it"
-		pay.disabled = sim.money < i.cost)
+		elif sim.helper_job.get("ref", -1) == i.uid: diy.text = "Help is on it"
+		pay.disabled = sim.money < i.cost
+		pay.tooltip_text = "Fixed right away" if not pay.disabled else too_expensive(i.cost)
+	timer.timeout.connect(update)
+	update.call()
 	return p
+
+func too_expensive(price: float) -> String:
+	return "You need $%s more" % Sim.commas(ceilf(price - sim.money))
 
 func _update_badge_set() -> void:
 	for uid in _badges:

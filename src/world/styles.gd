@@ -1,5 +1,6 @@
 extends RefCounted
 ## The four art style drafts. Models are shared; a style changes color, light, shading and interface.
+## Text colors in "ui" (text, muted, accent_text, good, bad) keep a contrast of 4.5 on both panel colors.
 
 const LIST := [
 	{
@@ -14,8 +15,8 @@ const LIST := [
 			"darker": "#22252b", "plastic": "#e9e6df", "accent": "#e0734f", "accent2": "#3f8f8a", "fabric": "#4f7f8c", "fabric2": "#e8dcc6",
 			"leaf": "#5f9a52", "soil": "#5b4232", "cat": "#e39a4a", "paper": "#f3e9d2", "yellow": "#edb84a",
 			"led_ok": "#5dff9a", "led_busy": "#6fd0ff", "led_bad": "#ff4a3a", "screen_bg": "#12242a", "screen_ink": "#8dffc0", "sky": "#ffe3b0", "sky2": "#ff9f68", "rgb": "#ff8a5c"},
-		"ui": {"panel": "#fbf6ec", "panel2": "#f0e6d3", "border": "#d9c7a6", "text": "#3b3330", "muted": "#85786c", "accent": "#d4613c", "on_accent": "#ffffff",
-			"good": "#3f8f55", "bad": "#c8402f", "radius": 14, "border_w": 0, "shadow": 10, "font": "Nunito-SemiBold", "bold": "Nunito-ExtraBold", "size": 17}
+		"ui": {"panel": "#fbf6ec", "panel2": "#f0e6d3", "border": "#d9c7a6", "text": "#3b3330", "muted": "#71665c", "accent": "#bf5736", "accent_text": "#a74d2f", "on_accent": "#ffffff",
+			"meter": "#3f8f8a", "good": "#337445", "bad": "#b83b2b", "radius": 14, "border_w": 0, "shadow": 10, "font": "Nunito-SemiBold", "bold": "Nunito-ExtraBold", "size": 17}
 	},
 	{
 		"id": "neon", "name": "Neon Night", "text": "Lights off, LEDs on. Your servers light the room.",
@@ -29,8 +30,8 @@ const LIST := [
 			"darker": "#100f1e", "plastic": "#8f8fc4", "accent": "#ff3fa4", "accent2": "#21e6ff", "fabric": "#38488f", "fabric2": "#6a4fb0",
 			"leaf": "#2f8f7a", "soil": "#2b2238", "cat": "#55508a", "paper": "#7f78c0", "yellow": "#ffd34d",
 			"led_ok": "#2bffb0", "led_busy": "#21e6ff", "led_bad": "#ff2a4d", "screen_bg": "#07061c", "screen_ink": "#38f0ff", "sky": "#241a66", "sky2": "#c22f9c", "rgb": "#ff3fa4"},
-		"ui": {"panel": "#131129f2", "panel2": "#211d45", "border": "#4b43a6", "text": "#eceaff", "muted": "#9d97d6", "accent": "#21d4f0", "on_accent": "#07061c",
-			"good": "#3df0a6", "bad": "#ff5470", "radius": 5, "border_w": 1, "shadow": 0, "font": "ChakraPetch-Medium", "bold": "ChakraPetch-Bold", "size": 17}
+		"ui": {"panel": "#131129f2", "panel2": "#211d45", "border": "#4b43a6", "text": "#eceaff", "muted": "#9d97d6", "accent": "#21d4f0", "accent_text": "#21d4f0", "on_accent": "#07061c",
+			"meter": "#21d4f0", "good": "#3df0a6", "bad": "#ff5470", "radius": 5, "border_w": 1, "shadow": 0, "font": "ChakraPetch-Medium", "bold": "ChakraPetch-Bold", "size": 17}
 	},
 	{
 		"id": "comic", "name": "Ink & Pop", "text": "Black outlines, flat color and print dots, like a comic panel.",
@@ -44,8 +45,8 @@ const LIST := [
 			"darker": "#272a47", "plastic": "#ffffff", "accent": "#ff4d5e", "accent2": "#2fb8a0", "fabric": "#5a6cf0", "fabric2": "#ffffff",
 			"leaf": "#3ecb62", "soil": "#7a4a33", "cat": "#ff9d2e", "paper": "#fff6d6", "yellow": "#ffd93b",
 			"led_ok": "#3dff86", "led_busy": "#4fe0ff", "led_bad": "#ff2222", "screen_bg": "#20244a", "screen_ink": "#7dffb0", "sky": "#fff0a8", "sky2": "#ff9ec2", "rgb": "#ff5fd0"},
-		"ui": {"panel": "#ffffff", "panel2": "#ffe9a8", "border": "#17121f", "text": "#17121f", "muted": "#6a6478", "accent": "#ff4d5e", "on_accent": "#ffffff",
-			"good": "#128a4a", "bad": "#d81e2f", "radius": 6, "border_w": 3, "shadow": 0, "font": "Nunito-ExtraBold", "bold": "Bangers-Regular", "size": 17}
+		"ui": {"panel": "#ffffff", "panel2": "#ffe9a8", "border": "#17121f", "text": "#17121f", "muted": "#6a6478", "accent": "#d93e4e", "accent_text": "#bd3946", "on_accent": "#ffffff",
+			"meter": "#249783", "good": "#107941", "bad": "#cf1d2d", "radius": 6, "border_w": 3, "shadow": 0, "font": "Nunito-ExtraBold", "bold": "Bangers-Regular", "size": 17}
 	},
 	{
 		"id": "retro", "name": "Retro Pixel", "text": "Chunky pixels and few colors, like a lost 90s management game.",
@@ -59,8 +60,8 @@ const LIST := [
 			"darker": "#1c2029", "plastic": "#d8d2bd", "accent": "#d8452e", "accent2": "#2f8f6b", "fabric": "#3c5fa8", "fabric2": "#d8d2bd",
 			"leaf": "#3f8f3a", "soil": "#4f3622", "cat": "#d88a3a", "paper": "#e4dcc0", "yellow": "#e8b52f",
 			"led_ok": "#58ff6a", "led_busy": "#66d0ff", "led_bad": "#ff3020", "screen_bg": "#0a1c14", "screen_ink": "#58ff6a", "sky": "#a8dcff", "sky2": "#e8f4ff", "rgb": "#ff5fae"},
-		"ui": {"panel": "#262d47", "panel2": "#39436a", "border": "#8c9ad0", "text": "#f2efdf", "muted": "#a9b2d6", "accent": "#e8b52f", "on_accent": "#1b2138",
-			"good": "#7be07a", "bad": "#ff7a66", "radius": 0, "border_w": 3, "shadow": 0, "font": "Jersey15-Regular", "bold": "Jersey15-Regular", "size": 22}
+		"ui": {"panel": "#262d47", "panel2": "#39436a", "border": "#8c9ad0", "text": "#f2efdf", "muted": "#a9b2d6", "accent": "#e8b52f", "accent_text": "#e8b52f", "on_accent": "#1b2138",
+			"meter": "#e8b52f", "good": "#7be07a", "bad": "#ff9585", "radius": 0, "border_w": 3, "shadow": 0, "font": "Jersey15-Regular", "bold": "Jersey15-Regular", "size": 22}
 	},
 ]
 

@@ -20,6 +20,9 @@ func put(v: float, m: float) -> void:
 	value = v
 	limit = m
 
+func is_over() -> bool:
+	return value > limit * warn_at + 0.001
+
 func _process(delta: float) -> void:
 	var goal := clampf(value / limit, 0.0, 1.0) if limit > 0.0 else (1.0 if value > 0.0 else 0.0)
 	if absf(goal - _shown) > 0.001:
@@ -34,5 +37,5 @@ func _draw() -> void:
 	if _shown > 0.005:
 		var top := StyleBoxFlat.new()
 		top.set_corner_radius_all(int(minf(radius, size.y / 2.0)))
-		top.bg_color = warn if value > limit * warn_at + 0.001 else fill
+		top.bg_color = warn if is_over() else fill
 		draw_style_box(top, Rect2(Vector2.ZERO, Vector2(maxf(size.x * _shown, size.y * 0.6), size.y)))

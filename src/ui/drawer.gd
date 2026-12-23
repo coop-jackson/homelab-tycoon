@@ -28,6 +28,8 @@ func setup(p_hud: Control, kit: UiKit) -> void:
 	k = kit
 	add_theme_stylebox_override("panel", k.box("panel", -1, 16))
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_force_pass_scroll_events = false
+	offset_transform_enabled = true
 	var v := k.col(10)
 	add_child(v)
 	var head := k.row()

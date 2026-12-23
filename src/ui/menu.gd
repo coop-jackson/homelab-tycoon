@@ -13,10 +13,12 @@ var k: UiKit
 var is_title := true
 var has_save := false
 var style_id := "cozy"
+var note := ""             ## something the player should know, like a damaged save
 var _confirm := false
 
 func build(kit: UiKit) -> void:
 	k = kit
+	_confirm = false
 	theme = k.theme
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
@@ -40,6 +42,11 @@ func build(kit: UiKit) -> void:
 	v.add_child(k.label("Homelab Tycoon", 23, "text", true))
 	v.add_child(k.label("From a spare laptop to a data center." if is_title else "Paused", 0, "muted"))
 	v.add_child(_space(4))
+	if note != "":
+		var warn := k.row(8)
+		warn.add_child(k.icon("triangle-alert", 20, "bad"))
+		warn.add_child(k.label(note, -2, "bad", false, true))
+		v.add_child(warn)
 	if not is_title or has_save:
 		v.add_child(_big("Continue", func(): continue_pressed.emit(), "accent"))
 	var fresh := _big("New game", Callable(), "normal" if has_save or not is_title else "accent")
