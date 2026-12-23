@@ -171,11 +171,11 @@ Two things keep large labs fast. The rules keep totals over all hardware and cou
 
 ## Roadmap
 
-| Version | Content |
-|---|---|
-| 0.1 | Foundation: full loop, three rooms, four art drafts |
-| 0.2 | Cozy style with moods, interface designs, sound, story events, settings |
-| 0.3 | Office suite, warehouse and data center, staff, specialties |
-| 0.4 | Several halls or regions, enterprise contracts |
-| 0.5 | Rivals, seasons, more achievements and story chains |
-| 0.9 | Balance pass, controller support, Windows build |
+| Version | Content | Status |
+|---|---|---|
+| 0.1 | Foundation: full loop, three rooms, four art drafts | Done |
+| 0.2 | Cozy style, interface designs, sound, story events | Done |
+| 0.3 | Office, warehouse, data center, staff, specialties, character, worlds and room designs | Done |
+| 0.4 | Balance after real play, guided first steps, more story chains, rivals | Next |
+| 0.5 | Seasons, room designs for later rooms, more character clothes and activities | Planned |
+| 0.9 | Final balance, controller support, standalone Windows version | Planned |

@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased (0.3.0)
+## 0.3.0 (2026-12-23)
 
+- A character lives in your lab: walks around, types, checks racks, repairs what breaks, pets the cat, waves when clicked.
+  Skin, hair, hats, glasses, beards, clothes and extras can be combined freely. Employees show up too from the office on.
 - Office suite, warehouse and data center, each with its own interior.
 - New hardware for large sites, a staff team, five new problems, research upgrades, buying in bulk.
 - Twelve story events for the large rooms.
