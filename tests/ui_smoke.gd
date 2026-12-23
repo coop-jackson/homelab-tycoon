@@ -301,6 +301,11 @@ func _edge_cases(sim: Sim) -> void:
 	check(w.mode == "" and not main.menu.visible, "escape while placing only cancels placing")
 	if main.menu.visible: await key(KEY_ESCAPE)
 
+	await key(KEY_H)
+	check(not hud.visible, "H hides the interface")
+	await key(KEY_ESCAPE)
+	check(hud.visible and not main.menu.visible, "escape brings it back")
+
 	# Changing the look from the pause menu keeps the world.
 	await key(KEY_ESCAPE)
 	await press("Room and look")

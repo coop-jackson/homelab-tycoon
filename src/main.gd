@@ -298,15 +298,32 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if not playing:
 				if menu.visible and not menu.back() and not menu.is_title: resume()
 			elif hud.card.is_open(): pass
+			elif not hud.visible: hud.visible = true
 			elif world.mode != "": world.cancel_placement()
 			elif hud.tab_open(): hud.close_tab()
 			else: show_menu()
+		KEY_H when playing:
+			hud.visible = not hud.visible
+		KEY_F12:
+			_take_picture()
 		KEY_SPACE when playing:
 			set_speed(0 if speed > 0 else 1)
 		KEY_1, KEY_2, KEY_3 when playing:
 			set_speed(event.keycode - KEY_0)
 		_ when playing and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
 			hud.shortcut(event.keycode)
+
+
+## Saves what is on screen to the player's Pictures folder.
+func _take_picture() -> void:
+	if not persist:
+		return
+	var image := get_viewport().get_texture().get_image()
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	if folder == "": folder = OS.get_user_data_dir()
+	var name := "Homelab Tycoon %s.png" % Time.get_datetime_string_from_system().replace("T", " ").replace(":", "-")
+	if image.save_png(folder.path_join(name)) == OK:
+		hud.toast("Picture saved in your Pictures folder", "good")
 
 
 # --- Window ---------------------------------------------------------------------------------------
