@@ -7,7 +7,7 @@ uniform vec2 room_size = vec2(5.0, 4.0);
 uniform float rain = 0.0;
 uniform float snow = 0.0;
 uniform float night = 0.0;
-uniform float litter = 0.0; // fallen leaves or petals
+uniform float litter = 0.0; // how many fallen leaves or petals
 uniform vec3 litter_a : source_color = vec3(1.0);
 uniform vec3 litter_b : source_color = vec3(1.0);
 varying vec3 wpos;
@@ -51,7 +51,7 @@ void fragment() {
 			float a = seed * 40.0;
 			vec2 p3 = fract(q3) - 0.3 - 0.4 * vec2(h21(cell + 1.7), h21(cell + 6.2));
 			p3 = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p3;
-			float leaf = step(abs(p3.y), 0.075 * (1.0 - pow(abs(p3.x) / 0.15, 2.0))) * step(abs(p3.x), 0.15) * step(0.5, h21(cell + 9.4));
+			float leaf = step(abs(p3.y), 0.075 * (1.0 - pow(abs(p3.x) / 0.15, 2.0))) * step(abs(p3.x), 0.15) * step(1.0 - 0.5 * litter, h21(cell + 9.4));
 			vec3 tone = mix(litter_a, litter_b, h21(cell + 2.2)) * (0.85 + 0.25 * step(0.0, p3.y));
 			tone = mix(tone, tone * vec3(0.3, 0.36, 0.58), night);
 			col = mix(col, tone, leaf * smoothstep(1.4, 0.35, r));

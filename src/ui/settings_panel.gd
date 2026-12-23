@@ -50,6 +50,7 @@ func setup(k: UiKit, settings: Dictionary, guide: bool) -> void:
 		var b := k.button(q[1], func(): quality_picked.emit(q[0]), "accent" if settings.quality == q[0] else "normal")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_child(b)
+	add_child(k.label("Pick Fast if the game stutters. F11 switches full screen.", -3, "muted", false, true))
 	add_child(k.label("Evenings and nights", 1, "text", true))
 	var nights := k.row(8)
 	add_child(nights)
@@ -57,7 +58,6 @@ func setup(k: UiKit, settings: Dictionary, guide: bool) -> void:
 		var b := k.button("On" if on else "Always day", func(): nights_picked.emit(on), "accent" if settings.nights == on else "normal")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nights.add_child(b)
-	add_child(k.label("Pick Fast if the game stutters. F11 switches full screen.", -3, "muted", false, true))
 	add_child(k.label("When something breaks", 1, "text", true))
 	var react := k.row(8)
 	add_child(react)

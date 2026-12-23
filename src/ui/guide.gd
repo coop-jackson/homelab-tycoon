@@ -139,14 +139,27 @@ func _draw() -> void:
 		ring.set_border_width_all(3)
 		ring.border_color = tone
 		draw_style_box(ring, r.grow(beat * 3.0))
-	# The arrow comes from above, or from below at the top edge of the screen.
-	var above := r.position.y > 74.0
-	var tip := Vector2(r.get_center().x, r.position.y - 9.0 - beat * 9.0 if above else r.end.y + 9.0 + beat * 9.0)
-	var up := -1.0 if above else 1.0
+	# The arrow comes from above, from below at the top edge of the screen, and from the middle for buttons at the sides.
+	var gap := 9.0 + beat * 9.0
+	var tip := Vector2(r.get_center().x, r.position.y - gap)
+	var turn := 0.0
+	if not target is Vector3 and r.end.x < 130.0:
+		tip = Vector2(r.end.x + gap, r.get_center().y)
+		turn = PI / 2
+	elif not target is Vector3 and r.position.x > size.x - 130.0:
+		tip = Vector2(r.position.x - gap, r.get_center().y)
+		turn = -PI / 2
+	elif r.position.y <= 74.0:
+		tip = Vector2(r.get_center().x, r.end.y + gap)
+		turn = PI
+	draw_set_transform(tip, turn)
+	tip = Vector2.ZERO
+	var up := -1.0
 	for layer in [[4.0, Color.WHITE], [0.0, tone]]:
 		var g: float = layer[0]
 		draw_colored_polygon(PackedVector2Array([tip + Vector2(0, -up * g * 1.6), tip + Vector2(15 + g * 1.4, up * (16 + g * 0.4)), tip + Vector2(6 + g, up * (16 + g * 0.4)), tip + Vector2(6 + g, up * (32 + g)),
 			tip + Vector2(-6 - g, up * (32 + g)), tip + Vector2(-6 - g, up * (16 + g * 0.4)), tip + Vector2(-15 - g * 1.4, up * (16 + g * 0.4))]), layer[1])
+	draw_set_transform(Vector2.ZERO)
 
 
 # --- Explaining -----------------------------------------------------------------------------------

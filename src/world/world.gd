@@ -299,7 +299,7 @@ func _build_room(room: Dictionary) -> void:
 	gm.set_shader_parameter("rain", 1.0 if style.get("rain", false) else 0.0)
 	gm.set_shader_parameter("snow", 1.0 if style.get("snow", false) else 0.0)
 	var litter: Array = Atmosphere.litter(style, season)
-	gm.set_shader_parameter("litter", 0.0 if litter.is_empty() else 1.0)
+	gm.set_shader_parameter("litter", 0.0 if litter.is_empty() else (0.5 if season == "spring" else 1.0))
 	if not litter.is_empty():
 		gm.set_shader_parameter("litter_a", Color(litter[0]))
 		gm.set_shader_parameter("litter_b", Color(litter[1]))
