@@ -122,8 +122,16 @@ func _run() -> void:
 	check(mix.sounds.keys().all(func(id): return main.audio._sounds.has(id)), "every sound file is there")
 	check(main.audio._music.size() == mix.music.size() and main.audio._decks[0].playing, "music plays")
 	check(main.audio._music.all(func(m): return m.loop and m.get_length() > 60.0), "music tracks loop")
-	await press("New game")
-	if main.menu.visible: await press("This replaces")
+	await press("New world")
+	check(main.menu.page == "new", "new world page opens")
+	await press("Fresh Loft")
+	check(main.look() == "loft+morning" and main.world.style.id == "loft+morning", "a room brings its light")
+	await press("Notebook")
+	await press("Another name")
+	check(main.sim.world.name != "My homelab" and main.sim.world.design == "notebook", "name and interface are picked")
+	await press("Warm Study")
+	await press("Floating Cards")
+	await press("Move in")
 	var sim: Sim = main.sim
 	sim.rng.seed = 7
 	main.set_speed(0)
@@ -214,15 +222,15 @@ func _run() -> void:
 	for q in ["low", "medium", "high"]:
 		main.set_quality(q)
 		await frames(3)
-	main.set_style("auto")
+	main.set_light("auto")
 	var clock: float = sim.hours
 	sim.hours = 24.0 * 10 + 1.0
-	check(main.mood() == "cozy_rain", "weather follows the day")
+	check(main.look() == "study+rain", "weather follows the day")
 	main._change_weather()
 	await create_timer(1.6).timeout
-	check(main.world.style.id == "cozy_rain" and main.audio.raining, "weather change reaches the room and the sound")
+	check(main.world.style.id == "study+rain" and main.audio.raining, "weather change reaches the room and the sound")
 	sim.hours = clock
-	main.set_style("cozy")
+	main.set_look("study+golden")
 	for id in ["os", "notebook", "slim", "cards"]:
 		main.set_design(id)
 		await frames(4)
@@ -230,8 +238,8 @@ func _run() -> void:
 		check(main.hud._open_tab == "services" and main.hud._drawer.is_visible_in_tree(), "tabs open in design: " + id)
 		await press("Services")
 		check(not main.hud.tab_open(), "tabs close in design: " + id)
-	for id in ["cozy_rain", "cozy_morning", "cozy_clay", "cozy"]:
-		main.set_style(id)
+	for id in ["den+rain", "loft+morning", "toybox+soft", "study+golden"]:
+		main.set_look(id)
 		await frames(4)
 	check(main.world._nodes.size() == sim.furniture.size() + sim.devices.size(), "style switch rebuilds the lab")
 	for tab in ["shop", "inventory", "services", "leasing", "jobs", "upgrades", "awards", "finance", "inspect"]:
@@ -242,7 +250,7 @@ func _run() -> void:
 	await frames(3)
 	check(main.hud.card.is_open(), "story event opens a card")
 	check_sound("story", "a story event is heard")
-	main.set_style("cozy_rain")
+	main.set_look("den+rain")
 	await frames(3)
 	check(main.hud.card.is_open(), "event card survives a style change")
 	sim.room = 2
@@ -262,7 +270,7 @@ func _run() -> void:
 	await press("Continue")
 	check(main.playing, "continue resumes")
 	await _edge_cases(sim)
-	main.new_game()
+	await new_world()
 	await frames(3)
 	hush()
 	sim.message.emit("From the old game", "bad")
@@ -293,14 +301,14 @@ func _edge_cases(sim: Sim) -> void:
 	check(w.mode == "" and not main.menu.visible, "escape while placing only cancels placing")
 	if main.menu.visible: await key(KEY_ESCAPE)
 
-	# A replaced save needs two clicks every time the menu opens.
+	# Changing the look from the pause menu keeps the world.
 	await key(KEY_ESCAPE)
-	await press("New game")
-	await press("Continue")
+	await press("Room and look")
+	await press("Clay Toybox")
+	check(main.sim == sim and main.look() == "toybox+soft", "the look changes in a running world")
+	await press("Warm Study")
 	await key(KEY_ESCAPE)
-	await press("New game")
-	check(main.sim == sim, "new game asks again after the menu was closed")
-	if main.sim != sim: return
+	check(main.menu.page == "main" and main.menu.visible, "escape goes back one page")
 	var yaw: float = w.yaw_target
 	await key(KEY_Q)
 	check(w.yaw_target == yaw, "camera keys do nothing behind the menu")
@@ -411,11 +419,11 @@ func _edge_cases(sim: Sim) -> void:
 	# The placement help survives an art style switch.
 	sim.inventory["fan"] = 1
 	w.start_placement("fan")
-	main.set_style("cozy_rain")
+	main.set_look("den+rain")
 	await frames(3)
 	check(hud._place_bar.visible, "placement help stays after a style switch")
 	w.cancel_placement()
-	main.set_style("cozy")
+	main.set_look("study+golden")
 
 	# An expired offer leaves the list right away.
 	sim.lease_offers = [{"uid": 9001, "who": "Test", "need": "x", "cores": 1, "tb": 0, "gpu": 0, "mbps": 1, "pay": 5.0, "days_total": 3, "expires": sim.hours + 1.0, "level": 1}]
@@ -427,15 +435,15 @@ func _edge_cases(sim: Sim) -> void:
 	# Four problems still fit on the screen, in every style.
 	sim.incidents.clear()
 	for t in ["crash", "isp", "attack", "bad_update"]: sim.start_incident(t)
-	for id in ["cozy", "cozy_rain", "cozy_morning", "cozy_clay"]:
-		main.set_style(id)
+	for id in ["study+golden", "den+rain", "loft+morning", "toybox+soft"]:
+		main.set_look(id)
 		await frames(8)
 		var last: Control = hud._alerts.get_child(-1)
 		check(hud._alerts.get_child_count() == 4 and last.get_global_rect().end.y <= 890.0, "four problems fit on screen: %s (%d)" % [id, last.get_global_rect().end.y])
 	while not sim.incidents.is_empty(): sim.end_incident(sim.incidents[0].uid, true)
 
 	# Every window shape: panels stay on screen, and the 3D picture has as many pixels as the window.
-	main.set_style("cozy")
+	main.set_look("study+golden")
 	for shape in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(3440, 1440), Vector2i(1024, 768), Vector2i(1600, 900)]:
 		root.size = shape
 		hud.open_tab("shop")
@@ -444,36 +452,42 @@ func _edge_cases(sim: Sim) -> void:
 		check(all.encloses(hud._drawer.get_global_rect()) and w.view.size == shape and w.to_screen(w.to_view(Vector2(40, 50))).is_equal_approx(Vector2(40, 50)), "window %s fits, view %s" % [shape, w.view.size])
 
 	# Retro draws at a third of the size; picking must still hit.
-	main.set_style("retro")
+	main.set_look("toybox+soft")
 	hud.close_tab()
 	await frames(60)
 	await click(on_screen(Vector3(1.0, 0.72, 0.9)))
-	check(w.selection.kind != "", "picking works in the retro style")
-	main.set_style("cozy")
+	check(w.selection.kind != "", "picking works in the clay room")
+	main.set_look("study+golden")
 	hud.close_tab()
 
 	# Nothing piles up when styles and games change.
 	await frames(10)
 	var before := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	for n in 3:
-		for id in ["cozy_rain", "cozy_morning", "cozy_clay", "cozy"]:
-			main.set_style(id)
+		for id in ["den+rain", "loft+morning", "toybox+soft", "study+golden"]:
+			main.set_look(id)
 			await frames(2)
 	await frames(10)
 	var grown := Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - before
 	check(absf(grown) < 40, "no nodes pile up over style switches (%d)" % grown)
-	main.new_game()
+	await new_world()
 	await frames(10)
 	before = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	var objects := Performance.get_monitor(Performance.OBJECT_COUNT)
 	for n in 5:
-		main.new_game()
+		await new_world()
 		await frames(5)
 	grown = Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - before
 	check(absf(grown) < 40, "no nodes pile up over new games (%d)" % grown)
 	grown = Performance.get_monitor(Performance.OBJECT_COUNT) - objects
 	check(absf(grown) < 200, "no objects pile up over new games (%d)" % grown)
 
+
+func new_world() -> void:
+	main.begin_new_world()
+	await frames(2)
+	main.start_new_world()
+	await frames(2)
 
 func settings_page() -> void:
 	await press("Settings")
@@ -488,16 +502,16 @@ func settings_page() -> void:
 		await click(at.position + Vector2(1, at.size.y / 2.0))
 		check(AudioServer.is_bus_mute(bus), "%s slider can switch it off" % id)
 	var window := Rect2(Vector2.ZERO, main.menu.size)
-	for in_settings in [true, false]:
-		for id in ["cozy_rain", "cozy_morning", "cozy_clay", "cozy"]:
-			main.menu.show_settings(in_settings)
-			main.set_style(id)
+	for page_id in ["settings", "look", "main"]:
+		for id in ["den+rain", "loft+morning", "toybox+soft", "study+golden"]:
+			main.menu.open(page_id)
+			main.set_look(id)
 			await frames(3)
 			var panel: Control = main.menu.get_child(1)
-			check(main.menu.in_settings == in_settings and window.encloses(panel.get_global_rect()), "%s fits the window in %s" % ["settings page" if in_settings else "menu", id])
+			check(main.menu.page == page_id and window.encloses(panel.get_global_rect()), "%s page fits the window in %s" % [page_id, id])
 	await press("Settings")
 	await key(KEY_ESCAPE)
-	check(main.menu.visible and not main.menu.in_settings, "escape leaves the settings page first")
+	check(main.menu.visible and main.menu.page == "main", "escape leaves the settings page first")
 	await press("Settings")
 	await press("Back")
 	check(find_button("Save and quit") != null, "back returns to the menu")

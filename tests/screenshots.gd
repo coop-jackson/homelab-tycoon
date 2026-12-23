@@ -1,6 +1,6 @@
 extends SceneTree
 ## Saves pictures of the running game. Run:
-## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=cozy,neon tab=shop,services stage=0 menu=0 settings=0
+## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=study+golden,den+rain tab=shop,services stage=0 menu=0 page=main
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
@@ -9,7 +9,7 @@ func _initialize() -> void:
 	_run()
 
 func _run() -> void:
-	var args := {"out": "user://", "styles": "cozy", "tab": "", "stage": "1", "menu": "0", "name": "shot", "trouble": "0", "settings": "0"}
+	var args := {"out": "user://", "styles": "study+golden", "tab": "", "stage": "1", "menu": "0", "name": "shot", "trouble": "0", "page": "main"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		args[kv[0]] = kv[1]
@@ -18,7 +18,8 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	var sim := Sim.new(5)
-	main.start_session(sim, false)
+	sim.new_game()
+	main.start_session(sim)
 	if int(args.stage) > 0:
 		demo_lab(sim, int(args.stage))
 	if args.menu == "0":
@@ -29,15 +30,15 @@ func _run() -> void:
 	if args.trouble == "1":
 		sim.start_incident("crash")
 		sim.start_incident("isp")
-	main.menu.in_settings = args.settings == "1"
+	main.menu.page = args.page
 	if args.get("event", "") != "":
 		sim.story.apply({"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "Power prices jump")
 		sim.story._ask(args.event)
 	for look in args.styles.split(","):
-		# "mood" or "mood:design"
-		var style: String = look.replace(":", "_")
-		main.settings.design = look.get_slice(":", 1) if ":" in look else "cards"
-		main.set_style(look.get_slice(":", 0))
+		# "room+light" or "room+light:design"
+		var style: String = look.replace(":", "_").replace("+", "_")
+		main.sim.world.design = look.get_slice(":", 1) if ":" in look else "cards"
+		main.set_look(look.get_slice(":", 0))
 		for tab in args.tab.split(","):
 			if tab != "":
 				main.hud.open_tab(tab)

@@ -25,6 +25,8 @@ const GRACE_DAYS := 3.0
 var rng := RandomNumberGenerator.new()
 
 var money := 60.0
+## What this world is called and how it looks. The ids are explained in styles.gd and designs.gd.
+var world := {"name": "My homelab", "room": "study", "light": "golden", "design": "cards"}
 var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
 var room := 0
@@ -1145,7 +1147,7 @@ func _check_progress(net: float) -> void:
 
 # --- Saving ---------------------------------------------------------------------------------------
 
-const SAVED := ["money", "hours", "reputation", "room", "internet", "upgrades", "inventory", "furniture", "units",
+const SAVED := ["world", "money", "hours", "reputation", "room", "internet", "upgrades", "inventory", "furniture", "units",
 	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
@@ -1235,7 +1237,7 @@ func from_save(data: Dictionary) -> bool:
 	for k in SAVED:
 		if data.has(k):
 			var value: Variant = _fix_types(data[k])
-			if k == "stats" or k == "path_xp":
+			if k in ["stats", "path_xp", "world"]:
 				# Keep the starting value of anything that was added after this save was made.
 				value.merge(get(k))
 			set(k, value)
@@ -1270,10 +1272,10 @@ func _fix_types(v: Variant) -> Variant:
 			v[n] = _fix_types(v[n])
 	return v
 
-static func save_exists(path := "user://save.json") -> bool:
+static func save_exists(path: String) -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
-func save_file(path := "user://save.json") -> bool:
+func save_file(path: String) -> bool:
 	# Write to a second file first so a crash cannot destroy the only save. The previous save stays as a backup.
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -1287,7 +1289,7 @@ func save_file(path := "user://save.json") -> bool:
 	return _rename(path + ".tmp", path) == OK
 
 ## A save that cannot be read is never overwritten: it is moved aside and the backup is tried instead.
-func load_file(path := "user://save.json") -> bool:
+func load_file(path: String) -> bool:
 	load_note = ""
 	if _read_save(path):
 		return true
