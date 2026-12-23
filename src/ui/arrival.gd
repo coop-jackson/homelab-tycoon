@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 func finish() -> void:
 	if _over or _age < 0.3: return
 	_over = true
-	mouse_filter = MOUSE_FILTER_IGNORE
+	mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
 	world.yaw_target = _yaw
 	world.dist_target = _dist
 	world.side_shift = 0.0

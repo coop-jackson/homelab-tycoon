@@ -772,6 +772,7 @@ func _city(sim: Sim) -> void:
 			await frames(6)
 			map.pick("")
 			map._look(1000.0)
+			for n in 5: map._process(0.1)
 			await frames(2)
 			var screen := Rect2(Vector2.ZERO, map.size)
 			check(map._pins.values().all(func(b): return screen.encloses(b.get_global_rect()) and b.modulate.a > 0.5), "every pin fits at %s in %s" % [size, id])

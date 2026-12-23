@@ -58,7 +58,7 @@ func close_map() -> void:
 	var old := map
 	map = null
 	old.set_process(false)
-	old.mouse_filter = MOUSE_FILTER_IGNORE
+	old.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
 	var t := old.create_tween()
 	t.tween_property(old, "modulate:a", 0.0, 0.18)
 	t.tween_callback(old.queue_free)

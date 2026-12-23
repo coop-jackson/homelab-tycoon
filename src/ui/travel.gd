@@ -193,13 +193,13 @@ func _finish() -> void:
 	_over = true
 	time = SECONDS
 	_hole.set_shader_parameter("open", 0.0)
-	mouse_filter = MOUSE_FILTER_IGNORE
 	# One frame for the cover to show, then the new room may take its time.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	arrived.emit()
 
 func fade_out() -> void:
+	mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
 	stage.visible = false
 	for c in get_children(): if c != _cover: c.visible = false
 	var t := create_tween()
