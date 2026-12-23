@@ -10,7 +10,7 @@ const Pieces := preload("res://src/world/pieces.gd")
 const SurfacePage := preload("res://src/ui/surface_page.gd")
 const FULL := "No free floor space"
 const FLAT := preload("res://shaders/art_flat.gdshader")
-const PARTS := {"furniture": "Furniture", "paintings": "Paintings", "rugs": "Rugs", "walls": "Walls", "floors": "Floors", "unique": "One of a kind"}
+const PARTS := {"furniture": "Furniture", "paintings": "Paintings", "rugs": "Rugs", "walls": "Walls", "floors": "Floors", "unique": "Unique"}
 
 static func build(drawer: Control) -> void:
 	var k: RefCounted = drawer.k

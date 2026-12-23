@@ -549,7 +549,7 @@ func _art(sim: Sim) -> void:
 	check(sim.art.is_empty() and w._art_nodes.is_empty(), "X puts it into the boxes")
 	await press("Shop")
 	if main.hud._drawer.shop_filter != "decor": await press("Decor")
-	await press("One of a kind")
+	await press("Unique")
 	await frames(12)
 	var seen := str(sim.gallery)
 	await press("Show others")
