@@ -234,11 +234,7 @@ func _tab_shop() -> void:
 		"decor": ["Decor", Content.decor().keys()]}
 	for id in groups:
 		var b := k.button(groups[id][0], func(): shop_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == shop_filter else "normal")
-		b.add_theme_font_size_override("font_size", int(k.s.size) - 2)
-		for state in ["normal", "hover", "pressed"]:     # Five sections share one line.
-			var st: StyleBoxFlat = b.get_theme_stylebox(state)
-			st.content_margin_left = 8
-			st.content_margin_right = 8
+		_slim(b)
 		marks["filter:" + id] = b
 		tabs.add_child(b)
 	if shop_filter == "decor": _comfort()
@@ -606,6 +602,15 @@ func _tab_jobs() -> void:
 		foot.add_child(b)
 
 
+## Narrower, so that five sections share one line.
+func _slim(b: Button) -> void:
+	b.add_theme_font_size_override("font_size", int(k.s.size) - 2)
+	for state in ["normal", "hover", "pressed"]:
+		var st: StyleBoxFlat = b.get_theme_stylebox(state)
+		st.content_margin_left = 8
+		st.content_margin_right = 8
+
+
 # --- Upgrades -------------------------------------------------------------------------------------
 
 func _tab_upgrades() -> void:
@@ -616,6 +621,7 @@ func _tab_upgrades() -> void:
 	if _sim().room_data().tier >= 6: parts.append("Sites")
 	for id in parts:
 		marks["filter:" + id] = k.button(id, func(): upgrade_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == upgrade_filter else "normal")
+		if parts.size() > 4: _slim(marks["filter:" + id])
 		tabs.add_child(marks["filter:" + id])
 	match upgrade_filter:
 		"Rooms": _upgrade_rooms()
@@ -642,7 +648,7 @@ func _upgrade_rooms() -> void:
 	r.add_child(k.gap())
 	r.add_child(k.label("You are here", -2, "muted"))
 	if n.is_empty():
-		body.add_child(k.label("There is no bigger building in town. Fill it up.", -2, "muted", false, true))
+		body.add_child(k.label("There is no bigger building in town. Other cities have offices, though. See Sites.", -2, "muted", false, true))
 	else:
 		var v := _card()
 		v.add_child(k.label(n.name, 3, "text", true))
