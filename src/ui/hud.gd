@@ -563,7 +563,8 @@ func _refresh_numbers() -> void:
 	var cap := sim.capacity()
 	var dem := sim.demand()
 	for key in ["cores", "tb", "gpu", "mbps"]:
-		_meters[key].value.text = Drawer.share_text(dem[key], cap[key], {"cores": "", "tb": "TB", "gpu": "", "mbps": "Mbps"}[key], _meters[key].compact)
+		var whole: bool = key in ["cores", "gpu"]     # Nobody owns half a core, even when it runs hot.
+		_meters[key].value.text = Drawer.share_text(roundf(dem[key]) if whole else dem[key], roundf(cap[key]) if whole else cap[key], {"cores": "", "tb": "TB", "gpu": "", "mbps": "Mbps"}[key], _meters[key].compact)
 		_meters[key].bar.put(dem[key], cap[key])
 	_meters.gpu.box.visible = cap.gpu > 0.0 or dem.gpu > 0.0
 	_meters.power.value.text = _watts(sim.power_used(), sim.power_max(), _meters.power.compact)

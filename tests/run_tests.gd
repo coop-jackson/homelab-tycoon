@@ -763,9 +763,11 @@ func _comfort_tests() -> void:
 	check(s.leases.size() >= 1, "the front desk signs tenants")
 	s.set_internet(3)
 	s.hire("sales")
+	s.add_unit("personal_sites")
 	var expect := s.wanted_units("personal_sites")
 	s.advance(7.0)
-	check(expect > 0 and s.units.get("personal_sites", 0) > 0 and s.wanted_units("personal_sites") <= 1, "sales launches what customers ask for")
+	check(expect > 0 and s.units.get("personal_sites", 0) > 1 and s.wanted_units("personal_sites") <= 1, "sales launches more of what sells")
+	check(s.units.keys() == ["personal_sites"], "but never starts something the player did not pick")
 	check(s.fits({"cores": 0, "tb": 0, "gpu": 0, "mbps": 0}), "and never promises more than there is")
 
 	# Goals: nothing done is asked again, nothing sold blocks the list.
@@ -788,6 +790,12 @@ func _comfort_tests() -> void:
 	s.advance(0.5)
 	check(s.goal_index == 6, "a goal accepts other ways to reach it")
 	check(s.goal_progress() == [0.0, 1.0], "progress counts toward the goal")
+	s = fresh()
+	s.room = 1
+	s.goal_index = 8
+	s.path_xp.hosting = Sim.PATH_LEVELS[2]
+	s.advance(0.5)
+	check(s.current_goal().text == "Run a full-size rack server", "goals of the old room do not follow the player (%s)" % s.current_goal().text)
 
 	# Sites are the late reason to go on.
 	s = big_lab(5)

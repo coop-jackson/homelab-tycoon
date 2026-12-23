@@ -702,7 +702,7 @@ func on_it(incident_uid: int) -> bool:
 func needs_you() -> bool:
 	return incidents.any(func(i): return i.age >= STEP_HOURS * 2.0 and not on_it(i.uid))
 
-## People at a desk: the front desk signs tenants that fit, sales launches what customers ask for.
+## People at a desk: the front desk signs tenants that fit, sales launches more of what sells.
 func _desk_work() -> void:
 	if _desk_open("signs"):
 		var list := lease_offers.duplicate()
@@ -713,7 +713,8 @@ func _desk_work() -> void:
 		if signed > 0:
 			message.emit("The front desk signed %s." % ("a new tenant" if signed == 1 else "%d new tenants" % signed), "good")
 	if _desk_open("launches"):
-		var order := Content.services().keys().filter(func(id): return service_unlocked(id))
+		# Only more of what the player runs already: which paths to follow stays a choice.
+		var order := units.keys()
 		order.sort_custom(func(a, b): return Content.services()[a].cap * Content.services()[a].price > Content.services()[b].cap * Content.services()[b].price)
 		var launched := 0
 		for id in order:

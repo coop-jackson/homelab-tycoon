@@ -6,7 +6,7 @@
   "technician": {"name": "Technician",         "price": 9000,  "tier": 4, "daily": 700,  "repairs": 2, "speed": 1.5,
                  "blurb": "Owns a label maker. Does two repairs at once, and faster than you."},
   "sales":      {"name": "Sales Lead",         "price": 16000, "tier": 4, "daily": 1200, "demand": 0.15, "lease_pay": 0.1, "launches": true,
-                 "blurb": "Launches services when customers ask for more. 15% more demand and 10% better lease offers."},
+                 "blurb": "Launches more of what you already run when it sells. 15% more demand and 10% better lease offers."},
   "facilities": {"name": "Facilities Manager", "price": 12000, "tier": 4, "daily": 500,  "power_cost": -0.2, "protects": "safety",
                  "blurb": "Walks around with a clipboard. Power costs 20% less, and forklifts behave."},
   "night_crew": {"name": "Night Crew",         "price": 80000, "tier": 5, "daily": 5500, "repairs": 4, "speed": 2.5,
