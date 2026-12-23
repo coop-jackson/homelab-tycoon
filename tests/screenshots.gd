@@ -128,6 +128,9 @@ func show_move(main: Node, args: Dictionary, style: String) -> void:
 			await process_frame
 		if map._card: map._card.modulate.a = 1.0
 		await shot.call("map_" + args.map)
+		if args.has("stats"):
+			var v: SubViewport = map.stage.view
+			print("map: triangles %d, draw calls %d" % [v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)])
 		main.close_map() if main.has_method("close_map") else main.moving.close_map()
 		await process_frame
 		return

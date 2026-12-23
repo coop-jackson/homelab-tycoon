@@ -41,7 +41,7 @@ func setup(sim: Sim, style: Dictionary, quality: String, nights: bool, index: in
 	var from: Dictionary = rooms[index - 1]
 	_names = [from.name, to.name]
 	stage = Stage.new()
-	stage.setup(style, quality, 110.0)
+	stage.setup(style, quality, 58.0)
 	add_child(stage)
 	stage.sun.rotation = Vector3(-0.66, -0.85, 0)
 	stage.camera.fov = 27.0
@@ -59,6 +59,9 @@ func setup(sim: Sim, style: Dictionary, quality: String, nights: bool, index: in
 	stage.env.fog_density = 0.0028 if not style.get("rain", false) else 0.007
 	stage.env.fog_light_color = Road.horizon(style).lerp(Color("#1a2140"), dark * 0.93)
 	stage.env.fog_sky_affect = 0.0
+	stage.env.adjustment_enabled = true
+	stage.env.adjustment_contrast = 1.12
+	stage.env.adjustment_brightness = 0.97
 	stage.weather(stage.camera, Vector3(0, -2, -20), Vector3(17, 9, 12), 1.0)
 	var kind: String = Content.table("city").places[to.id].ride
 	_remarks = (texts.remarks[kind] as Array).duplicate()

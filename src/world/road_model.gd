@@ -349,8 +349,8 @@ func _taxi(you: Dictionary) -> Node3D:
 	for x in [0.3, -0.98]:
 		kit.box(car, Vector3(0.5, 0.18, 1.1), Vector3(x, 0.66, 0), kit.surface("fabric"), 0.05)
 		kit.box(car, Vector3(0.14, 0.55, 1.1), Vector3(x - 0.24, 0.7, 0), kit.surface("fabric"), 0.05)
-	_rider(car, Looks.clean(Looks.random_look(11).merged({"hat": "none", "top": "shirt"}, true)), Vector3(0.36, 0.64, -0.22))
-	_rider(car, you, Vector3(-0.86, 0.64, 0.02), true)
+	_rider(car, Looks.clean(Looks.random_look(11).merged({"hat": "none", "top": "shirt"}, true)), Vector3(0.36, 0.56, -0.22))
+	_rider(car, you, Vector3(-0.86, 0.56, 0.02), true)
 	_seat_cat(car, Vector3(-0.2, 0.84, 0.42), 0.35)
 	_steering(car, Vector3(0.78, 0.98, -0.22))
 	_wheel(car, Vector3(1.2, 0, 0))

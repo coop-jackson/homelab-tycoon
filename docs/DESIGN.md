@@ -114,6 +114,29 @@ filled. "Place all" fills every free spot.
 **No end.** In the data center, offices in eight other cities each add a bonus (`data/sites.json`). After the last room, the research lab can be expanded forever, at a rising price, and the last goal
 repeats with a higher target.
 
+## The city map and moving
+
+Buying a place and moving there are two steps. `buy_place()` pays the price and hands over the keys (`owned_room`),
+`travel()` moves the whole lab, and rent starts with the move. Only the next place can be bought, and there is no way back:
+you live in one place at a time. What does not fit goes to the inventory. `homes` remembers the day of every move.
+`move_room()` does both at once, for tests and bots.
+
+M opens the map of the city. It shows where you live, what is for sale, what comes later and where you used to live, and a
+dotted road along the streets for the journey so far. Time waits while it is open. From the data center on, a globe leads to
+the offices in other cities. "Travel there" starts a short ride in a taxi, a van or a truck convoy, at the current hour and
+weather, with the player's own character and cat in the window. It can be skipped at any time. The new room is built while the
+screen is covered, then a slow look around, a card with everything that is new, and paper in the air.
+
+| File | Role |
+|---|---|
+| `data/city.json` | Name of the city, places on the map, addresses, texts of the map, the ride and the welcome |
+| `src/ui/moving.gd` | Runs map, ride and welcome in the right order. `main.open_map()` opens it from anywhere |
+| `src/ui/city_map.gd`, `src/ui/travel.gd`, `src/ui/arrival.gd` | The three screens |
+| `src/world/city_model.gd` | The city as a 3D model, laid out by rules from a fixed random number |
+| `src/world/road_model.gd` | The road between two places, the vehicles and what is on their roofs |
+| `src/world/city_parts.gd`, `shaders/city.gdshader` | Houses, towers and trees for both. Every kind of shape is drawn in one go |
+| `src/world/stage.gd` | A 3D picture with its own light and weather |
+
 ## Staff
 
 People are hired once and paid daily. They live in `data/staff.json`.
@@ -157,7 +180,7 @@ so that the money feels well spent. Larger rooms have more problems, and repairs
 
 ## Camera and controls
 
-Overview camera. WASD pans, Q and E rotate, the mouse wheel zooms. Everything else is point and click.
+Overview camera. WASD pans, Q and E rotate, the mouse wheel zooms, M opens the city map. Everything else is point and click.
 
 ## People
 

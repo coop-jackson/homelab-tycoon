@@ -393,7 +393,7 @@ func _landmarks() -> void:
 		p.place("cyl", Transform3D(face.scaled_local(Vector3(0.6, 0.03, 0.6)), side), Color("#fff4d8"), Parts.GLOW, 0.8)
 		for hand in [[0.24, 0.6], [0.17, 2.6]]:
 			var turn := (Basis(Vector3(0, 0, 1), hand[1]) if side.z > 0.0 else Basis(Vector3(1, 0, 0), hand[1])) as Basis
-			p.place("box", Transform3D(turn.scaled_local(Vector3(0.035, hand[0], 0.035)), side + turn * Vector3(0, float(hand[0]) * 0.5, 0) + side.normalized() * 0.0 + Vector3(0.03 if side.x > 0.0 else 0.0, 0, 0.03 if side.z > 0.0 else 0.0)), p.tone("darker"))
+			p.place("box", Transform3D(turn.scaled_local(Vector3(0.035, hand[0], 0.035)), side + turn * Vector3(0, float(hand[0]) * 0.5, 0) + Vector3(0.03 if side.x > 0.0 else 0.0, 0, 0.03 if side.z > 0.0 else 0.0)), p.tone("darker"))
 	p.put("hip", Vector3(0, 3.8, 0), Vector3(1.2, 1.2, 1.2), p.tone("accent2"))
 	# The fountain that every taxi passes twice.
 	p.at(flat(LANDMARKS.fountain[0]))
@@ -640,7 +640,7 @@ func _build_datacenter() -> void:
 			_parts.put("box", at, Vector3(0.5, 0.2, 0.5), _parts.tone("metal", 0.3), Parts.RIBS, 0.05)
 			_parts.put("cyl", at + Vector3(0, 0.19, 0), Vector3(0.36, 0.04, 0.36), _parts.tone("dark"))
 		_parts.put("box", Vector3(-0.5, 1.2, z + 0.4), Vector3(3.8, 0.04, 0.5), _parts.tone("dark"), Parts.SOLAR, 0.24, 0.0, 0.0)
-	_parts.put("box", Vector3(-0.5, 0.3, -0.3), Vector3(0.8, 0.5, 0.6), _parts.tone("glass", 0.1) if false else _parts.tone("#a9c9d6"), Parts.GLASS, 0.26)
+	_parts.put("box", Vector3(-0.5, 0.3, -0.3), Vector3(0.8, 0.5, 0.6), _parts.tone("#a9c9d6"), Parts.GLASS, 0.26)
 	# The front building, with a door for people.
 	_parts.put("box", Vector3(2.25, 0.08, 0.1), Vector3(1.2, 1.7, 2.3), white, Parts.GLASS, 0.42, 0.0, 0.08)
 	_parts.put("box", Vector3(2.25, 1.76, 0.1), Vector3(1.32, 0.1, 2.42), _parts.tone("accent"))

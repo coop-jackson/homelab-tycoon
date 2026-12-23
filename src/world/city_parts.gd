@@ -55,7 +55,7 @@ func material() -> ShaderMaterial:
 	m.set_shader_parameter("wet", 1.0 if style.get("rain", false) else 0.0)
 	m.set_shader_parameter("clay", style.get("clay", 0.0))
 	m.set_shader_parameter("lamp", Color(style.lamp))
-	m.set_shader_parameter("glass", tone("sky2").lerp(Color("#5b7f92"), 0.55))
+	m.set_shader_parameter("glass", tone("sky2").lerp(Color("#5b8296"), 0.82))
 	return m
 
 ## Turns everything collected so far into nodes under parent, and starts over.
@@ -99,7 +99,7 @@ func build_shine(parent: Node3D, size := 1.5) -> ShaderMaterial:
 static func _shape(id: String) -> Mesh:
 	if not _shapes.has(id):
 		match id:
-			"box": _shapes[id] = Kit.rounded_box(Vector3.ONE, 0.1)
+			"box": _shapes[id] = _box()
 			"cyl", "cone":
 				var c := CylinderMesh.new()
 				c.bottom_radius = 0.5
@@ -119,6 +119,34 @@ static func _shape(id: String) -> Mesh:
 			"shed": _shapes[id] = _solid([Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5)])
 			"hip": _shapes[id] = _hip()
 	return _shapes[id]
+
+## A box with one narrow strip along every edge. The shader moves the strip to where the roundness should start.
+## There are thousands of them, so it has far fewer corners than the boxes in kit.gd.
+static func _box() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := [-0.5, -0.4, 0.4, 0.5]
+	for axis in 3:
+		for side in [-0.5, 0.5]:
+			var points := []
+			for a: float in steps:
+				for b: float in steps:
+					var p := Vector3.ZERO
+					p[axis] = side
+					p[(axis + 1) % 3] = a
+					p[(axis + 2) % 3] = b
+					points.append(p)
+			for i in 3:
+				for j in 3:
+					var q := i * 4 + j
+					var order := [q, q + 5, q + 4, q, q + 1, q + 5]
+					if side < 0.0: order.reverse()
+					for n: int in order:
+						var p: Vector3 = points[n]
+						st.set_normal((p - p.clampf(-0.4, 0.4)).normalized())
+						st.add_vertex(p)
+	st.index()
+	return st.commit()
 
 ## A shape with the outline of a gable, stretched along z.
 static func _solid(outline: Array) -> Mesh:
@@ -213,7 +241,12 @@ func house(pos: Vector3, turn := 0.0, big := 1.0, wall := Color.TRANSPARENT, roo
 	put("box", Vector3.ZERO, Vector3(w, h, d), wall, HOME, 0.3 * big)
 	var rh := rng.randf_range(0.36, 0.5) * big
 	if rng.randf() < 0.7:
-		_gable(Vector3(0, h, 0), Vector3(w, rh, d), wall, roof, rng.randf() < 0.6)
+		var along := rng.randf() < 0.6
+		_gable(Vector3(0, h, 0), Vector3(w, rh, d), wall, roof, along)
+		if not along:
+			# A round window under the roof.
+			for part in [[0.24, 0.02, Color("#fbf6ea")], [0.17, 0.035, tone("sky2").lerp(Color("#5b8296"), 0.82)]]:
+				place("cyl", Transform3D(Basis(Vector3(1, 0, 0), PI / 2).scaled_local(Vector3(part[0] * big, part[1], part[0] * big)), Vector3(0, h + rh * 0.3, d * 0.5)), part[2])
 	else:
 		put("hip", Vector3(0, h - 0.01, 0), Vector3(w + 0.16 * big, rh, d + 0.16 * big), roof)
 	put("box", Vector3(w * 0.24, h + rh * 0.2, -d * 0.2), Vector3(0.11, rh * 0.95, 0.11) * Vector3(big, 1, big), tone("brick"), PLAIN, 0.0, 0.0, 0.01)

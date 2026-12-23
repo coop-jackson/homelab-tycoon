@@ -42,6 +42,8 @@ func setup(p_sim: Sim, p_world: Node, room: Dictionary) -> void:
 
 func _celebrate() -> void:
 	if _over: return
+	var you: Node3D = world.people.you
+	if you.visible: you.start({"act": "cheer", "face": world.yaw - 0.4})
 	for x in [0.12, 0.88]:
 		var paper := Confetti.new()
 		paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)

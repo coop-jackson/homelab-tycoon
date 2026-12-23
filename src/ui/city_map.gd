@@ -273,7 +273,7 @@ func _process(delta: float) -> void:
 		mat.set_shader_parameter("glee", lerpf(glee, 1.0 if id == _over else 0.35 if lit else 0.0, 1.0 - exp(-delta * 10.0)))
 		b.z_index = 1 if lit else 0
 		# A pin behind the card would only peek out at its edge.
-		var hidden := is_instance_valid(_card) and _card.get_rect().intersects(b.get_rect())
+		var hidden := [_card, _worlds].any(func(c): return is_instance_valid(c) and c.get_rect().intersects(b.get_rect()))
 		b.modulate.a = move_toward(b.modulate.a, 0.0 if hidden else 1.0, delta * 6.0)
 		b.mouse_filter = MOUSE_FILTER_IGNORE if hidden else MOUSE_FILTER_STOP
 	for update in _live: update.call()
