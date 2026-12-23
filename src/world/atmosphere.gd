@@ -87,10 +87,13 @@ static func _sunbeam(root: Node3D, style: Dictionary, beam: Array) -> void:
 	light.spot_attenuation = 0.4
 	light.shadow_enabled = true
 	light.light_projector = _window_shape()
+	light.set_meta("sunlight", true)
 	root.add_child(light)
 	light.look_at_from_position(beam[0], beam[1])
 	if style.get("motes", false):
-		root.add_child(_motes(beam, Color(style.beam_color)))
+		var motes := _motes(beam, Color(style.beam_color))
+		light.add_child(motes)
+		motes.top_level = true
 
 ## Two by two panes with soft edges, thrown onto the floor.
 static func _window_shape() -> Texture2D:
@@ -230,6 +233,7 @@ static func _flutter(root: Node3D, size: Vector2, look: Dictionary) -> void:
 	paint.distance_fade_max_distance = 7.0
 	q.material = paint
 	p.mesh = q
+	p.set_meta("outdoors", paint)
 	root.add_child(p)
 
 static func _shape(kind: String) -> Texture2D:

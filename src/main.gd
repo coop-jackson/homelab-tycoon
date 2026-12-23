@@ -23,7 +23,7 @@ var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
 var photographer: Photographer
-var settings := {"quality": "high", "size": 1.0, "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
+var settings := {"quality": "high", "size": 1.0, "nights": true, "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
@@ -190,9 +190,16 @@ func set_quality(id: String) -> void:
 	apply_look()
 	_store_settings()
 
+func set_nights(on: bool) -> void:
+	settings.nights = on
+	world.daylight.on = on
+	_store_settings()
+	menu.build.call_deferred(menu.k)
+
 func apply_look() -> void:
 	_look_shown = look()
 	world.quality = settings.quality
+	world.daylight.on = settings.nights
 	world.apply_style(_look_shown)
 	audio.raining = world.style.get("rain", false)
 	thumbs.apply_style(world.style)
@@ -240,6 +247,7 @@ func _store_settings() -> void:
 
 func set_speed(value: int) -> void:
 	speed = value
+	world.tempo = value
 	hud.set_speed(value)
 
 func show_title() -> void:

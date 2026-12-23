@@ -7,8 +7,22 @@ uniform float energy = 1.3;
 uniform int mode = 0; // 0 terminal, 1 graph, 2 sky with hills, 3 rainy dusk, 20 city by day, 21 city in the rain, 22 world map
 uniform vec3 far : source_color = vec3(0.4, 0.5, 0.5);
 uniform float snow = 0.0; // night windows: snowflakes instead of running drops
+uniform float night = 0.0; // 0 by day, 1 at night. Only windows look at it.
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+// Evening sky: the day's colors sink into dark blue.
+vec3 sky(vec2 uv, float share) {
+	vec3 day = mix(bg, ink, smoothstep(0.0, 1.0, uv.y));
+	return mix(day, mix(vec3(0.02, 0.035, 0.1), vec3(0.09, 0.13, 0.27), uv.y), night * 0.94 * share);
+}
+
+vec3 stars(vec2 p) {
+	vec2 q = p * 24.0;
+	float seed = hash21(floor(q) + 4.0);
+	float blink = 0.7 + 0.3 * sin(TIME * 1.5 + seed * 60.0);
+	return vec3(0.9, 0.94, 1.0) * step(0.9, seed) * smoothstep(0.16, 0.05, length(fract(q) - 0.5)) * blink * night * night;
+}
 
 float flakes(vec2 p) {
 	float s = 0.0;
@@ -52,8 +66,9 @@ void fragment() {
 		c = mix(c, ink, smoothstep(0.05, 0.02, abs(y - h)));
 	} else if (mode == 20 || mode == 21) {
 		bool wet = mode == 21;
-		c = mix(bg, ink, smoothstep(0.0, 1.0, uv.y));
+		c = sky(uv, wet ? 0.5 : 1.0);
 		vec2 p = vec2(wpos.x - wpos.z, 1.0 - uv.y);
+		c += stars(p * vec2(1.0, 2.0)) * (wet ? 0.0 : 1.0);
 		if (wet) {
 			vec2 drop = vec2(p.x * 11.0, p.y * 5.0 + TIME * (0.5 + hash21(vec2(floor(p.x * 11.0), 2.0))));
 			float streak = smoothstep(0.75, 1.0, vnoise(drop)) * smoothstep(0.5, 0.1, abs(fract(drop.x) - 0.5));
@@ -61,13 +76,14 @@ void fragment() {
 			c += mix(streak * 0.2, flakes(p) * 0.7, snow);
 		} else {
 			float cloud = vnoise(vec2(p.x * 1.2 + TIME * 0.02, p.y * 9.0)) * vnoise(vec2(p.x * 2.8, p.y * 14.0));
-			c = mix(c, vec3(1.0), smoothstep(0.32, 0.6, cloud) * 0.45);
+			c = mix(c, vec3(1.0), smoothstep(0.32, 0.6, cloud) * 0.45 * (1.0 - 0.85 * night));
 		}
 		for (int row = 0; row < 3; row++) {
 			float near = float(row);
 			vec4 h = houses(p + near * 1.7, 0.62 - near * 0.1, 0.42 - near * 0.13, 0.86 - near * 0.24, 4.0 + near * 7.0);
 			vec3 wall = mix(mix(far, ink, 0.36), far * 0.58, near * 0.5) * (0.9 + 0.2 * h.w);
-			float lit = step(wet ? 0.5 : 0.8, h.z);
+			wall = mix(wall, vec3(0.035, 0.05, 0.11) * (1.3 - near * 0.3), night * (wet ? 0.5 : 0.93));
+			float lit = step(wet ? 0.5 : mix(0.8, 0.55, night), h.z);
 			vec3 pane = mix(wall * 0.8, vec3(1.0, 0.8, 0.48), lit * (wet ? 1.0 : 0.85));
 			c = mix(c, mix(wall, pane, h.y), h.x);
 		}
@@ -90,13 +106,21 @@ void fragment() {
 			c += ink * smoothstep(0.008, 0.002, ring) * (1.0 - t);
 		}
 	} else {
-		c = mix(bg, ink, smoothstep(0.0, 1.0, uv.y));
+		c = sky(uv, mode == 2 ? 1.0 : 0.5);
 		vec2 w = vec2(uv.x + float(int((NODE_POSITION_WORLD.x + UV2.x) * 7.0)) * 0.37, 1.0 - uv.y);
 		if (mode == 2) {
 			float cloud = vnoise(vec2(w.x * 3.0 + TIME * 0.02, w.y * 9.0)) * vnoise(vec2(w.x * 7.0, w.y * 14.0));
-			c = mix(c, vec3(1.0), smoothstep(0.32, 0.6, cloud) * 0.5);
-			c = mix(c, mix(far, ink, 0.45), step(w.y, 0.34 + 0.12 * sin(w.x * 4.0 + 1.0)));
-			c = mix(c, far, step(w.y, 0.2 + 0.09 * sin(w.x * 6.0 + 4.0)));
+			c = mix(c, vec3(1.0), smoothstep(0.32, 0.6, cloud) * 0.5 * (1.0 - 0.85 * night));
+			c += stars(w);
+			vec3 dark = vec3(0.03, 0.05, 0.1);
+			float back = step(w.y, 0.34 + 0.12 * sin(w.x * 4.0 + 1.0));
+			c = mix(c, mix(mix(far, ink, 0.45), dark * 1.5, night * 0.93), back);
+			float front = step(w.y, 0.2 + 0.09 * sin(w.x * 6.0 + 4.0));
+			c = mix(c, mix(far, dark, night * 0.93), front);
+			// Someone else is still awake over there.
+			vec2 g = vec2(w.x * 16.0, w.y * 12.0);
+			float hut = step(0.86, hash21(floor(g) + 2.0)) * step(length(fract(g) - 0.5), 0.2);
+			c = mix(c, vec3(1.0, 0.75, 0.4), hut * back * night);
 		} else {
 			// Dark houses with a few lit windows, seen through running drops.
 			vec2 drop = vec2(w.x * 26.0, w.y * 5.0 + TIME * (0.5 + hash21(vec2(floor(w.x * 26.0), 2.0))));

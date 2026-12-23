@@ -728,6 +728,19 @@ func settings_page() -> void:
 		await click(at.position + Vector2(1, at.size.y / 2.0))
 		check(AudioServer.is_bus_mute(bus), "%s slider can switch it off" % id)
 	var window := Rect2(Vector2.ZERO, main.menu.size)
+	var light: RefCounted = main.world.daylight
+	light.jump(23.0, 1)
+	check(light.night > 0.99, "it is dark at eleven")
+	var sun: float = main.world._sun.light_energy
+	light.jump(13.0, 1)
+	check(light.night < 0.01 and main.world._sun.light_energy > sun, "it is bright at one")
+	light.jump(23.0, 3)
+	check(light.night < 0.01, "no nights at the fastest speed")
+	main.set_nights(false)
+	light.jump(23.0, 1)
+	check(light.night < 0.01 and not main.settings.nights, "nights can be turned off")
+	main.set_nights(true)
+	await process_frame
 	for page_id in ["settings", "look", "album", "main"]:
 		for id in ["den+rain", "loft+morning", "toybox+soft", "study+golden"]:
 			main.menu.open(page_id)
