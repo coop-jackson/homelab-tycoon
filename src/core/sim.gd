@@ -3,6 +3,7 @@ extends RefCounted
 ## action functions. Tests and the pacing bot run it directly.
 
 const Content := preload("res://src/core/content.gd")
+const Story := preload("res://src/core/story.gd")
 
 signal layout_changed          ## furniture, devices, room or online state changed
 signal economy_changed         ## services, leases, upgrades or offers changed
@@ -11,6 +12,7 @@ signal incident_started(incident: Dictionary)
 signal incident_ended(incident: Dictionary)
 signal achievement_unlocked(achievement: Dictionary)
 signal goal_completed(goal: Dictionary)
+signal story_event(id: String)             ## waits in story.state.pending until story.choose()
 
 const SAVE_VERSION := 1
 const STEP_HOURS := 0.25
@@ -47,6 +49,8 @@ var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_sig
 var history := []                         ## net income per finished day
 var today := 0.0
 var next_uid := 1
+var away_seconds := 0.0                   ## real time since the loaded save was written
+var story := Story.new(self)
 
 var _step_left := 0.0
 var _offer_clock := 0.0
@@ -96,6 +100,7 @@ func _step(h: float) -> void:
 	_drop_expired()
 	_step_jobs(h)
 	_step_incidents(h)
+	story.step(h)
 	_offer_clock += h
 	if _offer_clock >= 6.0:
 		_offer_clock = 0.0
@@ -167,7 +172,7 @@ func cooling() -> float:
 	var total: float = room_data().cooling
 	for f in furniture:
 		total += Content.furniture()[f.type].get("cooling", 0.0)
-	return total
+	return total * story.factor("cooling")
 
 ## Hot labs slow down. 1.0 means no slowdown.
 func throttle() -> float:
@@ -182,7 +187,7 @@ func protected(kind: String) -> bool:
 
 ## What the lab can offer right now.
 func capacity() -> Dictionary:
-	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "mbps": float(net_plan().mbps)}
+	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "mbps": float(net_plan().mbps) * story.factor("network")}
 	var broken := _broken()
 	for d in ([] if lab_down() else devices.values()):
 		if not broken.has(d.uid):
@@ -292,7 +297,7 @@ func path_level(path: String) -> int:
 	return level
 
 func path_bonus(path: String) -> float:
-	return 1.0 + PATH_BONUS * (path_level(path) - 1)
+	return (1.0 + PATH_BONUS * (path_level(path) - 1)) * story.factor("income", path)
 
 ## Daily rates at this moment.
 func income() -> Dictionary:
@@ -307,7 +312,7 @@ func income() -> Dictionary:
 	var gross := 0.0
 	for p in by_path:
 		gross += by_path[p]
-	var power := 0.0 if lab_down() else power_used() / 1000.0 * 24.0 * POWER_PRICE
+	var power := 0.0 if lab_down() else power_used() / 1000.0 * 24.0 * POWER_PRICE * story.factor("power")
 	var staff: float = Content.upgrades().helper.daily if upgrades.has("helper") else 0.0
 	var costs := {"power": power, "internet": float(net_plan().daily), "rent": float(room_data().rent), "helper": staff}
 	var total: float = power + costs.internet + costs.rent + costs.helper
@@ -340,7 +345,7 @@ static func commas(value: float) -> String:
 
 func market(id: String) -> float:
 	var s: Dictionary = Content.services()[id]
-	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level))
+	return s.market * (0.45 + reputation / 90.0) * (1.0 + 0.2 * (path_level(s.path) - s.level)) * story.factor("demand", s.path)
 
 func service_target(id: String) -> float:
 	return minf(units.get(id, 0) * Content.services()[id].cap, market(id))
@@ -518,6 +523,8 @@ func _finish_job(j: Dictionary) -> void:
 		stats.gigs_done += 1
 		reputation = minf(100.0, reputation + 0.4)
 		message.emit("Gig done: %s. +$%s" % [j.label, commas(j.pay)], "good")
+	elif j.kind == "errand":
+		message.emit("Done: %s." % j.label, "good")
 	else:
 		end_incident(j.ref, true)
 	economy_changed.emit()
@@ -683,6 +690,11 @@ func _take(type: String) -> void:
 	inventory[type] -= 1
 	if inventory[type] <= 0:
 		inventory.erase(type)
+
+## For rewards. Buying goes through buy().
+func give_item(type: String, count: int) -> void:
+	inventory[type] = inventory.get(type, 0) + count
+	economy_changed.emit()
 
 func _give(type: String) -> void:
 	inventory[type] = inventory.get(type, 0) + 1
@@ -953,7 +965,7 @@ const SHAPES := {
 var load_note := ""        ## what the player should know about the last load, "" when it went fine
 
 func to_save() -> Dictionary:
-	var out := {"version": SAVE_VERSION, "devices": devices.values()}
+	var out := {"version": SAVE_VERSION, "devices": devices.values(), "story": story.to_save(), "saved_at": Time.get_unix_time_from_system()}
 	for k in SAVED:
 		out[k] = get(k)
 	return out
@@ -966,6 +978,8 @@ func save_ok(data: Dictionary) -> bool:
 	for k in SAVED:
 		if data.has(k) and _kind(data[k]) != _kind(get(k)):
 			return false
+	if not _story_ok(data.get("story", {})) or _kind(data.get("saved_at", 0.0)) != TYPE_FLOAT:
+		return false
 	for k in SHAPES:
 		for entry in data.get(k, []):
 			if not entry is Dictionary or not entry.has_all(SHAPES[k]):
@@ -992,6 +1006,17 @@ func save_ok(data: Dictionary) -> bool:
 				return false
 	return data.get("inventory", {}).keys().all(func(t): return Content.hardware().has(t) or Content.furniture().has(t))
 
+func _story_ok(data: Variant) -> bool:
+	if not data is Dictionary or not data.get("state", {}) is Dictionary or not data.get("buffs", []) is Array:
+		return false
+	for k in story.state:
+		if _kind(data.get("state", {}).get(k, story.state[k])) != _kind(story.state[k]):
+			return false
+	for c in data.get("state", {}).get("chain", []):
+		if not c is Dictionary or not c.has_all(["event", "at"]) or not Content.events().has(c.event):
+			return false
+	return data.get("buffs", []).all(func(b): return b is Dictionary and b.has_all(["kind", "path", "mult", "amount", "hours", "name"]))
+
 static func _kind(v: Variant) -> int:
 	return TYPE_FLOAT if v is int else typeof(v)
 
@@ -1009,6 +1034,9 @@ func from_save(data: Dictionary) -> bool:
 	for d in data.devices:
 		var dev: Dictionary = _fix_types(d)
 		devices[dev.uid] = dev
+	away_seconds = maxf(0.0, Time.get_unix_time_from_system() - float(data.get("saved_at", Time.get_unix_time_from_system())))
+	if data.has("story"):
+		story.from_save(data.story)
 	for f in furniture:
 		f.slots = f.slots.map(func(s): return int(s))
 	for i in incidents:
@@ -1069,3 +1097,20 @@ func _read_save(path: String) -> bool:
 
 func _rename(from: String, to: String) -> Error:
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to))
+
+
+# --- Time away ------------------------------------------------------------------------------------
+
+const AWAY_SECONDS_PER_DAY := 600.0      ## real seconds away that count as one game day
+const AWAY_MAX_DAYS := 6.0
+const AWAY_SHARE := 0.5
+
+## Pays part of the usual income for the time the game was closed. Returns the amount.
+func earn_while_away(seconds: float) -> float:
+	var days := clampf(seconds / AWAY_SECONDS_PER_DAY, 0.0, AWAY_MAX_DAYS)
+	var sum := floorf(maxf(0.0, income().net) * days * AWAY_SHARE)
+	if days < 0.1 or sum < 1.0:
+		return 0.0
+	money += sum
+	stats.total_earned += sum
+	return sum

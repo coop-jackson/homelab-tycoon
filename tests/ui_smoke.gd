@@ -162,11 +162,23 @@ func _run() -> void:
 	for tab in ["shop", "inventory", "services", "leasing", "jobs", "upgrades", "awards", "finance", "inspect"]:
 		main.hud.open_tab(tab)
 		await frames(3)
+	main.hud.close_tab()
+	sim.story._ask("heat_wave")
+	await frames(3)
+	check(main.hud.card.is_open(), "story event opens a card")
+	main.set_style("neon")
+	await frames(3)
+	check(main.hud.card.is_open(), "event card survives a style change")
+	sim.room = 2
+	check(main.hud.card._scaled("Pay $1,200 or $60.") == "Pay $6,000 or $300.", "event prices grow with the room")
+	sim.room = 0
+	await press("Open a window")
+	await press("Continue", main.hud.card)
+	check(not main.hud.card.is_open() and sim.story.factor("cooling") < 1.0, "choice applies and the card closes")
 	sim.money = 5000.0
 	sim.move_room()
 	await frames(5)
 	check(w._room_id == "garage", "garage builds")
-	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
 	check(main.menu.visible, "escape opens the menu")
 	await press("Continue")
