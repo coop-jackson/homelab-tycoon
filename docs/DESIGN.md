@@ -116,7 +116,7 @@ People are hired once and paid daily. They live in `data/staff.json`.
 | Part-time Helper | Garage | One repair at a time |
 | Technician | Office suite | Two repairs at once, 50% faster |
 | Front Desk | Basement | Signs every tenant who fits |
-| Sales Lead | Office suite | Launches services that sell, 15% more demand, 10% better lease offers |
+| Sales Lead | Office suite | Launches more units of services you already run, 15% more demand, 10% better lease offers |
 | Facilities Manager | Office suite | Power costs 20% less, prevents forklift mishaps |
 | Night Crew | Warehouse | Four repairs at once, 150% faster |
 

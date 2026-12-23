@@ -661,6 +661,7 @@ func _upgrade_rooms() -> void:
 			v.add_child(after)
 			_live.append(func():
 				var net := sim.net_after_move()
+				after.visible = sim.incidents.is_empty()     # An outage would make it look far worse than it is.
 				after.text = "Your lab would earn about $%s a day there." % Sim.commas(net) if net >= 0.0 else "Your lab would lose about $%s a day there. Earn a little more first." % Sim.commas(-net)
 				after.add_theme_color_override("font_color", k.c("good" if net >= 0.0 else "bad")))
 		var b := k.button("Move in for $%s" % Sim.commas(n.price), func(): sim.move_room(), "accent")
