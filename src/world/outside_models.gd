@@ -604,17 +604,6 @@ func pylon(x: float, z: float, turn: float, high := 5.2) -> Array:
 	p.end()
 	return hang
 
-## A wire that hangs through between two points.
-func cable(a: Vector3, b: Vector3, dip := 0.5) -> void:
-	p.stand(0, 0, 0, 0)
-	var last := a
-	for i in range(1, 9):
-		var t := i / 8.0
-		var next := a.lerp(b, t) - Vector3(0, dip * 4.0 * t * (1.0 - t), 0)
-		p.beam(last, next, 0.018, dark)
-		last = next
-	p.end()
-
 func transformer(x: float, z: float, turn: float) -> void:
 	p.begin(x, z, Vector2(1.5, 1.2), 1.9, turn)
 	p.brick(Vector3.ZERO, Vector3(1.6, 0.12, 1.3), stone, 0.02)

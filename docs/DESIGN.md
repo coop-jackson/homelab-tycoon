@@ -198,6 +198,19 @@ weather in `src/world/atmosphere.gd`, interfaces in `src/ui/designs.gd` and `src
 warehouse a forklift, the data center a wall of screens and the first laptop behind glass. Decoration sits on the
 two back walls and on blocked tiles, because walls that face the camera are hidden.
 
+**Outside.** Every room stands in its own surroundings: a house in a quiet street, the garage next door, a cellar
+below the street, a high floor in the city, an industrial yard with a railway, and a data center at the edge of the city.
+Cars, people, dogs and trains pass by, windows and street lamps light up in the evening. The room stays the star: the
+surroundings are calmer and paler, and whatever would stand between the camera and the room sinks into the ground.
+
+| File | Role |
+|---|---|
+| `src/world/outside.gd` | Builds the surroundings, hides what is in the way, evening light, `roof_spots()` and `yard_spot()` |
+| `src/world/outside_places.gd` | What stands where, for each room |
+| `src/world/outside_models.gd` | Houses, trees, cars and street furniture, made with `outside_paint.gd` |
+| `src/world/traffic.gd`, `src/world/passerby.gd` | Everything that moves |
+| `data/outside.json` | How much traffic, and when people are out |
+
 ## Architecture
 
 | Folder | Role |

@@ -182,7 +182,7 @@ void fragment() {
 			vec2 cell = floor(g);
 			vec2 e = abs(fract(g) - 0.5);
 			float glass = step(e.x, 0.33) * step(e.y, 0.3);
-			float on = step(hash21(cell + data.x * 37.0 + (abs(wn.x) > abs(wn.z) ? 11.0 : 0.0)), awake * 0.55);
+			float on = step(hash21(cell + floor(data.x * 97.0 + 0.5) + (abs(wn.x) > abs(wn.z) ? 11.0 : 0.0)), awake * 0.55);
 			vec3 dark = mix(col * 0.55, linear(vec3(0.5, 0.64, 0.72)), 0.35) * mix(1.0, 0.5, night);
 			col = mix(col, mix(dark, pane * 0.3, on), glass);
 			glow = pane * on * glass * (0.35 + 0.35 * hash21(cell + 3.0));
