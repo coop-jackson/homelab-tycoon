@@ -5,9 +5,11 @@ const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Drawer := preload("res://src/ui/drawer.gd")
+const EventCard := preload("res://src/ui/event_card.gd")
 
 signal speed_requested(speed: int)
 signal menu_requested
+signal card_closed
 
 const DOCK := [["shop", "shopping-cart", "Shop"], ["inventory", "package", "Inventory"], ["services", "globe", "Services"], ["leasing", "handshake", "Leasing"],
 	["jobs", "wrench", "Jobs"], ["upgrades", "trending-up", "Upgrades"], ["awards", "trophy", "Awards"]]
@@ -18,6 +20,7 @@ var thumbs: Node
 var k: UiKit
 var speed := 1
 
+var card: EventCard          ## story events and notes; the game waits while it is open
 var _drawer: Drawer
 var _money: Label
 var _net: Label
@@ -28,6 +31,8 @@ var _goal_box: Control
 var _goal_text: Label
 var _goal_hint: Label
 var _alerts: VBoxContainer
+var _buffs: HFlowContainer
+var _buff_key := ""
 var _job_box: Control
 var _job_text: Label
 var _job_bar: Control
@@ -56,6 +61,7 @@ func setup(p_sim: Sim, p_world: Node, p_thumbs: Node) -> void:
 	sim.incident_started.connect(func(i): _rebuild_alerts(); toast(i.name + "!", "bad"))
 	sim.incident_ended.connect(func(_i): _rebuild_alerts())
 	sim.achievement_unlocked.connect(_achievement)
+	sim.story_event.connect(func(id): card.ask(id))
 	sim.goal_completed.connect(func(g): toast("Goal reached: %s. +$%s" % [g.text, Sim.commas(g.reward)], "good"); _update_goal())
 	world.selected.connect(_on_selected)
 	world.placement_changed.connect(_on_placement)
@@ -63,6 +69,7 @@ func setup(p_sim: Sim, p_world: Node, p_thumbs: Node) -> void:
 func apply_style(style: Dictionary) -> void:
 	k = UiKit.new(style)
 	theme = k.theme
+	var old_card := card
 	for child in get_children():
 		child.queue_free()
 	_badges.clear()
@@ -70,6 +77,8 @@ func apply_style(style: Dictionary) -> void:
 	_speed_buttons.clear()
 	_dock_buttons.clear()
 	_build()
+	if old_card:
+		card.restore(old_card)
 	var tab := _open_tab
 	_open_tab = ""
 	if tab != "":
@@ -118,6 +127,13 @@ func _build() -> void:
 	_meter(sv, "power", "zap", "Power", "Going over 85% risks tripping the breaker.")
 	_meter(sv, "heat", "thermometer", "Heat", "More heat than cooling slows the lab and causes overheating.")
 	_meter(sv, "rep", "star", "Reputation", "Rises while everything works. Brings customers and tenants.")
+
+	_buffs = HFlowContainer.new()
+	_buffs.add_theme_constant_override("h_separation", 6)
+	_buffs.add_theme_constant_override("v_separation", 6)
+	_buffs.mouse_filter = MOUSE_FILTER_IGNORE
+	_buff_key = ""
+	left.add_child(_buffs)
 
 	_goal_box = k.panel("panel", 13)
 	left.add_child(_goal_box)
@@ -217,6 +233,11 @@ func _build() -> void:
 	_drawer.visible = false
 	_drawer.close_pressed.connect(close_tab)
 	add_child(_drawer)
+
+	card = EventCard.new()
+	add_child(card)
+	card.setup(sim, k)
+	card.closed.connect(func(): card_closed.emit())
 
 	_update_goal()
 	_rebuild_alerts()
@@ -370,8 +391,36 @@ func _refresh_numbers() -> void:
 	_bubble("inventory", owned)
 	_bubble("leasing", sim.lease_offers.size())
 	_bubble("jobs", sim.gig_offers.size() if sim.jobs.is_empty() else 0)
+	_refresh_buffs()
 	if _goal_text.text != sim.current_goal().get("text", ""):
 		_update_goal()
+
+## Temporary effects from story events, as small tags with the days left.
+func _refresh_buffs() -> void:
+	var key := ""
+	for b in sim.story.buffs:
+		key += "%s%d|" % [b.name, ceili(b.hours / 24.0)]
+	if key == _buff_key:
+		return
+	_buff_key = key
+	for child in _buffs.get_children():
+		_buffs.remove_child(child)
+		child.queue_free()
+	_buffs.visible = key != ""
+	for b in sim.story.buffs:
+		var p := k.panel("panel", 6)
+		p.tooltip_text = buff_text(b)
+		var good: bool = b.kind == "cash" or (b.mult < 1.0) == (b.kind == "power")
+		p.add_child(k.chip("trending-up" if good else "triangle-alert", "%s, %dd" % [b.name, ceili(b.hours / 24.0)], "good" if good else "bad"))
+		_buffs.add_child(p)
+
+static func buff_text(b: Dictionary) -> String:
+	if b.kind == "cash":
+		return "+$%s per day" % Sim.commas(b.amount)
+	var what: String = {"income": "income", "demand": "demand", "power": "power cost", "cooling": "cooling", "network": "network speed"}[b.kind]
+	if b.path != "all":
+		what = "%s %s" % [Content.paths()[b.path].name, what]
+	return "%s%d%% %s" % ["+" if b.mult > 1.0 else "-", absi(roundi((b.mult - 1.0) * 100.0)), what]
 
 func _bubble(tab: String, n: int) -> void:
 	_dock_buttons[tab].bubble.visible = n > 0

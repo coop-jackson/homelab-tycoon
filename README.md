@@ -49,3 +49,13 @@ Music and sound effects: made for this game by `tools/make_audio.py`. No samples
 
 Fonts: Nunito, Chakra Petch, Bangers, Jersey 15 (SIL Open Font License). Icons: Lucide (ISC).
 Licence texts are next to the files in `assets/`.
+
+## Build a standalone game
+
+Install the export templates once in Godot (Editor, Manage Export Templates), then:
+
+```
+godot --headless --path . --export-release Windows
+```
+
+The result is one file, `build/windows/HomelabTycoon.exe`, that runs without Godot.

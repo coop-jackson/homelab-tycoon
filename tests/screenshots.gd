@@ -29,6 +29,9 @@ func _run() -> void:
 		sim.start_incident("crash")
 		sim.start_incident("isp")
 	main.menu.in_settings = args.settings == "1"
+	if args.get("event", "") != "":
+		sim.story.apply({"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "Power prices jump")
+		sim.story._ask(args.event)
 	for style in args.styles.split(","):
 		main.set_style(style)
 		for tab in args.tab.split(","):

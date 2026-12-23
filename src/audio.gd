@@ -96,6 +96,7 @@ func attach(p_sim: Sim, p_hud: Node) -> void:
 		sim.incident_ended.disconnect(_on_fixed)
 		sim.achievement_unlocked.disconnect(_on_achievement)
 		sim.goal_completed.disconnect(_on_goal)
+		sim.story_event.disconnect(_on_story)
 	sim = p_sim
 	hud = p_hud
 	sim.layout_changed.connect(_on_change)
@@ -105,6 +106,7 @@ func attach(p_sim: Sim, p_hud: Node) -> void:
 	sim.incident_ended.connect(_on_fixed)
 	sim.achievement_unlocked.connect(_on_achievement)
 	sim.goal_completed.connect(_on_goal)
+	sim.story_event.connect(_on_story)
 	_events.clear()
 	_tab_open = false
 	_seen = _look()
@@ -190,6 +192,7 @@ func _on_problem(_incident: Dictionary) -> void: _events.problem = true
 func _on_fixed(_incident: Dictionary) -> void: _events.fixed = true
 func _on_achievement(_achievement: Dictionary) -> void: _events.achievement = true
 func _on_goal(_goal: Dictionary) -> void: _events.goal = true
+func _on_story(_id: String) -> void: _events.story = true
 
 func _on_message(_text: String, kind: String) -> void:
 	if kind == "bad":

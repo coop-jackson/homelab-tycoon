@@ -24,6 +24,7 @@ var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
 var _last_day := 1
+var _away_checked := false
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -70,6 +71,8 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 	hud.menu_requested.connect(show_menu)
 	audio.attach(sim, hud)
 	set_style(settings.style)
+	if sim.story.state.pending != "":
+		hud.card.ask(sim.story.state.pending)
 
 func set_style(id: String) -> void:
 	settings.style = id
@@ -127,8 +130,15 @@ func resume() -> void:
 	hud.visible = true
 	world.side_shift = 1.0 if hud.tab_open() else 0.0
 	playing = true
+	if not _away_checked:
+		_away_checked = true
+		var earned := sim.earn_while_away(sim.away_seconds)
+		if earned > 0.0 and not hud.card.is_open():
+			hud.card.note("clock", "Welcome back", "Your lab kept running at half pace while you were away and earned $%s." % Sim.commas(earned))
+			audio.play("cash")
 
 func new_game() -> void:
+	_away_checked = true
 	start_session(Sim.new(), false)
 	resume()
 
@@ -145,7 +155,7 @@ func _notification(what: int) -> void:
 		quit()
 
 func _process(delta: float) -> void:
-	if playing and speed > 0:
+	if playing and speed > 0 and not hud.card.is_open():
 		# A long hitch must not skip hours of game time.
 		sim.advance(minf(delta, 0.1) * HOURS_PER_SECOND[speed])
 		if sim.day() != _last_day:
@@ -166,6 +176,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			set_speed(event.keycode - KEY_0)
 		KEY_ESCAPE:
 			if menu.visible and menu.in_settings: menu.show_settings(false)
+			elif playing and hud.card.is_open(): pass
 			elif playing and hud.tab_open(): hud.close_tab()
 			elif playing: show_menu()
 			elif menu.visible and not menu.is_title: resume()

@@ -20,6 +20,7 @@ static func internet() -> Array: return table("upgrades")["internet"]
 static func upgrades() -> Dictionary: return table("upgrades")["upgrades"]
 static func incidents() -> Dictionary: return table("incidents")
 static func achievements() -> Array: return table("achievements")
+static func events() -> Dictionary: return table("events")
 static func goals() -> Array: return table("goals")
 
 ## Hardware and furniture share one inventory, so look the item up in both.
