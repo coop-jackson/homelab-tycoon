@@ -8,6 +8,7 @@ const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
 const Rooms := preload("res://src/world/rooms.gd")
 const Atmosphere := preload("res://src/world/atmosphere.gd")
+const Daylight := preload("res://src/world/daylight.gd")
 const Cat := preload("res://src/world/cat.gd")
 const People := preload("res://src/world/people.gd")
 const Looks := preload("res://src/core/looks.gd")
@@ -32,6 +33,8 @@ var camera: Camera3D
 var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _ground: MeshInstance3D
+var daylight: Daylight
+var tempo := 1             ## game speed, from 0 to 3
 var _room_root: Node3D
 var _lab_root: Node3D
 var _overlay: Node3D
@@ -104,6 +107,7 @@ func setup(p_sim: Sim) -> void:
 	_sun.light_angular_distance = 1.2
 	_sun.shadow_blur = 1.6
 	view.add_child(_sun)
+	daylight = Daylight.new(_sun)
 	_lab_root = Node3D.new()
 	view.add_child(_lab_root)
 	_overlay = Node3D.new()
@@ -301,6 +305,7 @@ func _build_room(room: Dictionary) -> void:
 		gm.set_shader_parameter("litter_b", Color(litter[1]))
 	_room_root.add_child(_ground)
 	Atmosphere.decorate(_room_root, style, season, built.beam, Vector2(w, d), built.height)
+	daylight.begin(style, _env.environment, gm, _room_root, kit.windows)
 	_look_at_room()
 	if focus == Vector3.ZERO:
 		focus = focus_target
@@ -327,6 +332,7 @@ func _process(delta: float) -> void:
 	if sim == null or kit == null:
 		return
 	_check_held()
+	daylight.step(fposmod(sim.hours, 24.0), tempo, delta)
 	var move := Vector2.ZERO
 	if controls and get_viewport().gui_get_focus_owner() == null:
 		move.x = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))

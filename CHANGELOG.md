@@ -5,6 +5,8 @@
 - Four seasons with their own weather, ground, decoration, story events and one small effect each.
 - Interface size: Small, Normal, Large. Menu pages scroll when the window is small.
 - Three longer stories that return over many days.
+- Evenings and nights: the light follows the clock, and city lights and stars show in the windows. Can be turned off
+  in the settings, and nights are skipped at 4x speed.
 - Decor: 22 things to make the lab your own, in a new shop section. Your character, employees and the cat use them.
   They bring comfort, which speeds up your own work a little.
 - Photo album: pictures of big moments are taken by themselves, F12 adds your own.

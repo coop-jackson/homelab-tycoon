@@ -68,6 +68,9 @@ func _run() -> void:
 				main.world.dist_target = at[2]
 			if args.has("who"):
 				main.world.apply_look(Looks.random_look(int(args.who)))
+			# hour=22 shows the evening or the night.
+			if args.has("hour"): main.sim.hours = floorf(main.sim.hours / 24.0) * 24.0 + float(args.hour)
+			main.world.daylight.jump(fposmod(main.sim.hours, 24.0), 1)
 			for act in args.get("act", "").split(","):
 				if act != "": show_act(main, act)
 				if args.has("near"): follow(main, float(args.near), float(args.get("side", "0.6")))

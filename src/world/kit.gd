@@ -8,6 +8,7 @@ const SCREEN := preload("res://shaders/screen.gdshader")
 var style: Dictionary
 var season := "summer"     ## for decoration on window sills and doors
 var _materials := {}
+var windows := []        ## materials that show the sky, see daylight.gd
 var _models := {}          ## finished models, one mesh each, see model()
 static var _meshes := {}
 
@@ -60,6 +61,7 @@ func screen(mode: int, bg := "screen_bg", ink := "screen_ink", energy := -1.0) -
 		m.set_shader_parameter("far", color("far" if style.colors.has("far") else "leaf"))
 		m.set_shader_parameter("energy", energy if energy > 0.0 else (1.0 + style.led * 0.12))
 		_materials[id] = m
+		if mode in [2, 3, 20, 21]: windows.append(m)
 	return _materials[id]
 
 func glass() -> Material:

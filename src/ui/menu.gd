@@ -121,6 +121,7 @@ func _page_settings(v: Control) -> void:
 	panel.volume_changed.connect(host.set_volume)
 	panel.quality_picked.connect(host.set_quality)
 	panel.size_picked.connect(host.set_interface_size)
+	panel.nights_picked.connect(host.set_nights)
 	panel.back_pressed.connect(back)
 	v.add_child(panel)
 
