@@ -47,6 +47,7 @@ var put_off := {}             ## problem uid -> clock when it is looked at again
 var looked := {}              ## tab -> last time something new was there
 var marks := {}
 var news := []                ## [clock, what]
+var goals := []               ## minutes at which goals were reached
 var choices := []             ## [clock, what, real]
 var owned_types := {}
 var dead := 0.0               ## how long there has been nothing to do
@@ -96,7 +97,8 @@ func play(id: String, seed_value: int) -> void:
 	tally = {"actions": 0, "trouble": 0.0, "dark": 0.0, "broke": 0.0, "debt": 0.0, "time": 0.0, "slow": 0.0, "blocked": 0.0, "problems": 0, "self": 0}
 	phase_stats = PHASES.map(func(_p): return {"time": 0.0, "dead": 0.0, "dead_max": 0.0, "flood": 0.0, "flood_max": 0.0, "actions": 0, "trouble": 0.0, "broke": 0.0, "rich": 0.0, "problems": 0, "kinds": {}})
 	slowed = 0.0
-	s.goal_completed.connect(func(g): note("goal: " + g.text))
+	goals = []
+	s.goal_completed.connect(func(g): note("goal: " + g.text); goals.append("%.0f" % (clock / 60.0)))
 	s.achievement_unlocked.connect(func(a): note("award: " + a.name))
 	s.story_event.connect(func(e): note("story: " + e))
 	s.message.connect(func(text, _kind): if "reached level" in text or "You passed" in text: note(text))
@@ -184,7 +186,7 @@ func tick() -> void:
 	var kind: String = pick.what.get_slice(" ", 0)
 	p.kinds[kind] = p.kinds.get(kind, 0.0) + cost
 	busy = cost * 60.0 / me.apm * s.rng.randf_range(0.6, 1.4)
-	if logging: print("  %5.1f min  day %3d  $%s  > %s" % [clock / 60.0, s.day(), Sim.commas(s.money), pick.what])
+	if logging: print("  %5.1f min  day %3d  $%s  +%s rep %d  > %s%s" % [clock / 60.0, s.day(), Sim.commas(s.money), Sim.commas(s.income().net), s.reputation, pick.what, "   (%s)" % s.slowdown() if s.slowdown() != "" else ""])
 	(pick.do as Callable).call()
 	for type in s.sums().types:
 		if not owned_types.has(type):
@@ -483,6 +485,7 @@ func report(id: String, seed_value: int) -> void:
 	print("%s #%d  after %d min: day %d, room %s, $%s, +$%s/day, rep %d, %d devices, levels %s" % [id, seed_value, minutes, s.day(), s.room_data().id, Sim.commas(s.money), Sim.commas(s.average_day()), s.reputation, s.devices.size(),
 		str(["hosting", "storage", "ai", "leasing"].map(s.path_level))])
 	print("  reached at minute: " + ", ".join(times))
+	print("  goals done at minute: " + ", ".join(goals))
 	print("  problems %.1f per 10 min, trouble %.0f%% of the time, dark %.0f%%, short of cash %.0f%%, in debt %.0f%%, slowed down %.0f%%, waiting for an answer %.0f%%" % [tally.problems / minutes * 10.0,
 		share(tally.trouble), share(tally.dark), share(tally.broke), share(tally.debt), share(tally.slow), share(tally.blocked)])
 	for n in PHASES.size():
