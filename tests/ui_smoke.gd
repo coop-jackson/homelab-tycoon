@@ -186,7 +186,7 @@ func _run() -> void:
 	await frames(5)
 	check(main.hud._badges.has(lap), "broken device gets a badge")
 	check_sound("problem", "a problem is heard")
-	await press("Pay $")
+	await press("Pay $", main.hud._alerts)
 	check(sim.incidents.is_empty(), "paying from the alert card fixes it")
 	check_sound("fixed", "a repair is heard")
 	hush()
