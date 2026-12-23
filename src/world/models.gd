@@ -109,10 +109,10 @@ static func _rack(k: Kit, n: Node3D, w: float, d: float, base: float, inner: flo
 		k.box(n, Vector3(w, 0.03, d), Vector3(0, top + 0.07, 0), frame, 0.01)
 		for x in [-w * 0.5, w * 0.5]:
 			k.box(n, Vector3(0.015, top - 0.05, d - 0.06), Vector3(x, 0.09, 0), k.surface("dark", "", 0, 0.5), 0.004)
-		# The glass door stands open, hinged on the left.
+		# Glass door. Closed, because long rows of open doors look busy.
 		var door := Node3D.new()
 		door.position = Vector3(-w * 0.5, 0.1, d * 0.5)
-		door.rotation.y = -1.95
+		door.rotation.y = 0.0
 		n.add_child(door)
 		k.box(door, Vector3(w - 0.05, top - 0.08, 0.012), Vector3(w * 0.5, 0, 0), k.glass(), 0.0)
 		for y in [0.0, top - 0.1]:
