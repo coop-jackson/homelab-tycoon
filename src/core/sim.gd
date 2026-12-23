@@ -451,7 +451,7 @@ func _earn_path(path: String, amount: float) -> void:
 		var level := path_level(path)
 		var work := Content.leases() if path == "leasing" else Content.services().values().filter(func(s): return s.path == path)
 		message.emit("%s reached level %d. %s" % [Content.paths()[path].name, level,
-			"Pick a specialty in the %s tab." % ("Leasing" if path == "leasing" else "Services") if Content.specialties()[path].has(str(level)) else "New work is available." if work.any(func(w): return w.level == level) else "Everything pays a little more."], "good")
+			"Pick a specialty under %s." % ("Offers" if path == "leasing" else "Services") if Content.specialties()[path].has(str(level)) else "New work is available." if work.any(func(w): return w.level == level) else "Everything pays a little more."], "good")
 		economy_changed.emit()
 
 ## The lowest level of a path that still waits for a specialty, or 0.

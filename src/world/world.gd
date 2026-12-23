@@ -554,7 +554,7 @@ func _after_place(again: bool) -> void:
 func _fill_spots() -> void:
 	var type := place_type
 	sim.install_all(type)
-	if sim.inventory.get(type, 0) > 0: sim.message.emit("%d still in the inventory. %s." % [sim.inventory[type], sim.place_problem(type)], "bad")
+	if sim.inventory.get(type, 0) > 0: sim.message.emit("%d still in the boxes. %s." % [sim.inventory[type], sim.place_problem(type)], "bad")
 	cancel_placement()
 
 
@@ -576,7 +576,7 @@ func start_placement(type: String) -> bool:
 		_build_slots()
 		if _slots.is_empty():
 			var form: String = Content.hardware()[type].form
-			sim.message.emit("No free spot, so it waits in your inventory. " + {"small": "Buy a shelf or a mini rack.", "large": "Buy a shelf.",
+			sim.message.emit("No free spot, so it waits in your boxes. " + {"small": "Buy a shelf or a mini rack.", "large": "Buy a shelf.",
 				"rack": "It needs a rack with free space."}[form], "bad")
 			cancel_placement()
 			return false

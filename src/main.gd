@@ -227,6 +227,7 @@ func apply_look() -> void:
 	world.daylight.on = settings.nights
 	world.apply_style(_look_shown)
 	audio.raining = world.style.get("rain", false)
+	sim.sky = _look_shown.get_slice("+", 1)
 	thumbs.apply_style(world.style)
 	_apply_interface()
 

@@ -132,6 +132,8 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 |---|---|
 | `hud.gd` | The screen during the game: money, meters, main buttons, problem cards, messages |
 | `drawer.gd` | The side panel with all its pages: Shop, Services, Upgrades, Finances and so on |
+| `spec_sheet.gd` | The data sheet of a machine and its better parts |
+| `power_page.gd` | The page about power: grid, solar panels, batteries |
 | `menu.gd` | Title screen, pause menu, list of worlds, new world, album |
 | `layouts.gd` | Where the parts sit in each of the four interface designs |
 | `designs.gd` | The list of interface designs |

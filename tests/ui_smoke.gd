@@ -333,9 +333,65 @@ func _run() -> void:
 		await frames(3)
 	main.hud.open_tab("upgrades")
 	await frames(3)
-	for part in ["Internet", "Staff", "Improve", "Rooms"]:
+	for part in ["Internet", "Power", "Improve", "Rooms"]:
 		await press(part)
 		check(main.hud._drawer.upgrade_filter == part, "upgrades show " + part.to_lower())
+	# Own power, data sheets, parts, prices and loans from their panels.
+	var cash: float = sim.money
+	sim.money = 5000.0
+	main.hud.open_tab("upgrades")
+	main.hud._drawer.upgrade_filter = "Power"
+	main.hud._drawer.rebuild()
+	await frames(4)
+	var limit: float = sim.power_max()
+	check(main.hud._drawer.marks.has("power:panel"), "solar panels are for sale")
+	main.hud._drawer.marks["power:panel"].pressed.emit()
+	await frames(4)
+	check(sim.own_power.get("panel", 0) == 1 and sim.power_max() > limit, "buying one raises the limit")
+	sim.own_power.clear()
+	main.hud.open_tab("shop")
+	main.hud._drawer.shop_filter = "compute"
+	main.hud._drawer.rebuild()
+	await frames(4)
+	await press("What is inside")
+	check(main.hud._drawer.sheet_of == "laptop" and main.hud._drawer.find_children("*", "Label", true, false).any(func(l): return l.text == "8 GB DDR3"), "the data sheet opens in the shop")
+	main.hud._drawer.sheet_of = ""
+	w.select("device", sim.devices.keys()[0])
+	main.hud.open_tab("inspect")
+	await frames(4)
+	check(main.hud._drawer.marks.has("part:laptop:ram"), "better parts are on the page of the machine")
+	main.hud._drawer.marks["part:laptop:ram"].pressed.emit()
+	await frames(4)
+	check(sim.fitted.has("laptop:ram"), "and can be fitted there")
+	sim.fitted.clear()
+	sim.bench.forget()
+	sim.layout_changed.emit()
+	w.select("", 0)
+	var hosted: float = sim.path_xp.hosting
+	sim.path_xp.hosting = 300.0
+	for n in 3: sim.critics.write()
+	main.hud._drawer.path_filter = "hosting"
+	main.hud.open_tab("services")
+	await frames(4)
+	await press("High")
+	check(sim.pricing.hosting == 2, "prices can be set")
+	sim.pricing.hosting = 1
+	sim.path_xp.hosting = hosted
+	var days: Array = sim.history.duplicate()
+	sim.history = [50.0, 50.0, 50.0, 50.0, 50.0]
+	sim.stats.total_earned += 300.0
+	main.hud.open_tab("finance")
+	await frames(4)
+	main.hud._drawer.scroll.scroll_vertical = 2000
+	await frames(4)
+	await press("Get $")
+	check(not sim.loan.is_empty(), "the bank lends money")
+	await frames(6)
+	check(find_button("Pay it all now") != null, "and shows how to pay it back")
+	sim.loan = {}
+	sim.history = days
+	sim.stats.total_earned -= 300.0
+	sim.money = cash
 	main.hud.close_tab()
 	sim.story._ask("heat_wave")
 	await frames(3)

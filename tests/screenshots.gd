@@ -5,6 +5,7 @@ extends SceneTree
 ## near=4.5 follows it from that distance, side=0.6 looks from its front (0) or back (3.1), hud=0 hides the interface.
 ## goal=5 cash=300 set the goal on screen and the money, to see what the pointer does.
 ## decor=1 furnishes the room with decor, act=use:arcade shows someone using a piece of it, act=cat:cat_tree puts the cat there.
+## pick=mini_pc selects a machine, sheet=mini_pc opens its data sheet in the shop, own=panel*3;battery*1 gives own power, loan=1 or 2, reviews=4.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
@@ -50,6 +51,15 @@ func _run() -> void:
 		main.set_look(look.get_slice(":", 0))
 		for tab in args.tab.split(","):
 			for id in ["osaka", "reykjavik", "sao_paulo", "singapore"].slice(0, int(args.get("sites", "0"))): sim.sites[id] = true
+			if args.has("pick"):
+				for d in sim.devices.values():
+					if d.type == args.pick: main.world.select("device", d.uid)
+			main.hud._drawer.sheet_of = args.get("sheet", "")
+			if args.get("loan", "") != "":
+				sim.history = [90.0, 100.0, 110.0, 120.0, 130.0, 60.0, 140.0]
+				if args.loan == "2": sim.bank.take(1)
+			for source in args.get("own", "").split(";", false): sim.own_power[source.get_slice("*", 0)] = int(source.get_slice("*", 1))
+			for n in int(args.get("reviews", "0")): sim.critics.write()
 			if tab != "":
 				main.hud.open_tab(tab)
 				if args.has("shop"):
