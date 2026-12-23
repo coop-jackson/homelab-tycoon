@@ -33,6 +33,8 @@ var _why: Control
 var _why_text: Label
 var _change: Label         ## "-$230" next to the balance after something was bought or paid
 var _clock: Label
+var _season: TextureRect   ## small picture next to the clock
+var _season_id := ""
 var _speed_buttons := []
 var _meters := {}
 var _goal_box: Control
@@ -225,6 +227,10 @@ func part_alerts(space_below: float) -> Control:
 
 func part_time(framed := true, menu_button := true) -> Control:
 	var r := k.row(4)
+	_season = k.icon("sun", 18, "accent")
+	_season.mouse_filter = MOUSE_FILTER_PASS
+	_season_id = ""
+	r.add_child(_season)
 	_clock = k.label("", 0, "text", true)
 	_clock.custom_minimum_size.x = 128
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -522,6 +528,11 @@ func _refresh_numbers() -> void:
 	_net.add_theme_color_override("font_color", k.c("good" if i.net >= 0.0 else "bad"))
 	_why_text.text = sim.slowdown()
 	_why.visible = _why_text.text != ""
+	var season := sim.season()
+	if season.id != _season_id:
+		_season_id = season.id
+		_season.texture = load("res://assets/icons/%s.svg" % season.icon)
+		_season.tooltip_text = "%s. %s" % [season.name, season.text]
 	_clock.text = "Day %d   %02d:%02d" % [sim.day(), int(sim.hours) % 24, int(fmod(sim.hours, 1.0) * 4.0) * 15]
 	var cap := sim.capacity()
 	var dem := sim.demand()

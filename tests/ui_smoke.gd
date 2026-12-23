@@ -59,6 +59,13 @@ func press(text: String, node: Node = null, skip := 0) -> bool:
 	if b == null:
 		check(false, "button exists: " + text)
 		return false
+	# Panels may still be moving. Click once the button has come to rest.
+	var at := Rect2()
+	for i in 30:
+		if is_instance_valid(b) and b.get_global_rect() == at: break
+		if not is_instance_valid(b): b = find_button(text, node, skip)
+		at = b.get_global_rect() if b else Rect2()
+		await frames(1)
 	await click(b.get_global_rect().get_center())
 	return true
 
@@ -241,7 +248,7 @@ func _run() -> void:
 		await frames(3)
 	main.set_light("auto")
 	var clock: float = sim.hours
-	sim.hours = 24.0 * 10 + 1.0
+	sim.hours = 24.0 * 6 + 1.0
 	check(main.look() == "study+rain", "weather follows the day")
 	main._change_weather()
 	await create_timer(1.6).timeout
@@ -675,7 +682,7 @@ func settings_page() -> void:
 		await click(at.position + Vector2(1, at.size.y / 2.0))
 		check(AudioServer.is_bus_mute(bus), "%s slider can switch it off" % id)
 	var window := Rect2(Vector2.ZERO, main.menu.size)
-	for page_id in ["settings", "look", "main"]:
+	for page_id in ["settings", "look", "album", "main"]:
 		for id in ["den+rain", "loft+morning", "toybox+soft", "study+golden"]:
 			main.menu.open(page_id)
 			main.set_look(id)

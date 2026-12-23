@@ -39,6 +39,20 @@ room, the next rack and a larger daily income.
 
 If something fails and capacity drops below what was sold, affected services earn less and reputation falls.
 
+## Seasons
+
+A year has four seasons of 15 days, starting with spring. Each shows in the weather, on the ground, on
+window sills and doors, brings its own story events and changes one small thing:
+
+| Season | Effect |
+|---|---|
+| Spring | Hosting demand 10% higher |
+| Summer | Cooling 15% weaker (announced 3 days before), AI and render demand 10% higher |
+| Autumn | Storage demand 10% higher |
+| Winter | Cooling 25% better |
+
+Numbers and texts are in `data/seasons.json`.
+
 ## Income paths
 
 Each path levels up from the money it earns. Levels unlock better work and add 6% income each, so
@@ -145,7 +159,9 @@ A new world starts with three choices, saved with that world and changeable late
 | Rainy Den | Rainy Evening | Lab OS |
 | Fresh Loft | Fresh Morning | Notebook |
 | Clay Toybox | Rosy Afternoon | Slim Bar |
-| | Changing weather | |
+| | Autumn Breeze | |
+| | Snowy Night | |
+| | Changing weather (default) | |
 
 Room designs and lights are defined in `src/world/styles.gd`, bedroom decoration in `src/world/rooms.gd`,
 weather in `src/world/atmosphere.gd`, interfaces in `src/ui/designs.gd` and `src/ui/layouts.gd`.

@@ -8,9 +8,9 @@ const Menu := preload("res://src/ui/menu.gd")
 const Thumbs := preload("res://src/ui/thumbs.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
-const Designs := preload("res://src/ui/designs.gd")
 const Audio := preload("res://src/audio.gd")
 const Worlds := preload("res://src/core/worlds.gd")
+const Photographer := preload("res://src/photographer.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]
@@ -22,6 +22,7 @@ var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
+var photographer: Photographer
 var settings := {"quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
@@ -40,6 +41,9 @@ func _ready() -> void:
 	add_child(audio)
 	for channel in Audio.BUSES:
 		audio.set_volume(channel, float(settings["volume_" + channel]))
+	photographer = Photographer.new()
+	photographer.host = self
+	add_child(photographer)
 	thumbs = Thumbs.new()
 	add_child(thumbs)
 	menu = Menu.new()
@@ -69,6 +73,7 @@ func start_session(p_sim: Sim) -> void:
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
 	audio.attach(sim, hud)
+	photographer.attach(sim, world)
 	world.cat_petted.connect(func(_at): audio.play("purr"))
 	apply_look()
 	if sim.story.state.pending != "":
@@ -147,7 +152,7 @@ func exit_to_title() -> void:
 
 ## The look on screen, as an id for styles.gd. "auto" follows the weather of the current day.
 func look() -> String:
-	return "%s+%s" % [sim.world.room, Styles.weather(sim.day()) if sim.world.light == "auto" else str(sim.world.light)]
+	return "%s+%s" % [sim.world.room, Styles.weather(sim.day(), sim.season().id, sim.world.room) if sim.world.light == "auto" else str(sim.world.light)]
 
 func set_look(id: String) -> void:
 	sim.world.room = id.get_slice("+", 0)
@@ -283,7 +288,7 @@ func _process(delta: float) -> void:
 		if sim.day() != _last_day:
 			_last_day = sim.day()
 			save()
-			if look() != _look_shown and world.mode == "": _change_weather()
+			if (look() != _look_shown or sim.season().id != world.season) and world.mode == "": _change_weather()
 	elif menu.visible and menu.is_title:
 		world.yaw_target += delta * 0.06
 
@@ -291,10 +296,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
 	match event.keycode:
-		KEY_F1, KEY_F2, KEY_F3, KEY_F4:
+		KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6:
 			set_light(Styles.LIGHTS[event.keycode - KEY_F1].id)
-		KEY_F5, KEY_F6, KEY_F7, KEY_F8:
-			set_design(Designs.LIST[event.keycode - KEY_F5].id)
 		KEY_F11:
 			set_fullscreen(not settings.get("fullscreen", false))
 		KEY_ESCAPE:
@@ -326,7 +329,8 @@ func _take_picture() -> void:
 	if folder == "": folder = OS.get_user_data_dir()
 	var name := "Homelab Tycoon %s.png" % Time.get_datetime_string_from_system().replace("T", " ").replace(":", "-")
 	if image.save_png(folder.path_join(name)) == OK:
-		hud.toast("Picture saved in your Pictures folder", "good")
+		photographer.keep_picture("A picture you took", true)
+		hud.toast("Picture saved in your album and your Pictures folder", "good")
 
 
 # --- Window ---------------------------------------------------------------------------------------
