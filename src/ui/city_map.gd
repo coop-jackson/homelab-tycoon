@@ -392,6 +392,7 @@ func pick(id: String) -> void:
 	if id == "":
 		if is_instance_valid(_card): _card.queue_free()
 		_card = null
+		_live.clear()
 		return
 	_show_card()
 	_card.modulate.a = 0.0

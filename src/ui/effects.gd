@@ -81,7 +81,7 @@ func _update_tag() -> void:
 	_tag_icon.visible = text[2] != "muted"
 	_tag_icon.texture = load("res://assets/icons/%s.svg" % ("triangle-alert" if text[2] == "bad" else "check"))
 	_tag.reset_size()
-	_tag.position = (get_local_mouse_position() + Vector2(18, 20)).clamp(Vector2.ZERO, size - _tag.size)
+	_tag.position = (world._mouse + Vector2(18, 20)).clamp(Vector2.ZERO, size - _tag.size)
 
 
 # --- Money pops -----------------------------------------------------------------------------------
