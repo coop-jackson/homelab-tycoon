@@ -14,12 +14,12 @@ const Layouts := preload("res://src/ui/layouts.gd")
 
 signal speed_requested(speed: int)
 signal menu_requested
-signal map_requested
+signal map_requested(place: String)      ## the city map; "next" opens it at the next place
 signal card_closed
 
 ## The main buttons. All but the shop appear when they start to matter, see data/steps.json.
 const DOCK := [["shop", "shopping-cart", "Shop"], ["services", "globe", "Services"], ["offers", "handshake", "Offers"], ["upgrades", "trending-up", "Upgrades"], ["map", "map", "Map"]]
-const KEYS := {"shop": KEY_B, "inventory": KEY_I, "services": KEY_V, "offers": KEY_J, "leasing": KEY_L, "upgrades": KEY_U, "awards": KEY_T, "finance": KEY_N, "map": KEY_M}
+const KEYS := {"shop": KEY_B, "inventory": KEY_I, "services": KEY_V, "offers": KEY_J, "leasing": KEY_L, "upgrades": KEY_U, "awards": KEY_T, "finance": KEY_C, "map": KEY_M}
 ## Names that lead to a part of another panel.
 const INSIDE := {"inventory": "shop", "leasing": "offers", "jobs": "offers"}
 
@@ -158,7 +158,7 @@ func part_cash(compact := false) -> Control:
 	var p: Control = f.panel
 	p.mouse_filter = MOUSE_FILTER_STOP
 	p.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	p.tooltip_text = "Open finances (N)"
+	p.tooltip_text = "Open finances (C)"
 	p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("finance"))
 	_money = k.label("$0", 9 if compact else 17, "text", true)
 	_net = k.label("", -1 if compact else 0, "good", true)
@@ -360,7 +360,7 @@ func _meter(parent: Control, info: Array, compact: bool) -> void:
 func dock_button(entry: Array, shape: String, color := Color.WHITE) -> Button:
 	var tab: String = entry[0]
 	var text: String = entry[2]
-	var b := k.button("", func(): map_requested.emit() if tab == "map" else toggle_tab(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])])
+	var b := k.button("", _press.bind(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])])
 	b.custom_minimum_size = {"tile": Vector2(88, 64), "task": Vector2(118, 46), "rail": Vector2(50, 50), "index": Vector2(84, 74)}[shape]
 	b.toggle_mode = tab != "map"
 	b.visible = tab == "shop" or sim.opened.has(tab)
@@ -465,7 +465,7 @@ func shortcut(code: Key) -> void:
 		return
 	var tab: Variant = KEYS.find_key(code)
 	if tab == "map":
-		map_requested.emit()
+		map_requested.emit("")
 		return
 	if tab != null:
 		toggle_tab(tab)
@@ -487,6 +487,10 @@ func _put_away_selection() -> void:
 			toast("Press again to put away the %s and everything on it." % Content.item(f.type).name)
 		else:
 			sim.store_furniture(sel.uid)
+
+func _press(tab: String) -> void:
+	if tab == "map": map_requested.emit("")
+	else: toggle_tab(tab)
 
 func tab_open() -> bool:
 	return _open_tab != ""

@@ -11,6 +11,7 @@ const Styles := preload("res://src/world/styles.gd")
 const Audio := preload("res://src/audio.gd")
 const Worlds := preload("res://src/core/worlds.gd")
 const Photographer := preload("res://src/photographer.gd")
+const Moving := preload("res://src/ui/moving.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.5, 1.0, 2.5]      ## a day takes 48, 24 or 10 seconds
@@ -25,6 +26,7 @@ var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
 var photographer: Photographer
+var moving: Moving           ## the city map, the ride to a new place and the welcome there
 var settings := {"quality": "high", "size": 1.0, "nights": true, "awards": [], "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7, "on_problem": "slow"}    ## on_problem: go, slow or pause
 var speed := 1
 var playing := false
@@ -51,6 +53,9 @@ func _ready() -> void:
 	add_child(photographer)
 	thumbs = Thumbs.new()
 	add_child(thumbs)
+	moving = Moving.new()
+	moving.host = self
+	add_child(moving)
 	menu = Menu.new()
 	menu.host = self
 	add_child(menu)
@@ -84,6 +89,7 @@ func start_session(p_sim: Sim) -> void:
 	hud.map_requested.connect(open_map)
 	audio.attach(sim, hud)
 	photographer.attach(sim, world)
+	moving.attach()
 	_open_wardrobe(sim.achieved.keys())
 	sim.achievement_unlocked.connect(func(a): _open_wardrobe([a.id]))
 	world.cat_petted.connect(func(_at): audio.play("purr"))
@@ -271,6 +277,10 @@ func _store_settings() -> void:
 	f.store_string(JSON.stringify(settings))
 	f.close()
 
+## The city map. place: the card to open at once, "next" for the place to buy or move to next.
+func open_map(place := "") -> void:
+	moving.open_map(place)
+
 func set_speed(value: int) -> void:
 	speed = value
 	world.tempo = value
@@ -323,11 +333,6 @@ func show_menu() -> void:
 	menu.visible = true
 	audio.play("ui_open")
 
-## The map of the city. Until there is one, the list of rooms.
-func open_map() -> void:
-	hud._drawer.upgrade_filter = "Rooms"
-	hud.open_tab("upgrades")
-
 func resume() -> void:
 	menu.visible = false
 	hud.visible = true
@@ -358,7 +363,7 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	_still += delta
 	if playing: _check_hold()
-	if playing and speed > 0 and (not hud.card.is_open() or _still > AWAY_AFTER):
+	if playing and speed > 0 and not moving.busy() and (not hud.card.is_open() or _still > AWAY_AFTER):
 		# A long hitch must not skip hours of game time.
 		sim.advance(minf(delta, 0.1) * HOURS_PER_SECOND[{"": speed, "slow": 1, "pause": 0}[_hold]])
 		if sim.day() != _last_day:
@@ -369,7 +374,7 @@ func _process(delta: float) -> void:
 		world.yaw_target += delta * 0.06
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed or event.echo:
+	if not event.pressed or event.echo or moving.key(event.keycode):
 		return
 	match event.keycode:
 		KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6:

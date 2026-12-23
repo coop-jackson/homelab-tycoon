@@ -12,15 +12,16 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | Left click | Select, place, pet the cat, say hello |
 | Shift + left click | Place, then buy and place another |
 | Right click | Cancel, deselect |
+| Right or middle mouse drag | Spin and tilt the camera |
 | W A S D | Pan |
-| Q, E | Rotate the camera |
+| Q, E (hold) | Spin the camera. The two round arrows on screen do the same |
 | Mouse wheel | Zoom |
-| Middle mouse drag | Look around |
 | R | Rotate furniture while placing |
 | Enter | While placing hardware: put all of it into free spots |
 | F | Look at the selected object, or at the whole room |
 | X or Delete | Put the selected object in the inventory |
-| B, I, V, L, J, U, T, M | Shop, inventory, services, leasing, jobs, upgrades, awards, finances |
+| B, I, V, J, U, T, C | Shop, boxes, services, offers, upgrades, awards, finances |
+| M | City map: buy the next place and travel there. Left, right and Enter work there too |
 | Space | Pause |
 | 1, 2, 3 | Game speed |
 | F1 to F6 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon, Autumn Breeze, Snowy Night |
@@ -37,6 +38,7 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 
 - `Edit.bat` opens the project in Godot.
 - Prices, hardware, services, problems and achievements are plain text in `data/`.
+- Places on the city map, their addresses and what is said on moving day are in `data/city.json`.
 - Clothes and colors for people are in `data/looks.json`, their lines in `data/chatter.json`.
 - `docs/CODE_GUIDE.md` explains what every folder and file does, and where to look for what.
 - `docs/DESIGN.md` holds the design and roadmap. `CHANGELOG.md` lists what changed.

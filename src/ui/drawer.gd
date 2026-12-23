@@ -4,7 +4,6 @@ extends PanelContainer
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
-const MapView := preload("res://src/ui/map_view.gd")
 const Looks := preload("res://src/core/looks.gd")
 const SpecSheet := preload("res://src/ui/spec_sheet.gd")
 const PowerPage := preload("res://src/ui/power_page.gd")
@@ -23,7 +22,7 @@ var body: VBoxContainer
 var title: Label
 var _title_icon: TextureRect
 var scroll: ScrollContainer
-var marks := {}            ## buttons the guide can point at, like "buy:mini_pc" or "filter:Rooms"
+var marks := {}            ## buttons the guide can point at, like "buy:mini_pc" or "filter:Internet"
 var _sure := {"id": "", "at": 0}     ## the button that waits for a second press
 var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
@@ -32,7 +31,7 @@ var shop_filter := "compute"
 var sheet_of := ""                 ## the machine in the shop whose data sheet is open
 var path_filter := "hosting"       ## which services are on screen
 var look_for := ""         ## a part of the next panel to scroll to
-var upgrade_filter := "Rooms"
+var upgrade_filter := "Power"
 var bulk := 1              ## how many to buy, sell or launch per click
 
 func setup(p_hud: Control, kit: UiKit) -> void:
@@ -695,72 +694,17 @@ func _tab_upgrades() -> void:
 	var tabs := HFlowContainer.new()
 	tabs.add_theme_constant_override("h_separation", 6)
 	body.add_child(tabs)
-	var parts := ["Rooms", "Power", "Internet", "Improve"]
+	var parts := ["Power", "Internet", "Improve"]
 	if _sim().room > 0: parts.append("Staff")
-	if _sim().room_data().tier >= 6: parts.append("Sites")
 	for id in parts:
 		marks["filter:" + id] = k.button(id, func(): upgrade_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == upgrade_filter else "normal")
 		if parts.size() > 4: _slim(marks["filter:" + id])
 		tabs.add_child(marks["filter:" + id])
 	match upgrade_filter:
-		"Rooms": _upgrade_rooms()
 		"Power": PowerPage.build(self)
 		"Internet": _upgrade_internet()
 		"Staff": _upgrade_staff()
 		"Improve": _upgrade_lab()
-		"Sites": _upgrade_sites()
-
-func _upgrade_sites() -> void:
-	var sim := _sim()
-	body.add_child(k.label("Small offices in other cities. Each one is good at something, and the next one costs more.", -2, "muted", false, true))
-	var card := _card()
-	var map := MapView.new()
-	map.setup(k, sim.sites)
-	card.add_child(map)
-	var rows := {}
-	map.picked.connect(func(id): if rows.has(id): scroll.ensure_control_visible(rows[id]))
-	for id in Content.sites():
-		var site: Dictionary = Content.sites()[id]
-		_offer(site.merged({"tier": 6, "blurb": site.text + " " + site.blurb}, true), sim.sites.has(id), sim.site_price(), "$", func(): sim.open_site(id))
-		rows[id] = body.get_child(-1)
-
-func _upgrade_rooms() -> void:
-	var sim := _sim()
-	var n := sim.next_room()
-	var here := _card()
-	var r := k.row()
-	here.add_child(r)
-	r.add_child(k.icon("house", 20, "accent"))
-	r.add_child(k.label(sim.room_data().name, 1, "text", true))
-	r.add_child(k.gap())
-	r.add_child(k.label("You are here", -2, "muted"))
-	if n.is_empty():
-		body.add_child(k.label("There is no bigger building in town. Other cities have offices, though. See Sites.", -2, "muted", false, true))
-	else:
-		var v := _card()
-		v.add_child(k.label(n.name, 3, "text", true))
-		v.add_child(k.label(n.blurb, -2, "muted", false, true))
-		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 12)
-		v.add_child(flow)
-		flow.add_child(k.chip("move", "%d x %d tiles" % [n.size[0], n.size[1]]))
-		flow.add_child(k.chip("zap", with_unit(n.power * (1.0 + sim.perk("power_boost")), "W")))
-		flow.add_child(k.chip("thermometer", with_unit(n.cooling, "W") + " cooling"))
-		flow.add_child(k.chip("dollar-sign", "%s/day rent" % Sim.commas(n.rent)))
-		if n.power_price != sim.room_data().power_price:
-			flow.add_child(k.chip("zap", "Power costs $%s a day per kW" % Sim.commas(n.power_price)))
-		if not sim.units.is_empty() or not sim.leases.is_empty():
-			var after := k.label("", -2, "text", true, true)
-			v.add_child(after)
-			_live.append(func():
-				var net := sim.net_after_move()
-				after.visible = sim.incidents.is_empty()     # An outage would make it look far worse than it is.
-				after.text = "Your lab would earn about $%s a day there." % Sim.commas(net) if net >= 0.0 else "Your lab would lose about $%s a day there. Earn a little more first." % Sim.commas(-net)
-				after.add_theme_color_override("font_color", k.c("good" if net >= 0.0 else "bad")))
-		var b := k.button("Move in for $%s" % Sim.commas(n.price), func(): sim.move_room(), "accent")
-		_afford(b, n.price)
-		marks["room"] = b
-		v.add_child(b)
 
 func _upgrade_internet() -> void:
 	var sim := _sim()

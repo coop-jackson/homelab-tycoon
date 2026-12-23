@@ -114,6 +114,10 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `rooms.gd` | Walls, floor and windows of all rooms, and the decoration of the bedroom, garage and basement |
 | `rooms_late.gd` | Decoration of the office suite, the warehouse and the data center |
 | `rooms_styled.gd` | What the room designs (Den, Loft, Toybox) change in the later rooms |
+| `city_model.gd` | The city on the map as a 3D model |
+| `city_parts.gd` | Houses, towers and trees for it |
+| `road_model.gd` | The road of the ride, the taxi and the trucks |
+| `stage.gd` | A 3D picture with its own light, for the map and the ride |
 | `styles.gd` | The list of room designs and lights with their colors |
 | `atmosphere.gd` | Rain, dust, sunbeams, snow, fog and picture quality |
 | `daylight.gd` | Evening, night and morning |
@@ -143,6 +147,11 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `event_card.gd` | The card in the middle of the screen for story events |
 | `bubbles.gd` | Speech bubbles |
 | `effects.gd` | Money pops, name tags at the mouse, fading between rooms |
+| `moving.gd` | Runs the city map, the ride and the welcome in the right order |
+| `city_map.gd` | The city map: places to buy, and offices in other cities |
+| `travel.gd` | The ride to a new place |
+| `arrival.gd` | The welcome in a new room |
+| `confetti.gd` | Paper in the air |
 | `character_editor.gd` | Dressing the character |
 | `settings_panel.gd` | Sound and picture settings |
 | `map_view.gd` | The world map with your offices in other cities |
@@ -159,6 +168,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `decor.json` | Decor and how much comfort it gives |
 | `services.json` | What you can sell: services, leases and gigs, with prices and demand |
 | `specialties.json` | The choices when a line of business levels up |
+| `city.json` | Places on the city map, addresses, and what is said on moving day |
 | `rooms.json` | The six rooms: size, price, power, cooling, how often things break |
 | `upgrades.json` | Internet plans and lab upgrades |
 | `staff.json` | Employees and their wages |
@@ -189,6 +199,11 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `decor_water.gdshader` | The fish tank and other water |
 | `ground.gdshader` | The soft background under the room |
 | `marker.gdshader` | The glowing free spots while placing |
+| `city.gdshader`, `city_water.gdshader` | Houses, streets and the river of the city |
+| `backdrop.gdshader` | The sky behind the ride |
+| `iris.gdshader` | The circle that opens and closes between two scenes |
+| `shine.gdshader` | Light of street lamps and headlights |
+| `sketch.gdshader` | The pencil look of the map in the notebook design |
 | `finish.gdshader` | The last touch on the picture: darker corners, color balance |
 
 ### `assets/`, `scenes/`, `tools/`, `docs/`

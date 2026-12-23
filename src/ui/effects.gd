@@ -110,6 +110,7 @@ func pop(text: String, at: Vector2, color: String) -> void:
 # --- Moving to another room -----------------------------------------------------------------------
 
 func _enter_room(room: Dictionary) -> void:
+	if not is_visible_in_tree(): return      # The ride and its welcome already do this, see moving.gd.
 	var cover := ColorRect.new()
 	cover.color = Color(world.style.bg_bottom)
 	cover.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
