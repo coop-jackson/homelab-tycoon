@@ -475,8 +475,10 @@ func _surfaces(sim: Sim) -> void:
 	var over := InputEventMouseMotion.new()
 	over.position = price.get_global_rect().get_center() - Vector2(0, 90)
 	over.global_position = over.position
-	root.push_input(over, true)
-	await create_timer(0.4).timeout
+	# A new cursor sends a move of its own, which has no real mouse behind it here. So move twice.
+	for n in 2:
+		root.push_input(over, true)
+		await create_timer(0.4).timeout
 	await frames(2)
 	check(wall.get_shader_parameter("kind") == 30 and sim.painter.used("wall") == "", "a wallpaper is held up against the wall")
 	over.position = Vector2(700, 60)

@@ -23,8 +23,11 @@ static func build(drawer: Control, part: String) -> void:
 	var world: Control = drawer.hud.world
 	drawer._live.append(func():
 		var at: Control = drawer.get_viewport().gui_get_hovered_control()
+		var mouse: Vector2 = drawer.get_viewport().get_mouse_position()
+		# After the page was built again nothing is hovered until the mouse moves. Then its place counts.
+		var still: bool = at == null and drawer.scroll.get_global_rect().has_point(mouse)
 		for id in cards:
-			if at and (at == cards[id] or cards[id].is_ancestor_of(at)):
+			if (at and (at == cards[id] or cards[id].is_ancestor_of(at))) or (still and cards[id].get_global_rect().has_point(mouse)):
 				world.try_on(part, id)
 				return
 		world.stop_trying())
