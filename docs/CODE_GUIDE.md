@@ -30,7 +30,7 @@ The game has three layers and one file that connects them.
 - **The room and the interface never change numbers themselves.** They call a function of the rules, for
   example `sim.buy("nas")`, and draw what comes out.
 - **Numbers and texts are not in the code.** They are in `data/`, so balancing the game means editing text files.
-- **Almost nothing is an image file.** Furniture, rooms, people and patterns are built from simple shapes by code.
+- **Almost nothing is an image file.** Furniture, rooms, people, streets and patterns are built from simple shapes by code.
 
 ## What happens when you click
 
@@ -142,7 +142,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | File | What it does |
 |---|---|
 | `hud.gd` | The screen during the game: money, meters, main buttons, problem cards, messages |
-| `drawer.gd` | The side panel with all its pages: Shop, Services, Upgrades, Finances and so on |
+| `drawer.gd` | The side panel with all its pages: Shop, Services, Offers, Upgrades, Finances, Awards |
 | `spec_sheet.gd` | The data sheet of a machine and its better parts |
 | `power_page.gd` | The page about power: grid, solar panels, batteries |
 | `menu.gd` | Title screen, pause menu, list of worlds, new world, album |
@@ -247,6 +247,10 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | see how income is calculated | `income()` in `src/core/sim.gd` |
 | see how many customers come | `market()` in `src/core/sim.gd` |
 | add a computer | an entry in `data/hardware.json`, and its shape in `src/world/models.gd` |
+| add a better part for a machine | an entry in `data/parts.json`. No code needed |
+| add a solar panel or generator | an entry in `data/power.json`, and its shape in `src/world/power_models.gd` |
+| change what stands around a room | `src/world/outside_places.gd` |
+| change when a button appears | `data/steps.json` |
 | add a story event | an entry in `data/events.json`. No code needed |
 | change a goal | `data/goals.json` |
 | change what a button does | search its text in `src/ui/drawer.gd` or `src/ui/hud.gd` |

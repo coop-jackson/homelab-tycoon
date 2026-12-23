@@ -420,7 +420,8 @@ func toggle_tab(tab: String) -> void:
 
 func open_tab(tab: String) -> void:
 	var was_open := _open_tab != ""
-	if tab == "inventory": _drawer.shop_filter = "boxes"
+	# The very first time, what you already have is all that matters.
+	if tab == "inventory" or (tab == "shop" and sim.devices.is_empty() and not sim.inventory.is_empty()): _drawer.shop_filter = "boxes"
 	elif tab == "leasing": _drawer.look_for = "tenants"
 	tab = INSIDE.get(tab, tab)
 	_news.erase(tab)
