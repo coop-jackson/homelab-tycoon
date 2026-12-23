@@ -12,8 +12,6 @@ const ART := preload("res://shaders/art.gdshader")
 const GOLD := Color("#e6b04a", 0.4)
 const DIAL := Vector3(0, 1.36, 0.165)      ## the middle of the clock face
 const GLOBE := Vector3(0, 0.62, 0)
-## Where people sit on the fixed designs, and how high.
-const SEATS := {"egg_chair": 0.33, "keycap_stool": 0.4, "cloud_sofa": 0.3, "chair": 0.33, "stool": 0.4}
 
 static func build(k: Kit, type: String, n: Node3D, s: Sculpt, on: bool, more: Array) -> void:
 	var info: Dictionary = Content.item(type) if not type in ["clock_hour", "clock_minute", "pendulum", "globe_ball"] else {}
@@ -164,7 +162,7 @@ static func _chair(k: Kit, n: Node3D, s: Sculpt, r: RandomNumberGenerator, pal: 
 	var cloth: Color = pal[2 + r.randi() % 4]
 	var second: Color = pal[2 + r.randi() % 4]
 	_legs(s, r, 0.2, 0.3, pal[1] if r.randf() < 0.5 else k.color("wood2"))
-	s.ball(Vector3(0, 0.25, 0.03), Vector3(0.36, 0.085, 0.34), cloth, Vector3.ZERO, 4.5, true)
+	s.ball(Vector3(0, 0.25, -0.01), Vector3(0.36, 0.085, 0.32), cloth, Vector3.ZERO, 4.5, true)
 	match r.randi() % 4:
 		0:         # one round shell
 			s.ball(Vector3(0, 0.6, -0.27), Vector3(0.37, 0.36, 0.085), cloth, Vector3(-0.18, 0, 0), 2.6, true)
@@ -174,7 +172,7 @@ static func _chair(k: Kit, n: Node3D, s: Sculpt, r: RandomNumberGenerator, pal: 
 		2:         # upright slats
 			for i in 5: s.limb(Vector3(-0.28 + i * 0.14, 0.26, -0.27), Vector3(-0.32 + i * 0.16, 0.86 + 0.05 * sin(i * PI / 4), -0.37), 0.024, 0.02, second if i % 2 else cloth)
 			s.limb(Vector3(-0.34, 0.87, -0.372), Vector3(0.34, 0.87, -0.372), 0.034, 0.034, cloth)
-			s.ball(Vector3(0, 0.34, 0.03), Vector3(0.3, 0.05, 0.28), second, Vector3.ZERO, 3.5, true)
+			s.ball(Vector3(0, 0.325, 0.0), Vector3(0.31, 0.03, 0.28), second, Vector3.ZERO, 3.5, true)
 		_:         # wings
 			s.ball(Vector3(0, 0.62, -0.27), Vector3(0.33, 0.38, 0.085), cloth, Vector3(-0.12, 0, 0), 3.6, true)
 			for x in [-1.0, 1.0]: s.ball(Vector3(x * 0.33, 0.62, -0.16), Vector3(0.055, 0.27, 0.15), cloth, Vector3(-0.1, x * 0.25, 0), 2.8, true)

@@ -44,7 +44,11 @@
   {"id": "five_stars",   "name": "Five Stars",          "text": "Six reviews in a row, all of them perfect.", "stat": "stars",            "goal": 5,      "reward": 200},
   {"id": "debt_free",    "name": "Paid in Full",        "text": "Pay back a loan.",                          "stat": "loans_paid",       "goal": 1,      "reward": 100},
   {"id": "homely",       "name": "Home, Sweet Homelab",  "text": "Reach 10 comfort.",                         "stat": "comfort",          "goal": 10,     "reward": 40},
-  {"id": "cozy",         "name": "Certified Cozy",      "text": "Reach 50 comfort.",                         "stat": "comfort",          "goal": 50,     "reward": 1500},
-  {"id": "collector",    "name": "One of Each",         "text": "Own 12 different pieces of decor.",         "stat": "decor_kinds",      "goal": 12,     "reward": 20000},
-  {"id": "schrodinger",  "name": "Both On and Off",     "text": "Own a quantum computer.",                   "stat": "own:quantum",      "goal": 1,      "reward": 0}
+  {"id": "cozy",         "name": "Certified Cozy",      "text": "Reach 60 comfort.",                         "stat": "comfort",          "goal": 60,     "reward": 600},
+  {"id": "collector",    "name": "One of Each",         "text": "Own 36 different things from the decor shop.", "stat": "decor_kinds",   "goal": 36,     "reward": 20000},
+  {"id": "schrodinger",  "name": "Both On and Off",     "text": "Own a quantum computer.",                   "stat": "own:quantum",      "goal": 1,      "reward": 0},
+  {"id": "first_picture", "name": "Something for the Wall", "text": "Hang up a painting.", "stat": "pictures_hung", "goal": 1, "reward": 20},
+  {"id": "museum", "name": "Small Museum", "text": "Have 8 paintings on the walls at once.", "stat": "pictures_hung", "goal": 8, "reward": 300},
+  {"id": "one_of_one", "name": "One of One", "text": "Buy 5 things that exist only once.", "stat": "uniques", "goal": 5, "reward": 500},
+  {"id": "masterpiece", "name": "Good Eye", "text": "Buy a masterpiece.", "stat": "masterpieces", "goal": 1, "reward": 1000}
 ]

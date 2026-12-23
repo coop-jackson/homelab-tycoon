@@ -542,7 +542,7 @@ func _service_card(id: String) -> void:
 		var n: int = sim.units.get(id, 0)
 		var wanted: int = sim.wanted_units(id)
 		more.visible = wanted > maxi(bulk, 2) and n > 0
-		more.text = "Launch %d, all of them would sell" % wanted
+		more.text = "Launch %d" % wanted
 		fill.visible = n > 0
 		minus.visible = n > 0
 		count.visible = n > 0

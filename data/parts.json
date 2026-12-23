@@ -11,7 +11,7 @@
     "Built":     "The year it left the factory. Old gear works fine, it just eats more power for the same work."
   },
   "kinds": {
-    "ram":    {"name": "More Memory",      "row": "Memory",       "icon": "cpu",         "effect": {"cores": 1.25}, "text": "+25% cores. One machine runs more things side by side."},
+    "ram":    {"name": "More Memory",      "row": "Memory",       "icon": "cpu",         "effect": {"cores": 1.25}, "text": "+25% cores."},
     "cpu":    {"name": "Newer Processors", "row": "Processor",    "icon": "cpu",         "effect": {"cores": 1.35, "watts": 1.08}, "text": "+35% cores for 8% more power."},
     "ssd":    {"name": "Fast Drives",      "row": "Drives",       "icon": "hard-drive",  "effect": {"cores": 1.1, "tb": 1.5}, "text": "+50% storage and +10% cores. Nobody waits for a spinning disk anymore."},
     "drives": {"name": "Bigger Drives",    "row": "Drives",       "icon": "hard-drive",  "effect": {"tb": 1.4}, "text": "+40% storage in the same box."},

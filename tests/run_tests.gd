@@ -354,7 +354,7 @@ func _init() -> void:
 	check(is_equal_approx(s.stat("comfort"), 7.5), "a second one counts half")
 	s.jobs = [{"kind": "errand", "label": "Test", "total": 100.0, "left": 100.0, "ref": 0, "pay": 0}]
 	s._step_jobs(10.0)
-	check(is_equal_approx(s.jobs[0].left, 100.0 - 10.0 * 1.015), "comfort speeds up your own work")
+	check(is_equal_approx(s.jobs[0].left, 100.0 - 10.0 * (1.0 + 7.5 / 600.0)), "comfort speeds up your own work")
 	var twin := Sim.new(1)
 	twin.from_save(JSON.parse_string(JSON.stringify(s.to_save())))
 	check(is_equal_approx(twin.stat("comfort"), 7.5), "decor survives saving")

@@ -31,9 +31,9 @@ const USES := {
 	"fountain": [{"act": "toss", "look": Vector3(0, 0.3, 0.9), "seconds": [4, 6]}],
 	"statue": [{"act": "look", "look": Vector3(0, 0.9, 0.4), "seconds": [5, 8]}],
 	"ping_pong": [{"act": "rally", "at": Vector3(-1.2, 0, 0.1), "look": Vector3(0, 0.7, 0), "seconds": [18, 30]}],
-	"egg_chair": [{"seat": Vector3(0, 0.33, 0.1), "from": Vector3(0, 0, 1)}],
-	"keycap_stool": [{"seat": Vector3(0, 0.4, 0.02), "from": Vector3(0, 0, 1)}],
-	"cloud_sofa": [{"seat": Vector3(-0.38, 0.33, 0.1), "from": Vector3(-0.5, 0, 1)}, {"seat": Vector3(0.38, 0.33, 0.1), "from": Vector3(0.5, 0, 1)}],
+	"egg_chair": [{"seat": Vector3(0, 0.35, 0.16), "from": Vector3(0, 0, 1)}],
+	"keycap_stool": [{"seat": Vector3(0, 0.43, 0.19), "from": Vector3(0, 0, 1)}],
+	"cloud_sofa": [{"seat": Vector3(-0.38, 0.35, 0.18), "from": Vector3(-0.5, 0, 1)}, {"seat": Vector3(0.38, 0.35, 0.18), "from": Vector3(0.5, 0, 1)}],
 	"piano": [{"act": "play", "at": Vector3(0, 0, 0.55), "look": Vector3(0, 0.74, 0.09), "seconds": [12, 22]}],
 	"marble_cat": [{"act": "look", "look": Vector3(0, 0.8, 0.3), "seconds": [5, 8]}],
 	"golden_server": [{"act": "look", "look": Vector3(0, 0.7, 0.3), "seconds": [6, 10]}],
@@ -44,8 +44,8 @@ const USES := {
 }
 ## The same for pieces from the gallery, by what kind of thing they are.
 const KINDS := {
-	"chair": [{"seat": Vector3(0, 0.33, 0.08), "from": Vector3(0, 0, 1)}],
-	"stool": [{"seat": Vector3(0, 0.4, 0.02), "from": Vector3(0, 0, 1)}],
+	"chair": [{"seat": Vector3(0, 0.33, 0.15), "from": Vector3(0, 0, 1)}],
+	"stool": [{"seat": Vector3(0, 0.41, 0.18), "from": Vector3(0, 0, 1)}],
 	"sculpture": [{"act": "look", "look": Vector3(0, 0.75, 0.3), "seconds": [5, 9]}],
 	"vase": [{"act": "look", "look": Vector3(0, 0.5, 0.3), "seconds": [3, 6]}],
 	"planter": [{"act": "water", "look": Vector3(0, 0.45, 0.3), "seconds": [4, 7]}],

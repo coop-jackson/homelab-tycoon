@@ -1217,6 +1217,7 @@ func buy_unique(type: String) -> bool:
 	gallery.erase(type)
 	_give(type)
 	stats.uniques = int(stats.get("uniques", 0)) + 1
+	if Content.item(type).get("rank", 0) == 2: stats.masterpieces = int(stats.get("masterpieces", 0)) + 1
 	economy_changed.emit()
 	return true
 
@@ -1465,7 +1466,7 @@ func stat(key: String) -> float:
 		"rack_servers": return sums().rack_servers
 		"owned_mini_pc": return sums().types.get("mini_pc", 0)
 		"comfort": return sums().comfort
-		"decor_kinds": return sums().types.keys().filter(Content.is_decor).size()
+		"decor_kinds": return sums().types.keys().filter(func(t): return Content.decor().has(t)).size()
 		"best_path":
 			return ["hosting", "storage", "ai", "leasing"].map(path_level).max()
 		"worst_path":

@@ -1,6 +1,6 @@
 {
-  "comfort": {"per_percent": 5, "most": 0.1, "again": 0.5,
-    "ranks": [[0, "Bare walls"], [1, "A first touch"], [10, "Homely"], [25, "Cozy"], [50, "Pure comfort"], [100, "Never leaving"]]},
+  "comfort": {"per_percent": 6, "most": 0.1, "again": 0.5,
+    "ranks": [[0, "Bare walls"], [1, "A first touch"], [10, "Homely"], [30, "Cozy"], [60, "Pure comfort"], [120, "Never leaving"]]},
 
   "items": {
     "big_plant":     {"name": "Big Leafy Plant", "size": [1, 1], "height": 1.25, "price": 28, "tier": 1, "comfort": 3,
