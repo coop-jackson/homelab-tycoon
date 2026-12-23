@@ -7,6 +7,7 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Drawer := preload("res://src/ui/drawer.gd")
 const Effects := preload("res://src/ui/effects.gd")
 const EventCard := preload("res://src/ui/event_card.gd")
+const Layouts := preload("res://src/ui/layouts.gd")
 
 signal speed_requested(speed: int)
 signal menu_requested
@@ -23,6 +24,7 @@ var k: UiKit
 var speed := 1
 
 var card: EventCard          ## story events and notes; the game waits while it is open
+var drawer_side := 1.0       ## 1 when the side panel opens on the right, -1 on the left
 var _drawer: Drawer
 var _money: Label
 var _net: Label
@@ -38,6 +40,7 @@ var _goal_hint: Label
 var _alerts: VBoxContainer
 var _alert_scroll: ScrollContainer
 var _alerts_dirty := false
+var _alert_floor := 14.0   ## free space the problem list leaves at the bottom of the screen
 var _buffs: HFlowContainer
 var _buff_key := ""
 var _job_box: Control
@@ -113,159 +116,7 @@ func _build() -> void:
 	add_child(effects)
 	effects.setup(sim, world, k)
 
-	# Left column.
-	var left := k.col(12)
-	left.position = Vector2(18, 18)
-	left.custom_minimum_size.x = 268
-	left.size = Vector2(268, 0)
-	add_child(left)
-
-	var cash := k.panel("panel", 14)
-	cash.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	cash.tooltip_text = "Open finances (M)"
-	cash.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("finance"))
-	left.add_child(cash)
-	var cv := k.col(0)
-	cash.add_child(cv)
-	var cr := k.row()
-	cv.add_child(cr)
-	_money = k.label("$0", 17, "text", true)
-	cr.add_child(_money)
-	cr.add_child(k.gap())
-	_change = k.label("", 0, "good", true)
-	_change.modulate.a = 0.0
-	cr.add_child(_change)
-	_net = k.label("", 0, "good", true)
-	cv.add_child(_net)
-	_why = k.row(6)
-	cv.add_child(_why)
-	_why.add_child(k.icon("triangle-alert", 15, "bad"))
-	_why_text = k.label("", -3, "bad")
-	_why.add_child(_why_text)
-
-	var stats := k.panel("panel", 14)
-	left.add_child(stats)
-	var sv := k.col(8)
-	stats.add_child(sv)
-	_meter(sv, "cores", "cpu", "Cores", "Processor power. Services and tenants use it up.")
-	_meter(sv, "tb", "hard-drive", "Storage", "Space for files, in terabytes.")
-	_meter(sv, "gpu", "gpu", "GPUs", "Needed for AI and rendering work.")
-	_meter(sv, "mbps", "wifi", "Network", "Your internet plan, shared by everything you sell.")
-	_meter(sv, "power", "zap", "Power", "Going over 85% risks tripping the breaker.")
-	_meter(sv, "heat", "thermometer", "Heat", "More heat than cooling slows the lab and causes overheating.")
-	_meter(sv, "rep", "star", "Reputation", "Rises while everything works. Brings customers and tenants.")
-
-	_buffs = HFlowContainer.new()
-	_buffs.add_theme_constant_override("h_separation", 6)
-	_buffs.add_theme_constant_override("v_separation", 6)
-	_buffs.mouse_filter = MOUSE_FILTER_IGNORE
-	_buff_key = ""
-	_buffs.visible = false
-	left.add_child(_buffs)
-
-	_goal_box = k.panel("panel", 13)
-	left.add_child(_goal_box)
-	var gr := k.row(10)
-	_goal_box.add_child(gr)
-	var flag := k.icon("flag", 20, "accent")
-	flag.size_flags_vertical = SIZE_SHRINK_BEGIN
-	gr.add_child(flag)
-	var gv := k.col(2)
-	gr.add_child(gv)
-	_goal_text = k.label("", -1, "text", true, true)
-	gv.add_child(_goal_text)
-	_goal_hint = k.label("", -3, "muted", false, true)
-	gv.add_child(_goal_hint)
-
-	_alert_scroll = ScrollContainer.new()
-	_alert_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left.add_child(_alert_scroll)
-	_alerts = k.col(8)
-	_alert_scroll.add_child(_alerts)
-
-	# Clock and speed, top right.
-	var time := k.panel("panel", 8)
-	time.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	time.grow_horizontal = GROW_DIRECTION_BEGIN
-	time.position = Vector2(-18, 18)
-	time.offset_right = -18
-	time.offset_top = 18
-	add_child(time)
-	var tr := k.row(4)
-	time.add_child(tr)
-	_clock = k.label("", 0, "text", true)
-	_clock.custom_minimum_size.x = 128
-	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tr.add_child(_clock)
-	for i in 4:
-		var b := k.button(["", "1x", "2x", "4x"][i], func(): speed_requested.emit(i), "ghost", "pause" if i == 0 else "", ["Pause (Space)", "Normal speed (1)", "Fast (2)", "Fastest (3)"][i])
-		_speed_buttons.append(b)
-		tr.add_child(b)
-	tr.add_child(k.button("", func(): menu_requested.emit(), "ghost", "menu", "Menu (Esc)"))
-
-	# Current job, top center.
-	_job_box = k.panel("panel", 10)
-	_job_box.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	_job_box.grow_horizontal = GROW_DIRECTION_BOTH
-	_job_box.offset_top = 18
-	_job_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("jobs"))
-	add_child(_job_box)
-	var jv := k.col(5)
-	jv.custom_minimum_size.x = 290
-	_job_box.add_child(jv)
-	var jr := k.row(8)
-	jv.add_child(jr)
-	jr.add_child(k.icon("wrench", 17, "accent"))
-	_job_text = k.label("", -2)
-	jr.add_child(_job_text)
-	_job_bar = k.bar("accent", 5)
-	_job_bar.warn_at = 9.0
-	jv.add_child(_job_bar)
-
-	# Dock, bottom center.
-	var dock := k.panel("panel", 8)
-	dock.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
-	dock.grow_horizontal = GROW_DIRECTION_BOTH
-	dock.grow_vertical = GROW_DIRECTION_BEGIN
-	dock.offset_bottom = -18
-	add_child(dock)
-	var dr := k.row(4)
-	dock.add_child(dr)
-	for d in DOCK:
-		dr.add_child(_dock_button(d[0], d[1], d[2]))
-
-	# Placement help and short messages sit above the dock.
-	var stack := k.col(8)
-	stack.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
-	stack.grow_horizontal = GROW_DIRECTION_BOTH
-	stack.grow_vertical = GROW_DIRECTION_BEGIN
-	stack.offset_bottom = -112
-	stack.alignment = BoxContainer.ALIGNMENT_END
-	add_child(stack)
-	_toasts = k.col(6)
-	stack.add_child(_toasts)
-	_place_bar = k.panel("accent", 10)
-	_place_bar.size_flags_horizontal = SIZE_SHRINK_CENTER
-	_place_bar.mouse_filter = MOUSE_FILTER_IGNORE     # The room behind it stays clickable.
-	stack.add_child(_place_bar)
-	_place_text = k.label("", -1, "on_accent", true)
-	_place_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place_bar.add_child(_place_text)
-	_place_bar.visible = false
-
-	# Side panel.
-	_drawer = Drawer.new()
-	_drawer.setup(self, k)
-	_drawer.anchor_left = 1.0
-	_drawer.anchor_right = 1.0
-	_drawer.anchor_bottom = 1.0
-	_drawer.offset_left = -448
-	_drawer.offset_right = -18
-	_drawer.offset_top = 88
-	_drawer.offset_bottom = -18
-	_drawer.visible = false
-	_drawer.close_pressed.connect(close_tab)
-	add_child(_drawer)
+	Layouts.build(self, k.design)
 
 	card = EventCard.new()
 	add_child(card)
@@ -277,52 +128,228 @@ func _build() -> void:
 	_refresh_numbers()
 	set_speed(speed)
 
-func _meter(parent: Control, id: String, icon_name: String, text: String, tip: String) -> void:
+## compact: one line without a panel, for bars.
+func part_cash(compact := false) -> Control:
+	var f := k.frame("Wallet", "dollar-sign", "panel", 14) if not compact else {"panel": k.row(12), "body": null}
+	var p: Control = f.panel
+	p.mouse_filter = MOUSE_FILTER_STOP
+	p.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	p.tooltip_text = "Open finances (M)"
+	p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("finance"))
+	_money = k.label("$0", 9 if compact else 17, "text", true)
+	_net = k.label("", -1 if compact else 0, "good", true)
+	_change = k.label("", 0, "good", true)
+	_change.modulate.a = 0.0
+	_why = k.row(6)
+	_why.add_child(k.icon("triangle-alert", 15, "bad"))
+	_why_text = k.label("", -3, "bad")
+	_why.add_child(_why_text)
+	if compact:
+		_money.custom_minimum_size.x = 92
+		p.add_child(_money)
+		var v := k.col(0)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.custom_minimum_size.x = 118
+		p.add_child(v)
+		v.add_child(_net)
+		v.add_child(_why)
+		_change.visible = false
+		p.add_child(_change)
+		return p
+	var body: VBoxContainer = f.body
+	body.add_theme_constant_override("separation", 0)
+	var r := k.row()
+	body.add_child(r)
+	r.add_child(_money)
+	r.add_child(k.gap())
+	r.add_child(_change)
+	body.add_child(_net)
+	body.add_child(_why)
+	return p
+
+const METERS := [["cores", "cpu", "Cores", "Processor power. Services and tenants use it up."],
+	["tb", "hard-drive", "Storage", "Space for files, in terabytes."],
+	["gpu", "gpu", "GPUs", "Needed for AI and rendering work."],
+	["mbps", "wifi", "Network", "Your internet plan, shared by everything you sell."],
+	["power", "zap", "Power", "Going over 85% risks tripping the breaker."],
+	["heat", "thermometer", "Heat", "More heat than cooling slows the lab and causes overheating."],
+	["rep", "star", "Reputation", "Rises while everything works. Brings customers and tenants."]]
+
+func part_meters(compact := false) -> Control:
+	if compact:
+		var r := k.row(14)
+		for m in METERS: _meter(r, m, true)
+		return r
+	var f := k.frame("Lab monitor", "cpu", "panel", 14)
+	f.body.add_theme_constant_override("separation", 8)
+	for m in METERS: _meter(f.body, m, false)
+	return f.panel
+
+func part_buffs() -> Control:
+	_buffs = HFlowContainer.new()
+	_buffs.add_theme_constant_override("h_separation", 6)
+	_buffs.add_theme_constant_override("v_separation", 6)
+	_buffs.mouse_filter = MOUSE_FILTER_IGNORE
+	_buff_key = ""
+	_buffs.visible = false
+	return _buffs
+
+func part_goal() -> Control:
+	_goal_box = k.panel("note", 13)
+	k.tilt(_goal_box, -0.9)
+	var r := k.row(10)
+	_goal_box.add_child(r)
+	var flag := k.icon("flag", 20, "accent")
+	flag.size_flags_vertical = SIZE_SHRINK_BEGIN
+	r.add_child(flag)
+	var v := k.col(2)
+	r.add_child(v)
+	_goal_text = k.label("", -1, "text", true, true)
+	v.add_child(_goal_text)
+	_goal_hint = k.label("", -3, "muted", false, true)
+	v.add_child(_goal_hint)
+	return _goal_box
+
+func part_alerts(space_below: float) -> Control:
+	_alert_floor = space_below
+	_alert_scroll = ScrollContainer.new()
+	_alert_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_alerts = k.col(8)
+	_alert_scroll.add_child(_alerts)
+	return _alert_scroll
+
+func part_time(framed := true, menu_button := true) -> Control:
+	var r := k.row(4)
+	_clock = k.label("", 0, "text", true)
+	_clock.custom_minimum_size.x = 128
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r.add_child(_clock)
+	for i in 4:
+		var b := k.button(["", "1x", "2x", "4x"][i], func(): speed_requested.emit(i), "ghost", "pause" if i == 0 else "", ["Pause (Space)", "Normal speed (1)", "Fast (2)", "Fastest (3)"][i])
+		_speed_buttons.append(b)
+		r.add_child(b)
+	if menu_button:
+		r.add_child(k.button("", func(): menu_requested.emit(), "ghost", "menu", "Menu (Esc)"))
+	if not framed:
+		return r
+	var p := k.panel("panel", 8)
+	p.add_child(r)
+	return p
+
+func part_job() -> Control:
+	var f := k.frame("Working on it", "wrench", "panel", 10)
+	_job_box = f.panel
+	_job_box.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: open_tab("jobs"))
+	var v: VBoxContainer = f.body
+	v.add_theme_constant_override("separation", 5)
+	v.custom_minimum_size.x = 290
+	var r := k.row(8)
+	v.add_child(r)
+	if not f.titled:
+		r.add_child(k.icon("wrench", 17, "accent"))
+	_job_text = k.label("", -2)
+	r.add_child(_job_text)
+	_job_bar = k.bar("accent", 5)
+	_job_bar.warn_at = 9.0
+	v.add_child(_job_bar)
+	return _job_box
+
+## Placement help and short messages.
+func part_messages() -> Control:
+	var stack := k.col(8)
+	stack.alignment = BoxContainer.ALIGNMENT_END
+	_toasts = k.col(6)
+	stack.add_child(_toasts)
+	_place_bar = k.panel("accent", 10)
+	_place_bar.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_place_bar.mouse_filter = MOUSE_FILTER_IGNORE     # The room behind it stays clickable.
+	stack.add_child(_place_bar)
+	_place_text = k.label("", -1, "on_accent", true)
+	_place_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place_bar.add_child(_place_text)
+	_place_bar.visible = false
+	return stack
+
+func make_drawer() -> Control:
+	_drawer = Drawer.new()
+	_drawer.setup(self, k)
+	_drawer.visible = false
+	_drawer.close_pressed.connect(close_tab)
+	return _drawer
+
+func _meter(parent: Control, info: Array, compact: bool) -> void:
+	var id: String = info[0]
 	var v := k.col(3)
-	v.tooltip_text = tip
+	v.tooltip_text = info[3] if not compact else "%s. %s" % [info[2], info[3]]
 	v.mouse_filter = MOUSE_FILTER_PASS
 	parent.add_child(v)
-	var r := k.row(7)
+	var r := k.row(5 if compact else 7)
 	v.add_child(r)
-	var ic := k.icon(icon_name, 17, "muted")
+	var ic := k.icon(info[1], 17, "muted")
 	r.add_child(ic)
-	r.add_child(k.label(text, -2))
+	if compact:
+		v.custom_minimum_size.x = 84
+		v.size_flags_horizontal = SIZE_SHRINK_BEGIN
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+	else:
+		r.add_child(k.label(info[2], -2))
 	r.add_child(k.gap())
 	var value := k.label("", -2, "muted")
 	r.add_child(value)
 	var b := k.bar("meter" if id != "rep" else "good", 6)
 	b.warn_at = {"power": 0.85, "heat": 1.0, "rep": 9.0}.get(id, 1.0)
 	v.add_child(b)
-	_meters[id] = {"box": v, "value": value, "bar": b, "icon": ic, "icon_name": icon_name, "bad": false}
+	_meters[id] = {"box": v, "value": value, "bar": b, "icon": ic, "icon_name": info[1], "bad": false, "compact": compact}
 
-func _dock_button(tab: String, icon_name: String, text: String) -> Button:
-	var b := k.button("", func(): toggle_tab(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])] if KEYS.has(tab) else text)
-	b.custom_minimum_size = Vector2(88, 64)
+## entry is one line of DOCK. shape: tile (icon over text), task (side by side), rail (icon only),
+## index (a colored tab at the screen edge).
+func dock_button(entry: Array, shape: String, color := Color.WHITE) -> Button:
+	var tab: String = entry[0]
+	var text: String = entry[2]
+	var b := k.button("", func(): toggle_tab(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])])
+	b.custom_minimum_size = {"tile": Vector2(88, 64), "task": Vector2(118, 46), "rail": Vector2(50, 50), "index": Vector2(84, 74)}[shape]
 	b.toggle_mode = true
 	var on := k.box("panel2", 9, 6)
-	b.add_theme_stylebox_override("pressed", on)
-	b.add_theme_stylebox_override("hover_pressed", on)
-	var v := k.col(2)
+	if shape == "task":
+		on.border_width_bottom = 3
+		on.border_color = k.c("accent")
+	for state in ["pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, on)
+	var ink := "text"
+	if shape == "index":
+		ink = "#38322c"
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			var st := StyleBoxFlat.new()
+			st.bg_color = color.lightened(0.18) if state == "hover" else color
+			st.corner_radius_top_right = 12
+			st.corner_radius_bottom_right = 12
+			st.shadow_size = 5
+			st.shadow_color = Color(0, 0, 0, 0.16)
+			# The open tab reaches further under the page.
+			st.expand_margin_left = 12 if "pressed" in state else 0
+			b.add_theme_stylebox_override(state, st)
+	var v: BoxContainer = k.col(2) if shape != "task" else k.row(8)
 	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	b.add_child(v)
-	var i := k.icon(icon_name, 25, "text")
+	var i := k.icon(entry[1], 25 if shape != "task" else 21, ink)
 	i.size_flags_horizontal = SIZE_SHRINK_CENTER
 	v.add_child(i)
-	var l := k.label(text, -3, "text")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
+	if shape != "rail":
+		var l := k.label(text, -3 if shape != "task" else -2, ink)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
 	var dot := k.label("", -5, "on_accent", true)
 	var bubble := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = k.c("accent")
-	st.set_corner_radius_all(9 if k.s.radius > 0 else 0)
+	st.set_corner_radius_all(9)
 	st.content_margin_left = 6
 	st.content_margin_right = 6
 	bubble.add_theme_stylebox_override("panel", st)
 	bubble.add_child(dot)
 	bubble.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	bubble.position = Vector2(-32, 4)
+	bubble.position = Vector2({"tile": -32, "task": -20, "rail": -20, "index": -26}[shape], {"tile": 4, "task": -5, "rail": -3, "index": 4}[shape])
 	bubble.mouse_filter = MOUSE_FILTER_IGNORE
 	bubble.visible = false
 	b.add_child(bubble)
@@ -344,7 +371,7 @@ func open_tab(tab: String) -> void:
 	_drawer.open(tab)
 	if not was_open:
 		_slide_drawer(true)
-	world.side_shift = 1.0
+	world.side_shift = view_shift()
 	_sync_dock()
 
 func close_tab() -> void:
@@ -358,16 +385,20 @@ func close_tab() -> void:
 	world.side_shift = 0.0
 	_sync_dock()
 
+## How far the room moves aside for the open panel.
+func view_shift() -> float:
+	return drawer_side if _open_tab != "" else 0.0
+
 func _slide_drawer(show_it: bool) -> void:
 	if _drawer_tween:
 		_drawer_tween.kill()
 	if show_it and not _drawer.visible:
 		_drawer.modulate.a = 0.0
-		_drawer.offset_transform_position.x = 36.0
+		_drawer.offset_transform_position.x = 36.0 * drawer_side
 	_drawer.visible = true
 	_drawer_tween = _drawer.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_drawer_tween.tween_property(_drawer, "modulate:a", 1.0 if show_it else 0.0, 0.16)
-	_drawer_tween.tween_property(_drawer, "offset_transform_position:x", 0.0 if show_it else 36.0, 0.2)
+	_drawer_tween.tween_property(_drawer, "offset_transform_position:x", 0.0 if show_it else 36.0 * drawer_side, 0.2)
 	if not show_it:
 		_drawer_tween.chain().tween_callback(_drawer.hide)
 
@@ -463,6 +494,11 @@ func _watch_money() -> void:
 	t.tween_callback(_money.add_theme_color_override.bind("font_color", k.c("text")))
 	t.tween_property(_change, "modulate:a", 0.0, 0.5)
 
+static func _watts(used: float, most: float, compact: bool) -> String:
+	if not compact:
+		return "%s / %s W" % [Sim.commas(used), Sim.commas(most)]
+	return "%.1f/%.1fkW" % [used / 1000.0, most / 1000.0]
+
 func _refresh_numbers() -> void:
 	_fit_alerts()
 	var i := sim.income()
@@ -475,12 +511,13 @@ func _refresh_numbers() -> void:
 	var dem := sim.demand()
 	for key in ["cores", "tb", "gpu", "mbps"]:
 		var unit: String = {"cores": "", "tb": " TB", "gpu": "", "mbps": " Mbps"}[key]
-		_meters[key].value.text = "%s / %s%s" % [Drawer.amount(snappedf(dem[key], 0.1)), Drawer.amount(snappedf(cap[key], 0.1)), unit]
+		if _meters[key].compact: unit = {"cores": "", "tb": "T", "gpu": "", "mbps": "M"}[key]
+		_meters[key].value.text = ("%s/%s%s" if _meters[key].compact else "%s / %s%s") % [Drawer.amount(snappedf(dem[key], 0.1)), Drawer.amount(snappedf(cap[key], 0.1)), unit]
 		_meters[key].bar.put(dem[key], cap[key])
 	_meters.gpu.box.visible = cap.gpu > 0.0 or dem.gpu > 0.0
-	_meters.power.value.text = "%s / %s W" % [Sim.commas(sim.power_used()), Sim.commas(sim.power_max())]
+	_meters.power.value.text = _watts(sim.power_used(), sim.power_max(), _meters.power.compact)
 	_meters.power.bar.put(sim.power_used(), sim.power_max())
-	_meters.heat.value.text = "%s / %s W" % [Sim.commas(sim.heat()), Sim.commas(sim.cooling())]
+	_meters.heat.value.text = _watts(sim.heat(), sim.cooling(), _meters.heat.compact)
 	_meters.heat.bar.put(sim.heat(), sim.cooling())
 	_meters.rep.value.text = str(int(sim.reputation))
 	_meters.rep.bar.put(sim.reputation, 100.0)
@@ -573,14 +610,14 @@ func _rebuild_alerts() -> void:
 ## The column of problems never runs off the screen. It scrolls if it has to.
 func _fit_alerts() -> void:
 	var want := _alerts.get_combined_minimum_size().y
-	var room := size.y - _alert_scroll.global_position.y - 14.0
+	var room := size.y - _alert_scroll.global_position.y - _alert_floor
 	_alert_scroll.custom_minimum_size.y = maxf(0.0, minf(want, room))
 	_alert_scroll.clip_contents = want > room     # Clipping would also cut off the shadows.
 	_alert_scroll.visible = want > 0.0
 
 ## short leaves out the explanation, which then shows as a tooltip.
 func incident_card(i: Dictionary, kit: UiKit, short := false) -> PanelContainer:
-	var p := kit.panel("panel", 11)
+	var p := kit.panel("alert", 11)
 	p.tooltip_text = i.text
 	p.mouse_filter = MOUSE_FILTER_PASS
 	var v := kit.col(5)

@@ -2,8 +2,10 @@ extends RefCounted
 ## Style-aware interface parts. Every panel, button and label in the game comes from here.
 
 const Bar := preload("res://src/ui/bar.gd")
+const Designs := preload("res://src/ui/designs.gd")
 const SMALLEST := -3       ## smallest text, relative to the normal size of the style
 
+static var design := "cards"         ## id from designs.gd, set by main.gd
 static var on_press := Callable()   ## called for every button in the game, whatever the button does
 
 var s: Dictionary          ## the "ui" block of the current art style
@@ -13,7 +15,8 @@ var theme: Theme
 var comic := false
 
 func _init(style: Dictionary) -> void:
-	s = style.ui
+	s = (style.ui as Dictionary).duplicate()
+	s.merge(Designs.by_id(design).ui, true)
 	comic = style.id == "comic"
 	font = load("res://assets/fonts/%s.ttf" % s.font)
 	bold = load("res://assets/fonts/%s.ttf" % s.bold)
@@ -36,8 +39,8 @@ func _init(style: Dictionary) -> void:
 	theme.set_stylebox("scroll", "VScrollBar", track)
 
 func c(key: String) -> Color:
-	if not s.has(key) and key in ["accent_text", "meter"]:
-		key = "accent"     # Optional colors of a style.
+	if not s.has(key):     # Optional colors fall back to a color every style has.
+		key = {"accent_text": "accent", "meter": "accent", "note": "panel", "alert": "panel"}.get(key, key)
 	return Color(s[key]) if s.has(key) else Color(key)
 
 func box(bg := "panel", radius := -1, pad := 14, border := true) -> StyleBoxFlat:
@@ -48,7 +51,7 @@ func box(bg := "panel", radius := -1, pad := 14, border := true) -> StyleBoxFlat
 	if border and s.border_w > 0:
 		b.set_border_width_all(int(s.border_w))
 		b.border_color = c("border")
-	if s.shadow > 0 and bg == "panel":
+	if s.shadow > 0 and bg in ["panel", "note", "alert"]:
 		b.shadow_size = int(s.shadow)
 		b.shadow_color = Color(0.1, 0.12, 0.14, 0.18)
 		b.shadow_offset = Vector2(0, 4)
@@ -65,7 +68,103 @@ func panel(bg := "panel", pad := 14, radius := -1, border := true) -> PanelConta
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Otherwise the mouse wheel would zoom the room behind the panel.
 	p.mouse_force_pass_scroll_events = false
+	if design == "notebook" and bg == "panel" and pad >= 13:
+		p.draw.connect(_draw_paper.bind(p, false))
 	return p
+
+## A panel with a title, where the design has titles. Returns {panel, body, titled}.
+func frame(title: String, icon_name: String, bg := "panel", pad := 14) -> Dictionary:
+	if design != "os":
+		var plain := panel(bg, pad)
+		var inner := col()
+		plain.add_child(inner)
+		return {"panel": plain, "body": inner, "titled": false}
+	var p := panel(bg, 0)
+	var v := col(0)
+	p.add_child(v)
+	v.add_child(title_bar(title, icon_name))
+	var inset := MarginContainer.new()
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		inset.add_theme_constant_override("margin_" + side, pad - (3 if side == "top" else 0))
+	v.add_child(inset)
+	var body := col()
+	inset.add_child(body)
+	return {"panel": p, "body": body, "titled": true}
+
+## The strip on top of a Lab OS window.
+func title_bar(title: String, icon_name: String, close := Callable()) -> PanelContainer:
+	var bar_panel := PanelContainer.new()
+	bar_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := StyleBoxFlat.new()
+	b.bg_color = c("meter").lerp(c("panel"), 0.12)
+	b.corner_radius_top_left = int(s.radius)
+	b.corner_radius_top_right = int(s.radius)
+	b.content_margin_left = 11
+	b.content_margin_right = 9
+	b.content_margin_top = 5
+	b.content_margin_bottom = 5
+	bar_panel.add_theme_stylebox_override("panel", b)
+	var r := row(7)
+	bar_panel.add_child(r)
+	var ink := Color.WHITE if b.bg_color.get_luminance() < 0.42 else Color("#1f2a30")
+	var i := icon(icon_name, 16)
+	i.modulate = ink
+	i.name = "Icon"
+	r.add_child(i)
+	var l := label(title, -2, "text", true)
+	l.name = "Title"
+	l.add_theme_color_override("font_color", ink)
+	r.add_child(l)
+	r.add_child(gap())
+	if close.is_valid():
+		var x := button("", close, "ghost", "x", "Close")
+		x.custom_minimum_size = Vector2(30, 26)
+		for state in ["normal", "hover", "pressed"]:
+			x.add_theme_color_override("icon_%s_color" % state, ink)
+		r.add_child(x)
+	else:
+		for n in 2:
+			var dot := Panel.new()
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(ink, 0.55)
+			st.set_corner_radius_all(5)
+			dot.add_theme_stylebox_override("panel", st)
+			dot.custom_minimum_size = Vector2(9, 9)
+			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r.add_child(dot)
+	return bar_panel
+
+## Paper notes lie a little crooked.
+func tilt(p: Control, degrees: float) -> void:
+	if design == "notebook":
+		p.offset_transform_enabled = true
+		p.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
+		p.offset_transform_rotation = deg_to_rad(degrees)
+
+## Tape on small papers. Ruled lines, a margin and binding holes on the notebook page.
+func _draw_paper(p: Control, page: bool) -> void:
+	if page:
+		var y := 74.0
+		while y < p.size.y - 10.0:
+			p.draw_line(Vector2(34, y), Vector2(p.size.x - 6, y), Color("#7aa5c4", 0.2), 1.0)
+			y += 29.0
+		p.draw_line(Vector2(34, 4), Vector2(34, p.size.y - 4), Color("#d9705c", 0.35), 1.5)
+		y = 30.0
+		while y < p.size.y - 20.0:
+			p.draw_circle(Vector2(16, y), 6.0, Color(0.1, 0.09, 0.08, 0.32), true, -1.0, true)
+			p.draw_arc(Vector2(5, y), 11.0, -1.9, 0.6, 14, Color("#8b8f96"), 3.0, true)
+			y += 46.0
+	else:
+		var x := p.size.x * 0.5
+		p.draw_set_transform(Vector2(x, 0), -0.03)
+		p.draw_rect(Rect2(-36, -9, 72, 19), Color("#e9b872", 0.62))
+		p.draw_set_transform(Vector2.ZERO)
+
+func page_lines(p: Control) -> void:
+	p.draw.connect(_draw_paper.bind(p, true))
 
 func label(text: String, size := 0, color := "text", strong := false, wrap := false) -> Label:
 	var l := Label.new()

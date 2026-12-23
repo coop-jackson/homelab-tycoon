@@ -32,12 +32,15 @@ func _run() -> void:
 	if args.get("event", "") != "":
 		sim.story.apply({"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "Power prices jump")
 		sim.story._ask(args.event)
-	for style in args.styles.split(","):
-		main.set_style(style)
+	for look in args.styles.split(","):
+		# "mood" or "mood:design"
+		var style: String = look.replace(":", "_")
+		main.settings.design = look.get_slice(":", 1) if ":" in look else "cards"
+		main.set_style(look.get_slice(":", 0))
 		for tab in args.tab.split(","):
 			if tab != "":
 				main.hud.open_tab(tab)
-			main.world.side_shift = 1.0 if tab != "" else (0.0 if args.menu == "0" else -2.2)
+			main.world.side_shift = main.hud.view_shift() if tab != "" else (0.0 if args.menu == "0" else -2.2)
 			main.world.focus = main.world.focus_target
 			main.world.dist = main.world.dist_target
 			for i in 26:

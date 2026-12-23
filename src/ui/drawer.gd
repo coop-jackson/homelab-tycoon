@@ -17,6 +17,7 @@ var k: UiKit
 var tab := ""
 var body: VBoxContainer
 var title: Label
+var _title_icon: TextureRect
 var scroll: ScrollContainer
 var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
@@ -26,18 +27,38 @@ var shop_filter := "compute"
 func setup(p_hud: Control, kit: UiKit) -> void:
 	hud = p_hud
 	k = kit
-	add_theme_stylebox_override("panel", k.box("panel", -1, 16))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_force_pass_scroll_events = false
 	offset_transform_enabled = true
 	var v := k.col(10)
-	add_child(v)
-	var head := k.row()
-	v.add_child(head)
-	title = k.label("", 8, "text", true)
-	head.add_child(title)
-	head.add_child(k.gap())
-	head.add_child(k.button("", func(): close_pressed.emit(), "ghost", "x", "Close"))
+	if k.design == "os":
+		add_theme_stylebox_override("panel", k.box("panel", -1, 0))
+		var outer := k.col(0)
+		add_child(outer)
+		var bar := k.title_bar("", "package", func(): close_pressed.emit())
+		outer.add_child(bar)
+		title = bar.find_child("Title", true, false)
+		_title_icon = bar.find_child("Icon", true, false)
+		var inset_os := MarginContainer.new()
+		inset_os.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		inset_os.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for side in ["left", "right", "top", "bottom"]:
+			inset_os.add_theme_constant_override("margin_" + side, 14)
+		outer.add_child(inset_os)
+		inset_os.add_child(v)
+	else:
+		var st := k.box("panel", -1, 16)
+		if k.design == "notebook":
+			st.content_margin_left = 46
+			k.page_lines(self)
+		add_theme_stylebox_override("panel", st)
+		add_child(v)
+		var head := k.row()
+		v.add_child(head)
+		title = k.label("", 8, "text", true)
+		head.add_child(title)
+		head.add_child(k.gap())
+		head.add_child(k.button("", func(): close_pressed.emit(), "ghost", "x", "Close"))
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -77,6 +98,9 @@ func rebuild() -> void:
 		body.remove_child(child)
 		child.queue_free()
 	title.text = TITLES[tab]
+	if _title_icon:
+		var entry: Array = hud.DOCK.filter(func(d): return d[0] == tab)
+		_title_icon.texture = load("res://assets/icons/%s.svg" % (entry[0][1] if not entry.is_empty() else "dollar-sign" if tab == "finance" else "cpu"))
 	call("_tab_" + tab)
 	for update in _live:
 		update.call()

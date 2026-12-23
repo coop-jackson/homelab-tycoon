@@ -8,6 +8,7 @@ const Menu := preload("res://src/ui/menu.gd")
 const Thumbs := preload("res://src/ui/thumbs.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
+const Designs := preload("res://src/ui/designs.gd")
 const Audio := preload("res://src/audio.gd")
 
 const SETTINGS := "user://settings.json"
@@ -19,7 +20,7 @@ var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
-var settings := {"style": "cozy", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
+var settings := {"style": "cozy", "design": "cards", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
@@ -43,6 +44,7 @@ func _ready() -> void:
 	menu.new_pressed.connect(new_game)
 	menu.quit_pressed.connect(quit)
 	menu.style_picked.connect(set_style)
+	menu.design_picked.connect(set_design)
 	menu.volume_changed.connect(set_volume)
 	menu.settings = settings
 	add_child(menu)
@@ -78,8 +80,19 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 	if sim.story.state.pending != "":
 		hud.card.ask(sim.story.state.pending)
 
+## The interface design only affects the interface, so the room is not rebuilt.
+func set_design(id: String) -> void:
+	settings.design = id
+	UiKit.design = id
+	var style := Styles.by_id(settings.style)
+	hud.apply_style(style)
+	menu.build(UiKit.new(style))
+	if playing: world.side_shift = hud.view_shift()
+	_store_settings()
+
 func set_style(id: String) -> void:
 	settings.style = id
+	UiKit.design = settings.design
 	var style := Styles.by_id(id)
 	world.apply_style(id)
 	thumbs.apply_style(style)
@@ -135,7 +148,7 @@ func show_menu() -> void:
 func resume() -> void:
 	menu.visible = false
 	hud.visible = true
-	world.side_shift = 1.0 if hud.tab_open() else 0.0
+	world.side_shift = hud.view_shift()
 	world.controls = true
 	playing = true
 	if not _away_checked:
@@ -179,7 +192,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_F1, KEY_F2, KEY_F3, KEY_F4:
-			set_style(Styles.LIST[event.keycode - KEY_F1].id)
+			set_style(Styles.MOODS[event.keycode - KEY_F1].id)
+		KEY_F5, KEY_F6, KEY_F7, KEY_F8:
+			set_design(Designs.LIST[event.keycode - KEY_F5].id)
 		KEY_F11:
 			set_fullscreen(not settings.get("fullscreen", false))
 		KEY_ESCAPE:
