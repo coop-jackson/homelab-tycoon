@@ -533,6 +533,9 @@ func _refresh_offers(first: bool) -> void:
 		changed = true
 	if first or (gig_offers.size() < 2 and rng.randf() < 0.3):
 		var fitting := Content.gigs().filter(func(t): return t.tiers[0] <= room_data().tier and t.tiers[1] >= room_data().tier)
+		var known := gig_offers.map(func(o): return o.name) + jobs.map(func(j): return j.label)
+		var other := fitting.filter(func(t): return not known.has(t.name))
+		if not other.is_empty(): fitting = other     # Not the same request twice.
 		var g: Dictionary = fitting[0 if first else rng.randi() % fitting.size()]
 		var grow := 1.0 + reputation / 70.0 + room * 0.8
 		gig_offers.append({"uid": uid(), "name": g.name, "hours": g.hours, "expires": hours + 60.0,

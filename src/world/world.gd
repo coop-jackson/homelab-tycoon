@@ -75,8 +75,8 @@ var _hover_box: MeshInstance3D
 
 var _ghost_good: StandardMaterial3D
 var _ghost_bad: StandardMaterial3D
-var _marker: StandardMaterial3D
-var _marker_hot: StandardMaterial3D
+var _marker: ShaderMaterial        ## free spots for hardware
+var _marker_hot: ShaderMaterial    ## the one at the mouse
 
 
 func setup(p_sim: Sim) -> void:
@@ -113,8 +113,11 @@ func setup(p_sim: Sim) -> void:
 	people.said.connect(func(text, who): person_said.emit(text, who))
 	_ghost_good = _flat(Color(0.35, 1.0, 0.55, 0.45))
 	_ghost_bad = _flat(Color(1.0, 0.25, 0.2, 0.45))
-	_marker = _flat(Color(0.35, 1.0, 0.6, 0.28))
-	_marker_hot = _flat(Color(0.6, 1.0, 0.75, 0.6))
+	_marker = ShaderMaterial.new()
+	_marker.shader = preload("res://shaders/marker.gdshader")
+	_marker_hot = _marker.duplicate()
+	_marker_hot.set_shader_parameter("color", Color(0.75, 1.0, 0.85))
+	_marker_hot.set_shader_parameter("strength", 1.5)
 	_select_box = MeshInstance3D.new()
 	_hover_box = MeshInstance3D.new()
 	_overlay.add_child(_select_box)

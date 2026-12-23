@@ -462,10 +462,11 @@ func _on_placement(type: String) -> void:
 		var item: Dictionary = Content.item(type)
 		if world.mode == "move":
 			_place_text.text = "Moving %s. Click a tile. R rotates, right-click cancels." % item.name
-		elif Content.is_furniture(type):
-			_place_text.text = "Placing %s. Click a tile. R rotates, right-click cancels.\nShift-click buys another for $%s." % [item.name, Sim.commas(item.price)]
 		else:
-			_place_text.text = "Placing %s. Click a glowing spot. Right-click cancels.\nShift-click buys another for $%s." % [item.name, Sim.commas(item.price)]
+			_place_text.text = "Placing %s. Click a %s" % [item.name, "tile. R rotates, right-click cancels." if Content.is_furniture(type) else "glowing spot. Right-click cancels."]
+			# One thing at a time: the first goals teach placing, buying several comes later.
+			if sim.goal_index > 4:
+				_place_text.text += "\nShift-click buys another for $%s." % Sim.commas(item.price)
 
 func buy(type: String, count := 1) -> void:
 	if sim.buy(type, count):
