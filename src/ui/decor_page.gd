@@ -5,6 +5,7 @@ extends RefCounted
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const Makers := preload("res://src/core/makers.gd")
+const Album := preload("res://src/core/album.gd")
 const Pieces := preload("res://src/world/pieces.gd")
 const FULL := "No free floor space"
 const FLAT := preload("res://shaders/art_flat.gdshader")
@@ -112,6 +113,19 @@ static func picture(drawer: Control, type: String, most: Vector2) -> Control:
 	frame.custom_minimum_size = (real * px).round()
 	frame.color = [kit.color("dark"), kit.color("wood"), Color("#c9973a"), kit.color("trim"), Color.TRANSPARENT][a.frame]
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if a.has("photo"):
+		var paper := ColorRect.new()
+		paper.color = Color("#f7f3ea")
+		paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(rim))
+		frame.add_child(paper)
+		var shot := TextureRect.new()
+		shot.texture = Album.load_picture(Album.open_world, a.photo)
+		shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		shot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(rim + maxf(2.0, px * 0.05)))
+		frame.add_child(shot)
+		for part in [paper, shot]: part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return frame
 	var art := ColorRect.new()
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(rim))
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE

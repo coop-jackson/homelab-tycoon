@@ -8,6 +8,7 @@ const Sculpt := preload("res://src/world/sculpt.gd")
 const Shapes := preload("res://src/world/decor_models.gd")
 const Makers := preload("res://src/core/makers.gd")
 const Content := preload("res://src/core/content.gd")
+const Album := preload("res://src/core/album.gd")
 const ART := preload("res://shaders/art.gdshader")
 const GOLD := Color("#e6b04a", 0.4)
 const DIAL := Vector3(0, 1.36, 0.165)      ## the middle of the clock face
@@ -57,13 +58,25 @@ static func build(k: Kit, type: String, n: Node3D, s: Sculpt, on: bool, more: Ar
 		"golden_server": _golden_server(k, n, s)
 
 ## The material of a painting or a rug.
-static func canvas(k: Kit, info: Dictionary, aspect: float, extra := {}) -> ShaderMaterial:
+static func canvas(k: Kit, info: Dictionary, aspect: float, extra := {}) -> Material:
+	if info.has("photo"): return _print(k, info.photo)
 	var key := "art|%d|%.1f|%d|%.3f|%s" % [info.style, info.seed, info.pal, aspect, extra]
 	if not k._materials.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = ART
 		for p in [["style", int(info.style)], ["seed", float(info.seed)], ["aspect", aspect], ["pal", colors(int(info.pal))]]: m.set_shader_parameter(p[0], p[1])
 		for p in extra: m.set_shader_parameter(p, extra[p])
+		k._materials[key] = m
+	return k._materials[key]
+
+## A picture from the album. Gray when somebody deleted the file.
+static func _print(k: Kit, file: String) -> Material:
+	var key := "photo|%s|%s" % [Album.open_world, file]
+	if not k._materials.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = Album.load_picture(Album.open_world, file)
+		if m.albedo_texture == null: m.albedo_color = Color("#8a8f98")
+		m.roughness = 0.6
 		k._materials[key] = m
 	return k._materials[key]
 
@@ -75,7 +88,7 @@ static func colors(pal: int) -> PackedColorArray:
 
 ## A framed picture. The back is at z = 0, the middle at the origin.
 static func painting(k: Kit, type: String) -> Node3D:
-	return k.model("painting|" + type, func(n: Node3D):
+	return k.model("painting|%s|%s" % [type, Album.open_world if type.begins_with("art:photo") else ""], func(n: Node3D):
 		var a: Dictionary = Content.item(type)
 		var w: float = a.w
 		var h: float = a.h
@@ -94,6 +107,11 @@ static func painting(k: Kit, type: String) -> Node3D:
 					k.box(n, Vector3(0.014, h - rim * 2, deep * 0.8), Vector3(side * (w / 2 - rim - 0.007), -h / 2 + rim, deep * 0.4), k.surface("dark"), 0.003)
 		var iw := w - rim * 2.0 + 0.004
 		var ih := h - rim * 2.0 + 0.004
+		if a.has("photo"):
+			# White paper around the print.
+			k.quad(n, Vector2(iw, ih), Vector3(0, 0, deep * 0.4), k.surface("#f7f3ea"))
+			iw -= 0.1
+			ih = iw * Album.SIZE.y / Album.SIZE.x
 		k.quad(n, Vector2(iw, ih), Vector3(0, 0, deep + 0.001 if a.frame == 4 else deep * 0.45), canvas(k, a, iw / ih, {"mat": 0.09} if a.frame == 3 else {})))
 
 

@@ -6,6 +6,7 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
 const Designs := preload("res://src/ui/designs.gd")
 const SettingsPanel := preload("res://src/ui/settings_panel.gd")
+const Content := preload("res://src/core/content.gd")
 const Album := preload("res://src/core/album.gd")
 const CharacterEditor := preload("res://src/ui/character_editor.gd")
 
@@ -167,7 +168,7 @@ func _remove(path: String) -> void:
 
 func _page_album(v: Control) -> void:
 	var list := Album.pictures(host.world_path)
-	_title(v, "Album", "Your big moments in %s." % host.sim.world.name if not list.is_empty() else "Pictures of your big moments collect here by themselves. F12 takes one whenever you like.")
+	_title(v, "Album", "" if not list.is_empty() else "Big moments collect here by themselves. F12 takes a picture.")
 	if not list.is_empty():
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -213,7 +214,18 @@ func _print(p: Dictionary) -> Control:
 			l.clip_text = true
 			l.size_flags_horizontal = SIZE_EXPAND_FILL
 		r.add_child(l)
+	var price: float = Content.Makers.data().photo.price
+	var b := k.button("Frame it  $%d" % price, func(): _frame(str(p.file)), "normal", "", "Hang it on a wall")
+	b.disabled = host.sim.money < price
+	r.add_child(b)
 	return paper
+
+## Buys a frame for a picture and hangs it up right away.
+func _frame(file: String) -> void:
+	var type := Album.framed(host.world_path, file)
+	if type == "": return
+	host.resume()
+	host.hud.buy(type)
 
 
 # --- New world and look ---------------------------------------------------------------------------

@@ -5,6 +5,8 @@ const LIST := "album.json"
 const MOST := 60                  ## the oldest ordinary picture makes room for a new one
 const SIZE := Vector2i(960, 540)
 
+static var open_world := ""       ## the world whose album hangs on the walls right now, set by main.gd
+
 static func folder(world_path: String) -> String:
 	return world_path.get_basename() + "-album/"
 
@@ -40,9 +42,21 @@ static func add(world_path: String, image: Image, day: int, text: String, keep :
 		if old.is_empty(): old = list
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + str(old[0].file)))
 		list.erase(old[0])
-	var f := FileAccess.open(dir + LIST, FileAccess.WRITE)
-	if f == null:
-		return false
+	return _write(world_path, list)
+
+## The name of a picture as something to hang on the wall, see makers.gd. A framed picture is never thrown out.
+static func framed(world_path: String, file: String) -> String:
+	var list := pictures(world_path)
+	for p in list:
+		if p.file != file: continue
+		p.keep = true
+		_write(world_path, list)
+		return "art:photo.%d.%d" % [int(file.get_basename().trim_prefix("picture-")), int(p.day)]
+	return ""
+
+static func _write(world_path: String, list: Array) -> bool:
+	var f := FileAccess.open(folder(world_path) + LIST, FileAccess.WRITE)
+	if f == null: return false
 	f.store_string(JSON.stringify(list, "\t"))
 	return true
 

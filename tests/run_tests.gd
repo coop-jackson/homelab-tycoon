@@ -377,6 +377,9 @@ func _init() -> void:
 	check(album.size() == Album.MOST and album[0].text == "Moved in" and album[1].day == 8, "old pictures make room, big moments stay")
 	var print_size := Album.load_picture(place, album[-1].file)
 	check(print_size != null and Vector2i(print_size.get_size()) == Album.SIZE, "pictures have one size")
+	var framed: String = Album.framed(place, album[2].file)
+	check(framed == "art:photo.%d.%d" % [int(album[2].file.get_basename().trim_prefix("picture-")), album[2].day] and Content.item(framed).photo == album[2].file and Album.pictures(place)[2].keep, "a picture can be framed and is kept from then on")
+	check(Album.framed(place, "picture-999.jpg") == "" and Content.item("art:photo.0.1").is_empty() and Content.item("art:photo.3").is_empty(), "a missing one can not")
 	for file in DirAccess.get_files_at(Album.folder(place)):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.folder(place) + file))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.folder(place)))

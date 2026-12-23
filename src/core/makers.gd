@@ -32,6 +32,7 @@ static func _one(r: RandomNumberGenerator, list: Array) -> Variant: return list[
 
 static func _art(type: String) -> Dictionary:
 	var p := type.trim_prefix("art:").split(".")
+	if p[0] == "photo": return _photo(p)
 	if p.size() < 5 or not data().sizes.has(p[3]) or not int(p[0]) in range(STYLES) or not int(p[2]) in range(data().palettes.size()): return {}
 	var size: Dictionary = data().sizes[p[3]]
 	var out := {"art": true, "style": int(p[0]), "seed": float(p[1]) / 10.0, "pal": int(p[2]), "w": size.w, "h": size.h, "size_name": size.name, "frame": clampi(int(p[4]), 0, 4), "tier": 1, "slots": 0, "form": "art"}
@@ -48,6 +49,13 @@ static func _art(type: String) -> Dictionary:
 	out.merge({"by": _one(r, data().makers), "rank": rank, "one": true, "price": _nice(size.price * data().ranks[rank].price * SCALE[where] * r.randf_range(0.85, 1.2)), "comfort": int(data().ranks[rank].comfort)})
 	out.blurb = "Oil on canvas, by %s. There is only one." % out.by
 	return out
+
+## A picture from the album in a frame: "art:photo.7.12" is picture 7, taken on day 12. See album.gd.
+static func _photo(p: PackedStringArray) -> Dictionary:
+	if p.size() != 3 or int(p[1]) <= 0: return {}
+	var size: Dictionary = data().photo
+	return {"art": true, "photo": "picture-%03d.jpg" % int(p[1]), "name": "Day %d" % int(p[2]), "by": "Your album", "blurb": "You were there.", "price": float(size.price), "comfort": int(size.comfort),
+		"w": size.w, "h": size.h, "frame": 1, "one": true, "tier": 1, "slots": 0, "form": "art"}
 
 static func _piece(type: String) -> Dictionary:
 	var p := type.trim_prefix("piece:").split(".")

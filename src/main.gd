@@ -1,6 +1,7 @@
 extends Node
 ## Starts the game and connects the rules, the 3D view and the interface.
 
+const Album := preload("res://src/core/album.gd")
 const Sim := preload("res://src/core/sim.gd")
 const World := preload("res://src/world/world.gd")
 const Hud := preload("res://src/ui/hud.gd")
@@ -20,7 +21,10 @@ const AWAY_AFTER := 40.0               ## seconds without mouse or keys after wh
 
 var sim: Sim
 var world: World
-var world_path := ""         ## file of the open world, "" when there is none yet
+var world_path := "":        ## file of the open world, "" when there is none yet
+	set(path):
+		world_path = path
+		Album.open_world = path
 var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
