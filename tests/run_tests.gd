@@ -870,6 +870,7 @@ func _edge_tests() -> void:
 		if s.buy(type): s.sell(type)
 		check(s.money <= before, "no profit from trading: " + type)
 	var i := s.start_incident("crash", s.furniture[0].slots[0])
+	check(Content.incidents().values().all(func(d): return d.short.length() <= mini(60, d.text.length())), "a problem card needs one short line")
 	var cash := s.money
 	var today := s.today
 	var said := []

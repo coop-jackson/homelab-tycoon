@@ -216,6 +216,12 @@ def ui_click(rng):
     x = np.sin(glide(720, 470, 0.07, 0.6)) * np.exp(-t / 0.011)
     return mix(0.08, (0, 1.0, ramp_in(x, 0.0015)), (0, 0.18, tick(rng, 1500, 0.003)))
 
+def ui_hover(rng):
+    """A fingertip on felt, for the mouse coming to something."""
+    t = seconds(0.045)
+    x = np.sin(glide(560, 430, 0.045, 0.6)) * np.exp(-t / 0.007)
+    return mix(0.05, (0, 1.0, ramp_in(x, 0.002)), (0, 0.10, tick(rng, 1200, 0.002)))
+
 def ui_open(rng):
     air = noise(rng, 0.2, 500, 2400) * np.sin(np.pi * np.arange(int(0.2 * SR)) / (0.2 * SR)) ** 2
     return mix(0.36, (0, 0.10, air), (0.01, 0.7, mallet(hz(G4), 0.05)), (0.065, 0.8, mallet(hz(C5), 0.07)))
@@ -349,7 +355,7 @@ def power_up(rng):
     return mix(1.6, (0, 0.5, tick(rng, 700, 0.01)), (0, 0.4, thud(rng, 150, 100, 0.03)), (0.03, 0.26, x), (0.03, 0.10, air), *chord)
 
 # name: how much of a small room to add
-EFFECTS = {ui_click: 0.0, ui_open: 0.10, buy: 0.12, place_device: 0.10, place_furniture: 0.12, sell: 0.12, cash: 0.14,
+EFFECTS = {ui_click: 0.0, ui_hover: 0.0, ui_open: 0.10, buy: 0.12, place_device: 0.10, place_furniture: 0.12, sell: 0.12, cash: 0.14,
     lease_signed: 0.16, problem: 0.12, fixed: 0.14, achievement: 0.2, goal: 0.18, level_up: 0.18, error: 0.06,
     story: 0.2, purr: 0.05, room_move: 0.22, ride: 0.08, confetti: 0.16, power_down: 0.14, power_up: 0.16}
 

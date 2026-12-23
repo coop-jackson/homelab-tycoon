@@ -245,7 +245,7 @@ func _refresh() -> void:
 	if locked.is_empty():
 		var closed := 0
 		for part in Looks.data().shapes: closed += Looks.options(part).filter(func(o): return not Looks.is_open(part, o.id, earned)).size()
-		_hint.text = "%d more pieces come with awards." % closed if closed > 1 else ("One more piece comes with an award." if closed == 1 else "Your wardrobe is complete.")
+		_hint.text = "%d more pieces come with awards." % closed if closed > 1 else ("One more piece comes with an award." if closed == 1 else "")
 		_hint.add_theme_color_override("font_color", k.c("muted"))
 	else:
 		var award: Dictionary = Content.achievements().filter(func(a): return a.id == locked.earn)[0]

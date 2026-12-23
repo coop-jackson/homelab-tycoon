@@ -35,7 +35,10 @@ var _settling_world := 0
 var _head: Control
 var _bar: Control
 var _money: Label
-var _over := ""
+var _over := ""                           ## the place under the mouse
+var _springs := {}                        ## place id -> [how far it is lifted, speed, how pale it is]
+var _door: Control                        ## the button of the lab that opened the map
+var _exit: Button                         ## leads back, at the same spot
 var _focus := MIDDLE
 var _near := 1.0
 var _roads := []                          ## one line of points for every move, and one for the next
@@ -72,15 +75,19 @@ func setup(p_sim: Sim, style: Dictionary, quality: String, nights: bool) -> void
 		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		b.pressed.connect(UiKit._pressed)
 		b.pressed.connect(pick.bind(city.places[i]))
-		b.mouse_entered.connect(func(): _over = city.places[i])
-		b.mouse_exited.connect(func(): if _over == city.places[i]: _over = "")
+		b.offset_transform_enabled = true
+		b.offset_transform_pivot_ratio = Vector2(0.5, 1.0)
+		b.mouse_entered.connect(func(): _point_at(city.places[i]))
+		b.mouse_exited.connect(func(): if _over == city.places[i]: _point_at(""))
 		add_child(b)
 		_pins[city.places[i]] = b
+		_springs[city.places[i]] = [0.0, 0.0, 1.0 if state(city.places[i]) == "later" else 0.0]
 	sim.economy_changed.connect(_refresh)
 	resized.connect(_arrange)
 	_refresh()
 	_arrange()
 	gui_input.connect(_on_input)
+	mouse_exited.connect(_point_at.bind(""))
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
@@ -152,7 +159,6 @@ func _build_frame() -> void:
 			r.add_child(k.label(info.name, 6, "text", true))
 			r.add_child(k.gap())
 			r.add_child(tools)
-			r.add_child(k.button("Back to the lab", back, "accent", "house", "Close the map (M)"))
 			_head = bar
 			add_child(bar)
 		"notebook":
@@ -171,7 +177,6 @@ func _build_frame() -> void:
 			r.add_child(k.label(info.name, 16, "text", true))
 			r.add_child(k.gap())
 			r.add_child(tools)
-			r.add_child(k.button("Back to the lab", back, "accent", "house", "Close the map (M)"))
 			_head = r
 			add_child(r)
 			var paint := ShaderMaterial.new()
@@ -191,7 +196,6 @@ func _build_frame() -> void:
 			var r := k.row(12)
 			_bar.add_child(r)
 			r.add_child(tools)
-			r.add_child(k.button("Back to the lab", back, "accent", "house", "Close the map (M)"))
 			_bar.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 			_bar.grow_horizontal = GROW_DIRECTION_BEGIN
 			_bar.offset_left = -20
@@ -213,6 +217,31 @@ func _arrange() -> void:
 	_place_card()
 	if is_instance_valid(_worlds): _worlds.position = (s - _worlds.size) * 0.5
 	_look(1000.0)
+
+
+## The button that opened the map turns into the one that leads back, so a second click there closes it again.
+func put_exit(door: Control) -> void:
+	_door = door
+	var spot := _exit_spot()
+	_exit = k.button("", func(): close_pressed.emit(), "accent", "", "Back to the lab (M)")
+	_exit.custom_minimum_size = spot.size
+	var v: BoxContainer = k.col(2) if spot.size.y > 55.0 else k.row(8)
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	_exit.add_child(v)
+	var i := k.icon("house", 25 if spot.size.y > 55.0 else 21, "on_accent")
+	i.size_flags_horizontal = SIZE_SHRINK_CENTER
+	v.add_child(i)
+	if spot.size.x > 60.0:
+		var l := k.label("Lab", -3 if spot.size.y > 55.0 else -2, "on_accent", true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	add_child(_exit)
+
+## A new game has no such button yet. The key still opens the map.
+func _exit_spot() -> Rect2:
+	if is_instance_valid(_door) and _door.visible and _door.size.x > 0.0: return Rect2(_door.global_position, _door.size)
+	return Rect2(size.x * 0.5 - 44.0, size.y - 90.0, 88.0, 64.0)
 
 
 # --- Camera, pins and the road --------------------------------------------------------------------
@@ -240,6 +269,7 @@ func _look(delta: float) -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_look(delta)
+	if _exit: _exit.position = _exit_spot().position
 	if _settling > 0 and is_instance_valid(_card):
 		# Text that wraps needs a moment to know how tall it is.
 		_settling -= 1
@@ -252,6 +282,8 @@ func _process(delta: float) -> void:
 	for id in _pins:
 		var b: Button = _pins[id]
 		var now := state(id)
+		var spring := _step_spring(id, now, delta)
+		# The label stays where it is, or it would run away from the mouse. The house comes up to it.
 		var at := stage.on_screen(city.spot(id) + Vector3(0, city.tops[id] + 0.25, 0))
 		var hop := 0.0
 		if now == "ready" or (now == "sale" and sim.money >= sim.next_room().price): hop = absf(sin(_clock * 3.2)) * 8.0
@@ -259,7 +291,8 @@ func _process(delta: float) -> void:
 		var lit: bool = id == _over or id == picked
 		var mat: ShaderMaterial = city.materials[id]
 		var glee: float = mat.get_shader_parameter("glee") if mat.get_shader_parameter("glee") != null else 0.0
-		mat.set_shader_parameter("glee", lerpf(glee, 1.0 if id == _over else 0.35 if lit else 0.0, 1.0 - exp(-delta * 10.0)))
+		mat.set_shader_parameter("glee", lerpf(glee, 0.8 if id == _over else 0.3 if lit else 0.0, 1.0 - exp(-delta * 10.0)))
+		b.offset_transform_scale = Vector2.ONE * (1.0 + 0.1 * spring)
 		b.z_index = 1 if lit else 0
 		# A pin behind the card would only peek out at its edge.
 		var hidden := [_card, _worlds].any(func(c): return is_instance_valid(c) and c.get_rect().intersects(b.get_rect()))
@@ -268,12 +301,38 @@ func _process(delta: float) -> void:
 	for update in _live: update.call()
 	_ink.queue_redraw()
 
+## A place under the mouse jumps up and gets some of its color, also one that comes later.
+func _step_spring(id: String, now: String, delta: float) -> float:
+	var s: Array = _springs[id]
+	var goal := 1.0 if id == _over else 0.4 if id == picked else 0.0
+	var dt := minf(delta, 0.03)
+	s[1] += ((goal - s[0]) * 330.0 - s[1] * 19.0) * dt
+	s[0] += s[1] * dt
+	city.lift(id, s[0])
+	s[2] = lerpf(s[2], (0.35 if goal > 0.0 else 1.0) if now == "later" else 0.0, 1.0 - exp(-delta * 9.0))
+	city.materials[id].set_shader_parameter("asleep", s[2])
+	return s[0]
+
+func _point_at(id: String) -> void:
+	if id == _over: return
+	_over = id
+	_mark()
+	if id != "": UiKit.touch(self)
+
+## Left opens a place, or puts the card away on empty ground. Right goes one step back, like in the lab.
 func _on_input(e: InputEvent) -> void:
-	if e is InputEventMouse:
-		_over = _under(e.position)
-		mouse_default_cursor_shape = CURSOR_POINTING_HAND if _over != "" else CURSOR_ARROW
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		pick(_over)
+	if is_instance_valid(_worlds):
+		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: toggle_world()
+		return
+	if not e is InputEventMouse: return
+	var id := _under(e.position)
+	_point_at(id)
+	mouse_default_cursor_shape = CURSOR_POINTING_HAND if id != "" else CURSOR_ARROW
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_LEFT: pick(id)
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			if picked != "": pick("")
+			else: close_pressed.emit()
 
 ## The place at a point of the screen, "" for none.
 func _under(at: Vector2) -> String:
@@ -322,18 +381,16 @@ func _refresh() -> void:
 	_roads.clear()
 	for i in mini(sim.room + 1, city.places.size() - 1): _roads.append(city.route(city.places[i], city.places[i + 1]))
 	for id in _pins: _dress_pin(id)
-	for id in city.places:
-		city.materials[id].set_shader_parameter("asleep", 1.0 if state(id) == "later" else 0.0)
 	_mark()
 	if picked != "": _show_card()
 	if is_instance_valid(_worlds): _show_world()
 
-## Lines of light around home and around the place on the card.
+## Lines of light around home, around the place on the card and around the one under the mouse.
 func _mark() -> void:
 	for f in _frames: f.queue_free()
 	_frames.clear()
 	for id in city.places:
-		if id == picked or state(id) == "here":
+		if id in [picked, _over] or state(id) == "here":
 			_frames.append(city.frame(id, k.c("good" if state(id) == "ready" else "accent" if state(id) != "later" else "muted")))
 
 func _dress_pin(id: String) -> void:

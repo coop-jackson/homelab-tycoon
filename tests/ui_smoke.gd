@@ -300,6 +300,7 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	check(people.you.plan.get("of", 0) != bag.uid, "putting it away ends the visit")
 	await _art(sim)
+	await _feel(sim)
 	sim.money = savings
 	for big in [1.15, 0.9, 1.0]:
 		main.set_interface_size(big)
@@ -813,10 +814,11 @@ func _edge_cases(sim: Sim) -> void:
 	hud.close_tab()
 	await frames(60)
 	await move_mouse(Vector2.ZERO, on_screen(Vector3(4.5, 0.9, 3.5)))
-	check(w._hover_box.visible, "hovering outlines the shelf")
+	var lit := "furniture|%d" % sim.furniture[-1].uid
+	check(w.glow.lights(lit), "hovering lights up the shelf")
 	sim.store_furniture(sim.furniture[-1].uid)
 	await frames(3)
-	check(not w._hover_box.visible, "the outline disappears with the shelf")
+	check(not w.glow.lights(lit), "the light goes away with the shelf")
 
 	# The placement help survives an art style switch.
 	sim.inventory["fan"] = 1
@@ -901,6 +903,81 @@ func _edge_cases(sim: Sim) -> void:
 	check(absf(grown) < 40, "no nodes pile up over new games (%d)" % grown)
 	grown = Performance.get_monitor(Performance.OBJECT_COUNT) - objects
 	check(absf(grown) < 200, "no objects pile up over new games (%d)" % grown)
+
+
+## Things show with light, a pointer and a sound that they can be used, in the room and on the map.
+func _feel(sim: Sim) -> void:
+	var w: Node = main.world
+	main.hud.close_tab()
+	w.select("", 0)
+	w._look_at_room()
+	var cat: Node3D = w._cat
+	cat._path.clear()
+	cat.position = Vector3(2.5, 0, 3.5)
+	cat._wait = 60.0
+	await frames(60)
+	hush()
+	var laptop: int = sim.devices.keys()[0]
+	var node: Node3D = w._nodes[laptop].node
+	var rest: Transform3D = node.transform
+	var box: Array = w._bounds("device", laptop)
+	var at := on_screen(box[0] * (box[1] as AABB).get_center())
+	await move_mouse(Vector2.ZERO, at)
+	await frames(20)
+	check(w.hovered.uid == laptop and w.glow.lights("device|%d" % laptop) and node.transform != rest, "a machine lights up and moves under the mouse")
+	check(w.cursor == Input.CURSOR_POINTING_HAND, "the mouse is a hand there")
+	check_sound("ui_hover", "and there is a quiet tick")
+	await click(at)
+	check(w.selection.uid == laptop and w.glow.lights("device|%d" % laptop), "the selected one keeps its light")
+	w.select("", 0)
+	await move_mouse(at, Vector2(800, 6))
+	await create_timer(1.0).timeout
+	check(w.cursor == Input.CURSOR_ARROW and node.transform.is_equal_approx(rest) and w.glow._halos.is_empty(), "everything is back in place afterwards")
+	# The cat and people.
+	await move_mouse(Vector2.ZERO, on_screen(cat.global_position + Vector3(0, 0.12, 0)))
+	check(w.hovered.kind == "cat" and w.cursor == Input.CURSOR_POINTING_HAND and cat._noticed > 0.0, "the cat notices the mouse")
+	# Turning the camera is no click.
+	var bare := on_screen(Vector3(3.5, 0, 3.9))
+	w.select("device", laptop)
+	await hold(bare, true, MOUSE_BUTTON_RIGHT)
+	await move_mouse(bare, bare + Vector2(40, 0), MOUSE_BUTTON_MASK_RIGHT)
+	check(w.cursor == Input.CURSOR_DRAG and w.hovered.uid == 0, "a grabbing hand turns the camera")
+	await hold(bare + Vector2(40, 0), false, MOUSE_BUTTON_RIGHT)
+	await frames(2)
+	check(w.cursor != Input.CURSOR_DRAG and w.selection.uid == laptop, "and lets go again")
+	w.select("", 0)
+	main.hud.close_tab()
+	await frames(60)
+	# Placing.
+	sim.inventory["fan"] = 1
+	w.start_placement("fan")
+	var free := Vector3.INF
+	for x in 5: for y in 4: if sim.can_place("fan", x, y, 0): free = Vector3(x + 0.5, 0, y + 0.5)
+	await move_mouse(Vector2.ZERO, on_screen(free))
+	check(w.cursor == Input.CURSOR_MOVE and w.glow.lights("held"), "where it fits, the mouse moves it")
+	await move_mouse(Vector2.ZERO, on_screen(Vector3(sim.furniture[0].x + 0.5, 0, sim.furniture[0].y + 0.5)))
+	check(w.cursor == Input.CURSOR_FORBIDDEN, "and says no where it does not")
+	w.cancel_placement()
+	sim.inventory.erase("fan")
+	await frames(3)
+	check(not w.glow.lights("held"), "nothing is held any more")
+	# The map: a place jumps up, and the button that opened it leads back.
+	var button: Rect2 = main.hud._dock_buttons.map.button.get_global_rect()
+	await click(button.get_center())
+	var map: Node = main.moving.map
+	map._look(1000.0)
+	await move_mouse(Vector2.ZERO, map.stage.on_screen(map.city.spot("warehouse") + Vector3(0, 0.6, 0)))
+	for n in 5: map._process(0.03)
+	check(map._over == "warehouse" and map._springs.warehouse[0] > 0.1 and map.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND, "a place on the map jumps up under the mouse")
+	await click(button.get_center())
+	check(main.moving.map == null and w.visible, "a second click at the same spot closes the map")
+	await key(KEY_M)
+	map = main.moving.map
+	map.pick("warehouse")
+	await click(Vector2(map._area.end.x - 300, map._area.end.y - 40), MOUSE_BUTTON_RIGHT)
+	check(main.moving.map == map and map.picked == "", "the right button puts the card away first")
+	await click(Vector2(map._area.end.x - 300, map._area.end.y - 40), MOUSE_BUTTON_RIGHT)
+	check(main.moving.map == null, "and closes the map after that")
 
 
 ## The city map in every design, buying a place on it, the ride there and the welcome.

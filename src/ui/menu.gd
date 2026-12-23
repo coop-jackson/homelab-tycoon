@@ -79,7 +79,7 @@ func _title(v: Control, text: String, below := "") -> void:
 		v.add_child(k.label(below, 0, "muted", false, true))
 
 func _page_main(v: Control) -> void:
-	_title(v, "Homelab Tycoon", "From a spare laptop to a data center." if is_title else str(host.sim.world.name) + ", paused")
+	_title(v, "Homelab Tycoon", "" if is_title else str(host.sim.world.name))
 	v.add_child(_space(4))
 	if note != "":
 		var warn := k.row(8)
@@ -168,7 +168,7 @@ func _remove(path: String) -> void:
 
 func _page_album(v: Control) -> void:
 	var list := Album.pictures(host.world_path)
-	_title(v, "Album", "" if not list.is_empty() else "Big moments collect here by themselves. F12 takes a picture.")
+	_title(v, "Album", "" if not list.is_empty() else "Empty so far. F12 takes a picture.")
 	if not list.is_empty():
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -262,7 +262,7 @@ func _page_look(v: Control) -> void:
 	v.add_child(_big("Back", back, "accent"))
 
 func _page_character(v: Control) -> void:
-	_title(v, "Your character", "Lives in your lab, fixes what breaks and drinks the coffee.")
+	_title(v, "Your character")
 	var editor := CharacterEditor.new()
 	editor.name = "Character"
 	editor.setup(k, host.sim.character, host.settings.awards)
@@ -281,7 +281,7 @@ func _look_choices(v: Control) -> void:
 	you.expand_icon = true
 	you.add_theme_constant_override("icon_max_width", 20)
 	v.add_child(you)
-	v.add_child(_choices("Room design, for every room you move into", Styles.ROOMS, w.room, "", host.set_room))
+	v.add_child(_choices("Room", Styles.ROOMS, w.room, "", host.set_room))
 	var lights: Array = Styles.LIGHTS + [{"id": "auto", "name": "Changing weather", "text": "A new light every few days, to fit the season"}]
 	v.add_child(_choices("Light", lights, w.light, "F1 to F6", host.set_light))
 	v.add_child(_choices("Interface", Designs.LIST, w.design, "", host.set_design))

@@ -9,7 +9,8 @@ const Geo := preload("res://src/core/geo.gd")
 
 var k: UiKit
 var owned := {}
-var _over := ""
+var _over := ""                    ## the city under the mouse
+var _big := {}                     ## city -> 0 to 1, grows while the mouse is on it
 
 func setup(kit: UiKit, p_owned: Dictionary) -> void:
 	k = kit
@@ -18,17 +19,21 @@ func setup(kit: UiKit, p_owned: Dictionary) -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	mouse_exited.connect(func(): _over = "")
 
-func _process(_delta: float) -> void:
-	if is_visible_in_tree(): queue_redraw()
+func _process(delta: float) -> void:
+	if not is_visible_in_tree(): return
+	for id in Content.sites(): _big[id] = lerpf(_big.get(id, 0.0), 1.0 if id == _over else 0.0, 1.0 - exp(-delta * 16.0))
+	queue_redraw()
 
 func _at(p: Vector2) -> Vector2:
 	return p * size
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouse:
+		var was := _over
 		_over = ""
 		for id in Content.sites():
-			if _at(Geo.site_spot(Content.sites()[id])).distance_to(e.position) < 13.0: _over = id
+			if _at(Geo.site_spot(Content.sites()[id])).distance_to(e.position) < 15.0: _over = id
+		if _over != "" and _over != was: UiKit.touch(self)
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND if _over != "" else CURSOR_ARROW
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _over != "":
 		picked.emit(_over)
@@ -52,8 +57,15 @@ func _draw() -> void:
 	for id in Content.sites():
 		var at := _at(Geo.site_spot(Content.sites()[id]))
 		var mine: bool = owned.has(id)
-		draw_circle(at, 6.5 if id == _over else 5.0, k.c("panel"), true, -1.0, true)
-		draw_circle(at, 4.6 if id == _over else 3.4, k.c("accent" if mine else "muted"), mine, -1.0 if mine else 1.6, true)
+		var big: float = _big.get(id, 0.0)
+		if big > 0.02:
+			# What a new office would look like: a line from home and a glowing dot.
+			var way := PackedVector2Array()
+			for i in 25: way.append(_at(Geo.along(home, Geo.site_spot(Content.sites()[id]), i / 24.0 * big)))
+			if not mine: draw_polyline(way, Color(k.c("accent"), 0.4 * big), 1.6, true)
+			draw_circle(at, 6.0 + 8.0 * big, Color(k.c("accent"), 0.25 * big), true, -1.0, true)
+		draw_circle(at, 5.0 + 2.5 * big, k.c("panel"), true, -1.0, true)
+		draw_circle(at, 3.4 + 2.2 * big, k.c("accent" if mine else "muted").lerp(k.c("accent"), big), mine or big > 0.5, -1.0 if mine or big > 0.5 else 1.6, true)
 	var house := _at(home)
 	draw_circle(house, 7.0, k.c("panel"), true, -1.0, true)
 	draw_circle(house, 5.0 + 0.7 * sin(time * 2.6), k.c("good"), true, -1.0, true)

@@ -43,6 +43,7 @@ func open_map(place := "") -> void:
 	map = CityMap.new()
 	add_child(map)
 	map.setup(host.sim, host.world.style, host.settings.quality, host.settings.nights)
+	map.put_exit(host.hud._dock_buttons.map.button)
 	map.close_pressed.connect(close_map)
 	map.travel_pressed.connect(travel)
 	map.bought.connect(func():

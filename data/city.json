@@ -60,8 +60,6 @@
   },
   "arrive": {
     "title": "Welcome to the {place}",
-    "days": "Day {day}. The {before} was home for {days} days.",
-    "first": "Day {day}. New keys, new neighborhood.",
     "new": "New here",
     "go": "Start unpacking"
   }

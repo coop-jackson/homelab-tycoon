@@ -485,7 +485,6 @@ func pick_specialty(path: String, option: int) -> bool:
 		return false
 	specialties["%s:%d" % [path, level]] = option
 	_needs = {}
-	message.emit("New specialty: %s." % Content.specialties()[path][str(level)][option].name, "good")
 	economy_changed.emit()
 	return true
 
@@ -911,7 +910,7 @@ func start_incident(type: String, target: Variant = null) -> Dictionary:
 	var cost: float = maxf(def.min_cost * room_data().money_scale, def.cost * price)
 	if type == "drive_fail" and upgrades.has("backups"):
 		cost *= 0.6
-	var i := {"uid": uid(), "type": type, "target": target, "name": def.name, "text": def.text.format(names),
+	var i := {"uid": uid(), "type": type, "target": target, "name": def.name, "text": def.text.format(names), "short": def.short.format(names),
 		"hours": def.hours * (0.65 if upgrades.has("monitoring") else 1.0), "cost": roundf(cost), "age": 0.0}
 	incidents.append(i)
 	_calm_down()
@@ -957,7 +956,8 @@ func end_incident(incident_uid: int, fixed: bool, note := "cleared up by itself"
 	_forget()
 	if fixed:
 		stats.incidents_fixed += 1
-	if not quiet: message.emit("%s: %s" % [i.name, "fixed" if fixed else note], "good")
+	# A repair is seen and heard. Words are for what nobody did.
+	if not quiet and not fixed: message.emit("%s: %s" % [i.name, note], "good")
 	incident_ended.emit(i)
 	layout_changed.emit()
 	economy_changed.emit()
@@ -1325,7 +1325,6 @@ func buy_upgrade(id: String) -> bool:
 	if (upgrades.has(id) and not u.has("repeat")) or u.tier > room_data().tier or not _spend(upgrade_price(id)):
 		return false
 	upgrades[id] = upgrade_level(id) + 1 if u.has("repeat") else true
-	message.emit("%s is ready." % u.name, "good")
 	economy_changed.emit()
 	return true
 
@@ -1334,7 +1333,6 @@ func hire(id: String) -> bool:
 	if staff.has(id) or who.tier > room_data().tier or not _spend(who.price):
 		return false
 	staff[id] = true
-	message.emit("%s starts today." % who.name, "good")
 	economy_changed.emit()
 	return true
 
@@ -1354,7 +1352,6 @@ func set_internet(index: int) -> bool:
 		return false
 	internet = index
 	stats.best_plan = maxi(int(stats.best_plan), index)
-	message.emit("Switched to %s." % plan.name, "good")
 	economy_changed.emit()
 	return true
 
@@ -1376,7 +1373,6 @@ func open_site(id: String) -> bool:
 	if sites.has(id) or room_data().tier < 6 or not _spend(site_price()):
 		return false
 	sites[id] = true
-	message.emit("%s is open for business." % Content.sites()[id].name, "good")
 	economy_changed.emit()
 	return true
 
@@ -1386,7 +1382,6 @@ func buy_place() -> bool:
 	if n.is_empty() or owned_room > room or not _spend(n.price):
 		return false
 	owned_room = room + 1
-	message.emit("The %s is yours." % n.name.to_lower(), "good")
 	place_bought.emit(n)
 	economy_changed.emit()
 	return true
@@ -1410,7 +1405,6 @@ func travel(index: int) -> bool:
 		if not can_place(f.type, f.x, f.y, f.rot, f.uid):
 			store_furniture(f.uid)
 	for a in art.duplicate(): take_down(a.uid)     # New walls, new plans.
-	message.emit("Welcome to the %s." % n.name.to_lower(), "good")
 	moved_in.emit(n)
 	layout_changed.emit()
 	economy_changed.emit()

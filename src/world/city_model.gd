@@ -15,6 +15,7 @@ const RIVER := [Vector2(-5.0, 26), Vector2(-2.6, 15), Vector2(-0.6, 9.5), Vector
 const RIVER_WIDE := 1.9
 const SEA := [Vector2(-1.5, -26), Vector2(-0.6, -14.5), Vector2(0.75, -11.3), Vector2(2.9, -10.0), Vector2(5.0, -9.3), Vector2(12.0, -9.0), Vector2(19.0, -9.6), Vector2(26.0, -7.0), Vector2(38.0, -7.5), Vector2(38.0, -26)]
 const CARS := 34
+const LIFT := 0.4                         ## how high a place comes up under the mouse
 ## Room for things there is only one of: middle on the map and how much space they need.
 const LANDMARKS := {"wheel": [Vector2(3.4, -4.4), 1.75], "tower": [Vector2(-3.0, -7.6), 0.75], "fountain": [Vector2(-2.6, 1.4), 0.9], "farm": [Vector2(18.4, 9.8), 1.9], "farm2": [Vector2(-15.2, 11.4), 1.9],
 	"cows": [Vector2(14.5, -0.3), 1.9], "mill": [Vector2(8.6, 12.2), 0.7], "mill2": [Vector2(12.0, 13.6), 0.7], "mill3": [Vector2(-9.6, 12.6), 0.7]}
@@ -29,6 +30,7 @@ var bounds := {}                          ## place id -> AABB
 var roads := AStar2D.new()                ## crossings and the streets between them
 var _parts: Parts
 var _spots := {}                          ## place id -> middle on the ground
+var _homes := {}                          ## place id -> its node
 var _ground: Parts
 var _spin := []                           ## [node, axis, speed]
 var _cars := []
@@ -506,6 +508,7 @@ func _place(id: String) -> void:
 	node.name = id
 	node.position = _spots[id]
 	add_child(node)
+	_homes[id] = node
 	var keep := _parts
 	_parts = Parts.new(style, season, 90 + places.find(id))
 	call("_build_" + id)
@@ -517,6 +520,13 @@ func _place(id: String) -> void:
 	_parts = keep
 	var yard := _yard(id)
 	bounds[id] = AABB(Vector3(yard.position.x, 0, yard.position.y), Vector3(yard.size.x, tops[id], yard.size.y))
+
+## Picks a place up from the table, 0 to 1. A spring may go a little over that.
+func lift(id: String, amount: float) -> void:
+	var size := 1.0 + 0.05 * amount
+	_homes[id].position = _spots[id] + Vector3(0, LIFT * amount, 0)
+	_homes[id].scale = Vector3.ONE * size
+	materials[id].set_shader_parameter("unit", size)      # Windows and bricks keep their number.
 
 func _lawn(w: float, d: float, color := Color.TRANSPARENT) -> void:
 	_parts.put("box", Vector3.ZERO, Vector3(w, 0.09, d), color if color.a > 0.0 else _parts.grass().lightened(0.08), Parts.GRASS, 0.0, 0.0, 0.02)

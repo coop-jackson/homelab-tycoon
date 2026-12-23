@@ -1,5 +1,4 @@
 {
-  "camera":     "Hold the right mouse button to look around.",
   "cores":      "Websites and games need cores.",
   "storage":    "We can sell this storage too.",
   "customers":  "While everything works, more people hear about us.",
@@ -12,7 +11,5 @@
   "level":      "We leveled up! Time to pick a specialty.",
   "gpu":        "A GPU! AI work pays well.",
   "prices":     "We can set our own prices now.",
-  "parts":      "Click a computer to see what is inside.",
-  "clouds":     "Rainy day. The solar panels are taking a nap.",
   "front_desk": "A front desk could sign tenants for us."
 }
