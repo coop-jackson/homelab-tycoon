@@ -381,7 +381,7 @@ static func commas(value: float) -> String:
 	for unit in [[1.0e12, "T"], [1.0e9, "B"], [1.0e6, "M"]]:
 		if absf(value) >= unit[0]:
 			var n := value / float(unit[0])
-			return ("%.1f" if absf(n) >= 100.0 else "%.2f") % n + unit[1]
+			return ("%.0f" if absf(n - roundf(n)) < 0.005 else ("%.1f" if absf(n) >= 100.0 else "%.2f")) % n + unit[1]
 	var s := str(absi(roundi(value)))
 	var out := ""
 	while s.length() > 3:

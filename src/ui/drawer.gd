@@ -23,6 +23,7 @@ var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
 var _clock := 0.0
 var shop_filter := "compute"
+var upgrade_filter := "Rooms"
 var bulk := 1              ## how many to buy, sell or launch per click
 
 func setup(p_hud: Control, kit: UiKit) -> void:
@@ -342,10 +343,15 @@ func _tab_services() -> void:
 	for path in ["hosting", "storage", "ai"]:
 		_path_header(path)
 		var next_shown := false
-		for id in Content.services():
+		var ids := Content.services().keys().filter(func(id): return Content.services()[id].path == path)
+		if sim.room >= 3:
+			# The best paid work comes first, the next locked one last.
+			var open := ids.filter(func(id): return sim.service_unlocked(id))
+			var locked_ids := ids.filter(func(id): return not sim.service_unlocked(id))
+			open.reverse()
+			ids = open + locked_ids
+		for id in ids:
 			var s: Dictionary = Content.services()[id]
-			if s.path != path:
-				continue
 			if not sim.service_unlocked(id):
 				if not next_shown:
 					next_shown = true
@@ -519,8 +525,19 @@ func _tab_jobs() -> void:
 # --- Upgrades -------------------------------------------------------------------------------------
 
 func _tab_upgrades() -> void:
+	var tabs := HFlowContainer.new()
+	tabs.add_theme_constant_override("h_separation", 6)
+	body.add_child(tabs)
+	for id in ["Rooms", "Internet", "Staff", "Improve"]:
+		tabs.add_child(k.button(id, func(): upgrade_filter = id; scroll.scroll_vertical = 0; rebuild(), "accent" if id == upgrade_filter else "normal"))
+	match upgrade_filter:
+		"Rooms": _upgrade_rooms()
+		"Internet": _upgrade_internet()
+		"Staff": _upgrade_staff()
+		"Improve": _upgrade_lab()
+
+func _upgrade_rooms() -> void:
 	var sim := _sim()
-	_heading("Rooms")
 	var n := sim.next_room()
 	var here := _card()
 	var r := k.row()
@@ -547,8 +564,10 @@ func _tab_upgrades() -> void:
 		var b := k.button("Move in for $%s" % Sim.commas(n.price), func(): sim.move_room(), "accent")
 		_afford(b, n.price)
 		v.add_child(b)
-	_heading("Internet")
-	for i in Content.internet().size():
+
+func _upgrade_internet() -> void:
+	var sim := _sim()
+	for i in range(maxi(0, sim.internet - 1), Content.internet().size()):
 		var p: Dictionary = Content.internet()[i]
 		var v := _card()
 		var head := k.row()
@@ -570,11 +589,16 @@ func _tab_upgrades() -> void:
 			var b := k.button("Upgrade for $%s" % Sim.commas(p.setup) if up else "Switch back", func(): sim.set_internet(i), "accent" if up else "normal")
 			if up: _afford(b, p.setup)
 			foot.add_child(b)
-	_heading("Staff", "They work around the clock and get paid every day.")
+
+func _upgrade_staff() -> void:
+	var sim := _sim()
+	body.add_child(k.label("They work around the clock and get paid every day.", -2, "muted", false, true))
 	for id in Content.staff():
 		var who: Dictionary = Content.staff()[id]
 		_offer(who, sim.staff.has(id), who.price, "Hire for $", func(): sim.hire(id), func(): sim.dismiss(id))
-	_heading("Improvements")
+
+func _upgrade_lab() -> void:
+	var sim := _sim()
 	for id in Content.upgrades():
 		var u: Dictionary = Content.upgrades()[id]
 		_offer(u, sim.upgrades.has(id) and not u.has("repeat"), sim.upgrade_price(id), "$", func(): sim.buy_upgrade(id), Callable(), sim.upgrade_level(id) if u.has("repeat") else 0)

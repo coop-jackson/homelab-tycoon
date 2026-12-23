@@ -363,7 +363,7 @@ func _late_game_tests() -> void:
 	var g := s.current_goal()
 	s.goal_index += 3
 	check(s.current_goal().goal > g.goal * 2.0 and not "{" in s.current_goal().text, "goals never run out")
-	check(Sim.commas(999999.0) == "999,999" and Sim.commas(1250000.0) == "1.25M" and Sim.commas(-2.5e9) == "-2.50B", "long numbers get short")
+	check(Sim.commas(999999.0) == "999,999" and Sim.commas(1250000.0) == "1.25M" and Sim.commas(-2.5e9) == "-2.50B" and Sim.commas(2.4e7) == "24M", "long numbers get short")
 
 	# A big lab survives saving, and an old save with the one helper still loads.
 	s = big_lab(4)

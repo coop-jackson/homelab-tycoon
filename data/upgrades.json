@@ -5,8 +5,8 @@
     {"id": "fiber",    "name": "Gigabit Fiber",   "mbps": 1000,  "setup": 900,  "daily": 14, "tier": 2, "blurb": "Fast in both directions."},
     {"id": "business", "name": "Business Fiber",  "mbps": 5000,  "setup": 6000, "daily": 60, "tier": 3, "blurb": "Comes with a phone number that a human answers."},
     {"id": "metro",    "name": "Metro Fiber",     "mbps": 8000,  "setup": 45000,   "daily": 800,   "tier": 4, "blurb": "A whole color of light, just for you."},
-    {"id": "carrier",  "name": "Dual Carrier Link", "mbps": 22000,  "setup": 350000,  "daily": 6000,  "tier": 5, "blurb": "Two providers who both send you holiday cards."},
-    {"id": "backbone", "name": "Backbone Peering",  "mbps": 60000, "setup": 3000000, "daily": 25000, "tier": 6, "blurb": "You no longer use the internet. You are part of it."}
+    {"id": "carrier",  "name": "Dual Carrier Link", "mbps": 28000,  "setup": 350000,  "daily": 6000,  "tier": 5, "blurb": "Two providers who both send you holiday cards."},
+    {"id": "backbone", "name": "Backbone Peering",  "mbps": 80000, "setup": 3000000, "daily": 25000, "tier": 6, "blurb": "You no longer use the internet. You are part of it."}
   ],
   "upgrades": {
     "circuit":    {"name": "Dedicated Circuit", "price": 450,  "tier": 1, "daily": 0, "power_boost": 0.5,  "blurb": "An electrician adds a new line. +50% power in every room."},
