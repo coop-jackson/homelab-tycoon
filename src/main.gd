@@ -10,6 +10,7 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
 const Audio := preload("res://src/audio.gd")
 const Worlds := preload("res://src/core/worlds.gd")
+const Photographer := preload("res://src/photographer.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]
@@ -21,6 +22,7 @@ var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
 var audio: Audio
+var photographer: Photographer
 var settings := {"quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
@@ -39,6 +41,9 @@ func _ready() -> void:
 	add_child(audio)
 	for channel in Audio.BUSES:
 		audio.set_volume(channel, float(settings["volume_" + channel]))
+	photographer = Photographer.new()
+	photographer.host = self
+	add_child(photographer)
 	thumbs = Thumbs.new()
 	add_child(thumbs)
 	menu = Menu.new()
@@ -68,6 +73,7 @@ func start_session(p_sim: Sim) -> void:
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
 	audio.attach(sim, hud)
+	photographer.attach(sim, world)
 	world.cat_petted.connect(func(_at): audio.play("purr"))
 	apply_look()
 	if sim.story.state.pending != "":
@@ -323,7 +329,8 @@ func _take_picture() -> void:
 	if folder == "": folder = OS.get_user_data_dir()
 	var name := "Homelab Tycoon %s.png" % Time.get_datetime_string_from_system().replace("T", " ").replace(":", "-")
 	if image.save_png(folder.path_join(name)) == OK:
-		hud.toast("Picture saved in your Pictures folder", "good")
+		photographer.keep_picture("A picture you took", true)
+		hud.toast("Picture saved in your album and your Pictures folder", "good")
 
 
 # --- Window ---------------------------------------------------------------------------------------

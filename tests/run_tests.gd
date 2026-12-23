@@ -203,6 +203,22 @@ func _init() -> void:
 		var now: String = Styles.weather(d + 1, s.season(d + 1).id, "loft")
 		check(Styles.LIGHTS.any(func(l): return l.id == now), "weather exists on day %d" % (d + 1))
 		check(d >= Styles.SPELL_DAYS or now == "morning", "the first days keep the light of the room")
+	# Album.
+	const Album := preload("res://src/core/album.gd")
+	var place := "user://worlds/zz-album-test.json"
+	check(Album.pictures(place).is_empty() and Album.pictures("").is_empty(), "no album yet")
+	var shot := Image.create_empty(700, 900, false, Image.FORMAT_RGBA8)
+	shot.fill(Color.CORAL)
+	check(Album.add(place, shot, 3, "Moved in", true) and not Album.add(place, null, 3, "Nothing"), "a picture is kept, a missing one is not")
+	for n in Album.MOST + 3:
+		Album.add(place, shot, 4 + n, "Later")
+	var album := Album.pictures(place)
+	check(album.size() == Album.MOST and album[0].text == "Moved in" and album[1].day == 8, "old pictures make room, big moments stay")
+	var print_size := Album.load_picture(place, album[-1].file)
+	check(print_size != null and Vector2i(print_size.get_size()) == Album.SIZE, "pictures have one size")
+	for file in DirAccess.get_files_at(Album.folder(place)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.folder(place) + file))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.folder(place)))
 	# Seasons.
 	check(s.season(1).id == "spring" and s.season(16).id == "summer" and s.season(31).id == "autumn" and s.season(46).id == "winter" and s.season(61).id == "spring", "four seasons make a year")
 	var spring_cooling := s.cooling()

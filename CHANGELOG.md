@@ -3,6 +3,7 @@
 ## Unreleased (0.4.0)
 
 - Four seasons with their own weather, ground, decoration, story events and one small effect each.
+- Photo album: pictures of big moments are taken by themselves, F12 adds your own.
 - Two new lights: Autumn Breeze and Snowy Night. F1 to F6 switch the light. New worlds start with changing weather.
 
 ## 0.3.1 (2026-12-23)

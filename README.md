@@ -25,7 +25,7 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | F1 to F6 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon, Autumn Breeze, Snowy Night |
 | H | Hide or show the interface |
 | F11 | Full screen |
-| F12 | Save a picture to your Pictures folder |
+| F12 | Take a picture for the album and your Pictures folder |
 | Esc | Cancel placing, close panel, menu |
 
 The game saves every in-game day and when you quit. Each world is its own file in

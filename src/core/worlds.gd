@@ -2,6 +2,7 @@ extends RefCounted
 ## The list of saved worlds. Every world is one file in user://worlds/, with a backup next to it.
 
 const Content := preload("res://src/core/content.gd")
+const Album := preload("res://src/core/album.gd")
 
 const FOLDER := "user://worlds/"
 const REMOVED := "user://worlds/removed/"
@@ -59,6 +60,9 @@ static func remove(path: String) -> void:
 	for ending in ["", ".bak"]:
 		if FileAccess.file_exists(path + ending):
 			DirAccess.rename_absolute(_absolute(path + ending), _absolute("%s%s-%d.json%s" % [REMOVED, path.get_file().get_basename(), int(Time.get_unix_time_from_system()), ending]))
+	var album := Album.folder(path)
+	if DirAccess.dir_exists_absolute(_absolute(album)):
+		DirAccess.rename_absolute(_absolute(album), _absolute("%s%s-%d-album" % [REMOVED, path.get_file().get_basename(), int(Time.get_unix_time_from_system())]))
 
 ## Before version 0.3 there was a single save.
 static func adopt_old_save() -> void:

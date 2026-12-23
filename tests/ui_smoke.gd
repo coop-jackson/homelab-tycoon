@@ -682,7 +682,7 @@ func settings_page() -> void:
 		await click(at.position + Vector2(1, at.size.y / 2.0))
 		check(AudioServer.is_bus_mute(bus), "%s slider can switch it off" % id)
 	var window := Rect2(Vector2.ZERO, main.menu.size)
-	for page_id in ["settings", "look", "main"]:
+	for page_id in ["settings", "look", "album", "main"]:
 		for id in ["den+rain", "loft+morning", "toybox+soft", "study+golden"]:
 			main.menu.open(page_id)
 			main.set_look(id)

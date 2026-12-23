@@ -6,6 +6,7 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
 const Designs := preload("res://src/ui/designs.gd")
 const SettingsPanel := preload("res://src/ui/settings_panel.gd")
+const Album := preload("res://src/core/album.gd")
 const CharacterEditor := preload("res://src/ui/character_editor.gd")
 
 const NAMES := ["My homelab", "Closet Cloud", "Basement Bytes", "Rack and Roll", "The Server Den", "Blinking Lights", "Uptime Manor", "Packet Palace"]
@@ -75,7 +76,11 @@ func _page_main(v: Control) -> void:
 	if not is_title:
 		v.add_child(_big("Continue", host.resume, "accent"))
 		v.add_child(_big("Room and look", open.bind("look")))
-		v.add_child(_big("Settings", open.bind("settings")))
+		var middle := k.row(12)
+		v.add_child(middle)
+		for b in [_big("Album", open.bind("album")), _big("Settings", open.bind("settings"))]:
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
+			middle.add_child(b)
 		var pair := k.row(12)
 		v.add_child(pair)
 		for b in [_big("Save and exit", host.exit_to_title), _big("Save and quit", host.quit)]:
@@ -141,6 +146,57 @@ func _remove(path: String) -> void:
 	else:
 		_remove_path = ""
 		host.remove_world(path)
+
+
+func _page_album(v: Control) -> void:
+	var list := Album.pictures(host.world_path)
+	_title(v, "Album", "Your big moments in %s." % host.sim.world.name if not list.is_empty() else "Pictures of your big moments collect here by themselves. F12 takes one whenever you like.")
+	if not list.is_empty():
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size.y = minf(590.0, ceilf(list.size() / 2.0) * 296.0)
+		v.add_child(scroll)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 16)
+		scroll.add_child(grid)
+		list.reverse()
+		for p in list:
+			grid.add_child(_print(p))
+	v.add_child(_big("Back", back, "accent"))
+
+## One picture as a paper print with a caption.
+func _print(p: Dictionary) -> Control:
+	var paper := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("#fffdf8")
+	st.set_corner_radius_all(3)
+	st.set_content_margin_all(12)
+	st.shadow_size = 6
+	st.shadow_color = Color(0, 0, 0, 0.18)
+	st.shadow_offset = Vector2(0, 3)
+	paper.add_theme_stylebox_override("panel", st)
+	paper.mouse_filter = MOUSE_FILTER_PASS
+	var v := k.col(8)
+	paper.add_child(v)
+	var picture := TextureRect.new()
+	picture.texture = Album.load_picture(host.world_path, str(p.file))
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.custom_minimum_size = Vector2(384, 216)
+	picture.mouse_filter = MOUSE_FILTER_IGNORE
+	v.add_child(picture)
+	var r := k.row()
+	v.add_child(r)
+	for text in [str(p.text), "Day %d" % int(p.day) if not str(p.text).begins_with("Day ") else ""]:
+		var l := k.label(text, -1, "text", true)
+		l.add_theme_color_override("font_color", Color("#3b3330"))
+		if r.get_child_count() == 0:
+			l.clip_text = true
+			l.size_flags_horizontal = SIZE_EXPAND_FILL
+		r.add_child(l)
+	return paper
 
 
 # --- New world and look ---------------------------------------------------------------------------
