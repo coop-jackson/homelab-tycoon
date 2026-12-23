@@ -164,6 +164,9 @@ func set_light(id: String) -> void:
 	sim.world.light = id
 	apply_look()
 
+func set_character(who: Dictionary) -> void:
+	world.apply_look(who)
+
 ## The interface design only affects the interface, so the room is not rebuilt.
 func set_design(id: String) -> void:
 	sim.world.design = id

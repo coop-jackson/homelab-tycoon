@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 		if _wait <= 0.0:
 			_wait = randf_range(NAP_SECONDS[0], NAP_SECONDS[1])
 			var spot: Array = _spots().pick_random()
-			if spot[0].distance_to(position) > 0.3:
+			if spot[0].distance_to(position) > 0.3 and not world.people.anyone_on(spot[1]):
 				_go(spot[0], spot[1], "sleep" if randf() < 0.75 else "sit")
 
 ## "Cat on the keyboard" is a real problem in the rules. Here the cat goes and sits there.

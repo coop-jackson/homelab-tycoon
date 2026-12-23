@@ -4,6 +4,7 @@ extends RefCounted
 
 const Content := preload("res://src/core/content.gd")
 const Story := preload("res://src/core/story.gd")
+const Looks := preload("res://src/core/looks.gd")
 
 signal layout_changed          ## furniture, devices, room or online state changed
 signal economy_changed         ## services, leases, upgrades or offers changed
@@ -27,6 +28,7 @@ var rng := RandomNumberGenerator.new()
 var money := 60.0
 ## What this world is called and how it looks. The ids are explained in styles.gd and designs.gd.
 var world := {"name": "My homelab", "room": "study", "light": "golden", "design": "cards"}
+var character := Looks.default_look()     ## what the player's character looks like, see looks.gd
 var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
 var room := 0
@@ -1162,7 +1164,7 @@ const SHAPES := {
 var load_note := ""        ## what the player should know about the last load, "" when it went fine
 
 func to_save() -> Dictionary:
-	var out := {"version": SAVE_VERSION, "devices": devices.values(), "story": story.to_save(), "saved_at": Time.get_unix_time_from_system()}
+	var out := {"version": SAVE_VERSION, "devices": devices.values(), "character": character, "story": story.to_save(), "saved_at": Time.get_unix_time_from_system()}
 	for k in SAVED:
 		out[k] = get(k)
 	return out
@@ -1241,6 +1243,7 @@ func from_save(data: Dictionary) -> bool:
 				# Keep the starting value of anything that was added after this save was made.
 				value.merge(get(k))
 			set(k, value)
+	character = Looks.clean(data.get("character"))     # Never a reason to refuse a save.
 	devices = {}
 	for d in data.devices:
 		var dev: Dictionary = _fix_types(d)

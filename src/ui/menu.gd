@@ -6,13 +6,15 @@ const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
 const Designs := preload("res://src/ui/designs.gd")
 const SettingsPanel := preload("res://src/ui/settings_panel.gd")
+const CharacterEditor := preload("res://src/ui/character_editor.gd")
 
 const NAMES := ["My homelab", "Closet Cloud", "Basement Bytes", "Rack and Roll", "The Server Den", "Blinking Lights", "Uptime Manor", "Packet Palace"]
 
 var host: Node
 var k: UiKit
 var is_title := true
-var page := "main"         ## main, worlds, new, look or settings
+var page := "main"         ## main, worlds, new, look, character or settings
+var _came_from := "look"   ## the page that opened the character page
 var note := ""             ## something the player should know, like a damaged save
 var _remove_path := ""     ## world whose trash button was pressed once
 
@@ -27,6 +29,8 @@ func back() -> bool:
 		return false
 	if page == "new":
 		host.cancel_new_world()
+	elif page == "character":
+		open(_came_from)
 	else:
 		open("main")
 	return true
@@ -40,7 +44,7 @@ func build(kit: UiKit) -> void:
 		child.queue_free()
 	var shade := ColorRect.new()
 	# The room stays clear while its look is being chosen.
-	shade.color = Color(0, 0, 0, 0.0 if is_title or page == "look" else 0.4)
+	shade.color = Color(0, 0, 0, 0.0 if is_title or page in ["look", "character"] else 0.4)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -172,8 +176,26 @@ func _page_look(v: Control) -> void:
 	_look_choices(v)
 	v.add_child(_big("Back", back, "accent"))
 
+func _page_character(v: Control) -> void:
+	_title(v, "Your character", "Lives in your lab, fixes what breaks and drinks the coffee.")
+	var editor := CharacterEditor.new()
+	editor.name = "Character"
+	editor.setup(k, host.sim.character)
+	editor.changed.connect(host.set_character)
+	v.add_child(editor)
+	v.add_child(_big("Back", back, "accent"))
+
+func _open_character() -> void:
+	_came_from = page
+	open("character")
+
 func _look_choices(v: Control) -> void:
 	var w: Dictionary = host.sim.world
+	var you := _big("Your character", _open_character)
+	you.icon = load("res://assets/icons/users.svg")
+	you.expand_icon = true
+	you.add_theme_constant_override("icon_max_width", 20)
+	v.add_child(you)
 	v.add_child(_choices("Room design", Styles.ROOMS, w.room, "", host.set_room))
 	var lights: Array = Styles.LIGHTS + [{"id": "auto", "name": "Changing weather", "text": "A new light every few days"}]
 	v.add_child(_choices("Light", lights, w.light, "F1 to F4", host.set_light))

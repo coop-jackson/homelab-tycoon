@@ -3,6 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path . -s tests/ui_smoke.gd   (uses a throwaway sim, never the player's save)
 
 const Sim := preload("res://src/core/sim.gd")
+const Looks := preload("res://src/core/looks.gd")
 var main: Node
 var failed := 0
 var heard := {}              ## sound id -> times played since the last clear
@@ -127,12 +128,27 @@ func _run() -> void:
 	await press("Fresh Loft")
 	check(main.look() == "loft+morning" and main.world.style.id == "loft+morning", "a room brings its light")
 	await press("Notebook")
+	await press("Your character")
+	check(main.menu.page == "character", "the character page opens")
+	var editor: Control = main.menu.find_child("Character", true, false)
+	check(Rect2(Vector2.ZERO, main.menu.size).encloses(editor.get_global_rect()) and editor.size.x <= 860.0 and editor.size.y <= 560.0, "the editor fits (%s)" % editor.size)
+	await press("Next hair")
+	await press("Next hat")
+	await press("Berry")
+	var dressed: Dictionary = main.sim.character
+	check(dressed.hair != "messy" and dressed.hat != "none" and dressed.hat_color == "berry" and editor.look == dressed, "picked clothes reach the room")
+	await press("Surprise me")
+	check(main.sim.character != dressed and Looks.clean(main.sim.character) == main.sim.character, "surprise me finds another valid look")
+	await key(KEY_ESCAPE)
+	check(main.menu.page == "new", "back from the character to the new world")
+	dressed = main.sim.character
 	await press("Another name")
 	check(main.sim.world.name != "My homelab" and main.sim.world.design == "notebook", "name and interface are picked")
 	await press("Warm Study")
 	await press("Floating Cards")
 	await press("Move in")
 	var sim: Sim = main.sim
+	check(sim.character == dressed, "the character moves in")
 	sim.rng.seed = 7
 	main.set_speed(0)
 	check(main.playing and not main.menu.visible, "game starts")
@@ -219,6 +235,7 @@ func _run() -> void:
 	await create_timer(6.0).timeout
 	check(cat.pose == "sit" and cat.position.y > 0.5, "the cat sits on the machine it turned off")
 	sim.end_incident(trouble.uid, true)
+	await _character(sim)
 	for q in ["low", "medium", "high"]:
 		main.set_quality(q)
 		await frames(3)
@@ -284,6 +301,104 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	print("UI smoke test: %s" % ("all good" if failed == 0 else "%d failed" % failed))
 	quit(1 if failed else 0)
+
+## Lets the people live for a while without waiting. Returns false when someone stands inside something.
+func live(seconds: float) -> bool:
+	var people: Node = main.world.people
+	var fine := true
+	for n in int(seconds / 0.05):
+		people._process(0.05)
+		for p in people.everyone():
+			p._process(0.05)
+			var on_floor: bool = people.is_open(Vector2i(floori(p.position.x), floori(p.position.z)))
+			if p.visible and p._hop.is_empty() and not p.plan.has("seat") and p._exit.is_empty() and not on_floor: fine = false
+	return fine
+
+func _character(sim: Sim) -> void:
+	var w: Node = main.world
+	var people: Node = w.people
+	var you: Node = people.you
+	check(you.visible and people.is_open(you.here()) and people.crew.is_empty(), "someone lives in the room")
+	check(live(1.0), "and stands on free floor")
+
+	# Walks somewhere, in time.
+	for corner in [Vector2i(2, 3), Vector2i(4, 3)]:
+		you.start({"act": "idle", "tile": corner, "at": people.middle(corner), "seconds": 60.0})
+		live(9.0)
+		check(you.position.distance_to(people.middle(corner)) < 0.05, "walks to %s" % corner)
+
+	# A click gets a wave and a few words, and selects nothing.
+	w.select("", 0)
+	while main.hud.tab_open(): main.hud.close_tab()
+	await click(on_screen(you.position + Vector3(0, 0.95, 0)))
+	check(you._greet > 0.0 and w.selection.uid == 0, "waves when clicked")
+	var bubbles: Array = main.hud.find_children("*", "Label", true, false).filter(func(l): return Array(l.text.split(" ")).size() > 1 and l.get_parent() is PanelContainer and l.get_parent().get_parent().get_script() == preload("res://src/ui/bubbles.gd"))
+	check(bubbles.size() == 1, "and says something: %s" % [bubbles.map(func(l): return l.text)])
+	live(3.0)
+
+	# Repairs: goes to the broken device, but nothing waits for it.
+	var device: int = sim.devices.keys()[0]
+	var i := sim.start_incident("crash", device)
+	sim.diy_fix(i.uid)
+	check(sim.jobs[0].kind == "fix", "a repair starts at once")
+	live(12.0)
+	check(you.act == "fix" and you.position.distance_to(w.device_top(device) * Vector3(1, 0, 1)) < 1.3 and you._held == "wrench", "goes to the broken device and works on it")
+	sim.end_incident(i.uid, true)
+	live(0.4)
+	check(you.want != "fix" and you.act != "fix", "stops when it is fixed")
+	i = sim.start_incident("flicker")
+	live(3.0)
+	check(you.want == "dark" and you._held == "torch", "takes a torch in the dark")
+	sim.end_incident(i.uid, true)
+
+	# Clothes change on the spot.
+	var pieces: Array = you._meshes.map(func(m): return m.mesh)
+	main.set_character({"hair": "bun", "bottom": "skirt", "extra": "backpack"})
+	check(sim.character.hair == "bun" and sim.character.skin == Looks.default_look().skin and not pieces.has(you._meshes[0].mesh), "a new look shows at once")
+
+	# Furniture that lands on someone: a quick step aside. A full room: waits outside.
+	var had := sim.furniture.size()
+	for tile in [Vector2i(3, 3), Vector2i(1, 2)]:
+		you.start({"act": "idle", "tile": tile, "at": people.middle(tile), "seconds": 60.0})
+		you.skip_walk()
+		sim.inventory["shelf"] = 1
+		check(sim.place_furniture("shelf", tile.x, tile.y, 0), "a shelf can be put where someone stands")
+		check(live(2.0) and you.here() != tile, "and they step aside")
+	for x in 5: for y in 4:
+		sim.inventory["shelf"] = 1
+		sim.place_furniture("shelf", x, y, 0)
+	live(1.0)
+	check(not you.visible, "nobody stands in a full room")
+	sim.inventory.erase("shelf")
+	for f in sim.furniture.slice(had): sim.store_furniture(f.uid)
+	sim.inventory.erase("shelf")
+	check(live(1.0) and you.visible, "and they come back when there is space")
+	check(live(240.0), "four minutes of everyday life, always on free floor")
+
+	# New light keeps the place, another room does not, and employees come to the office.
+	var at: Vector3 = you.position
+	main.set_look("den+rain")
+	check(w.people.you == you and you.position == at and not you._meshes.is_empty(), "stays put when the light changes")
+	main.set_look("study+golden")
+	var home := [sim.room, sim.staff.duplicate()]
+	sim.staff = {"technician": true, "sales": true, "night_crew": true}
+	for stage in [3, 5]:
+		sim.room = stage
+		sim.layout_changed.emit()
+		await frames(2)
+		live(1.2)
+		check(people.crew.size() == 4 and people.crew.all(func(p): return p.visible and p.job != ""), "four employees at most in room %d" % stage)
+		sim.start_incident("fiber_cut")
+		sim._step_staff(0.25)
+		check(live(60.0), "everybody finds a way in room %d" % stage)
+		check(people.crew.any(func(p): return p.want == "fix") and people.crew.filter(func(p): return p.want == "fix").size() == sim.staff_jobs.size(), "an employee does the repair")
+		while not sim.incidents.is_empty(): sim.end_incident(sim.incidents[0].uid, true)
+	sim.room = home[0]
+	sim.staff = home[1]
+	sim.layout_changed.emit()
+	await frames(2)
+	live(1.2)
+	check(people.crew.is_empty() and live(5.0), "back in the bedroom, alone")
 
 ## Things players do that the happy path above never does.
 func _edge_cases(sim: Sim) -> void:

@@ -3,6 +3,7 @@ extends SceneTree
 
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
+const Looks := preload("res://src/core/looks.gd")
 var failed := 0
 var passed := 0
 
@@ -173,6 +174,7 @@ func _init() -> void:
 	check(is_equal_approx(s.earn_while_away(1.0e9), floorf(s.income().net * Sim.AWAY_MAX_DAYS * Sim.AWAY_SHARE)), "time away is capped")
 
 	_save_tests()
+	_look_tests()
 	_late_game_tests()
 	_edge_tests()
 
@@ -445,6 +447,43 @@ func _late_game_tests() -> void:
 	check(t.from_save(old) and t.staff.has("helper") and not t.upgrades.has("helper") and t.staff_jobs.size() == 1, "old helper becomes an employee")
 	t.advance(24.0 * 5)
 	check(t.stats.covered >= 0, "old statistics get their new entries")
+
+## People: every look is complete, bad ones are repaired, and the look is saved with the world.
+func _look_tests() -> void:
+	var usual := Looks.default_look()
+	check(Looks.clean(usual) == usual, "the default look is valid")
+	for part in usual:
+		check(Looks.options(part).size() >= 3, "there is a choice of " + part)
+	for row in Looks.data().rows:
+		check(usual.has(row.get("shape", "skin")) and usual.has(row.get("color", "skin")), "editor row works: " + row.name)
+	for outfit in Looks.data().outfits:
+		check(Looks.clean(usual.merged(outfit, true)) == usual.merged(outfit, true), "outfit uses known colors")
+	for junk in [null, 7, "x", [], {"hair": "mullet", "skin": 4, "hat": null, "wings": "big"}]:
+		check(Looks.clean(junk) == usual, "a broken look becomes the default: %s" % [junk])
+	check(Looks.clean({"hair": "bun"}) == usual.merged({"hair": "bun"}, true), "good parts of a broken look stay")
+	var seen := {}
+	for n in range(1, 200):
+		var look := Looks.random_look(n)
+		check(Looks.clean(look) == look, "random look is valid: %d" % n)
+		seen[look.hair] = true
+	check(seen.size() == Looks.options("hair").size(), "random looks use every hair style")
+	check(Looks.random_look(5) == Looks.random_look(5) and Looks.random_look(5) != Looks.random_look(6), "a seed always gives the same look")
+	var lines: Dictionary = Content.table("chatter")
+	for job in Content.staff():
+		check(Looks.crew_look(job) == Looks.crew_look(job) and lines.crew.has(job), "employee has a look and something to say: " + job)
+	check(Looks.crew_look("night_crew", 0) != Looks.crew_look("night_crew", 1), "the night crew are different people")
+
+	var s := fresh()
+	s.character = Looks.random_look(9)
+	var t := Sim.new(1)
+	check(t.from_save(plain(s)) and t.character == s.character, "the look is saved")
+	var old: Dictionary = plain(s)
+	old.erase("character")
+	check(Sim.new(1).from_save(old), "a save from before characters loads")
+	for junk in ["nobody", 3, {"hair": "mullet"}]:
+		old.character = junk
+		t = Sim.new(1)
+		check(t.from_save(old.duplicate(true)) and t.character == usual, "a strange look never blocks a save: %s" % [junk])
 
 func _save_tests() -> void:
 	clean_up()

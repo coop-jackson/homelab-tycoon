@@ -1,0 +1,20 @@
+{
+  "empty":   ["A desk, a laptop, a dream.", "So much room for blinking lights.", "Step one: plug something in."],
+  "fine":    ["Everything's green!", "Listen to that hum.", "Another day, another gigabyte.", "I tidied the cables today. Look!", "Uptime looks good on us.", "Hi! Mind the cables.", "It works. Nobody touch it.", "Best lab in the house."],
+  "trouble": ["It's always DNS. Almost always.", "That light should not be red.", "Have we tried turning it off and on?", "Small hiccup. We've got this."],
+  "fixing":  ["Almost got it.", "Righty tighty...", "One screw left over. Probably fine.", "Hold on, little server.", "This cable goes... here!"],
+  "gig":     ["One more line, then coffee.", "Paid by the hour, typing fast.", "Nearly done with this one.", "Deadline? What deadline?"],
+  "dark":    ["Who turned off the lights?", "It's very quiet in here.", "Good thing I found the torch.", "I miss the hum already."],
+  "hot":     ["Is it hot in here?", "The servers are sweating.", "We could fry an egg on that one."],
+  "night":   ["Bedtime? After this update.", "The LEDs are my night light.", "Yawn. Still up, still online."],
+  "rain":    ["Rainy day, dry servers.", "Good weather for staying in."],
+  "new":     ["Ooh, a new toy!", "Welcome to the family!", "Look at it go!", "It even smells new.", "This one's a keeper!"],
+  "cat":     ["Who's a good admin?", "You're on break too, huh?"],
+  "crew": {
+    "helper":     ["Point me at something broken!", "I brought snacks.", "I'm learning so much!"],
+    "technician": ["Labeled everything. Twice.", "I heard that fan before you did.", "Hand me the small one. No, smaller."],
+    "sales":      ["They want more. They always want more!", "It's their birthday. Of course I called.", "Smile! We're in the cloud."],
+    "facilities": ["Helmets are free, you know.", "I have a clipboard for that.", "Last one out checks the breaker."],
+    "night_crew": ["Morning! Or evening?", "Coffee number six.", "Quiet nights are the best nights."]
+  }
+}

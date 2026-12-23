@@ -9,7 +9,7 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 
 | Control | Action |
 |---|---|
-| Left click | Select, place |
+| Left click | Select, place, pet the cat, say hello |
 | Shift + left click | Place, then buy and place another |
 | Right click | Cancel, deselect |
 | W A S D | Pan |
@@ -35,6 +35,7 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 
 - `Edit.bat` opens the project in Godot.
 - Prices, hardware, services, problems and achievements are plain text in `data/`.
+- Clothes and colors for people are in `data/looks.json`, their lines in `data/chatter.json`.
 - `docs/DESIGN.md` holds the design and roadmap. `CHANGELOG.md` lists what changed.
 
 ## Tests

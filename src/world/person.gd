@@ -1,0 +1,611 @@
+extends "res://src/world/person_model.gd"
+## Someone who lives in the lab. Walks around, types, repairs, drinks coffee and pets the cat.
+## It only decorates: the rules never wait for it. It looks at the sim to decide what to do,
+## and people.gd tells it where it can go. Everything here runs in real time, also while paused.
+
+const Sim := preload("res://src/core/sim.gd")
+
+const SPEED := 0.85               ## tiles per second
+const HURRY := 1.3                ## on the way to a repair
+const STRIDE := 0.32              ## how far a foot moves back while it stands on the floor
+const GREET_SECONDS := 2.4
+
+## What to do without work: how many seconds it takes and how often it is picked.
+const IDEAS := {
+	"type": [14.0, 30.0, 3.0], "look": [4.0, 7.0, 3.0], "wipe": [6.0, 9.0, 1.6], "stretch": [2.8, 3.2, 0.8], "coffee": [9.0, 15.0, 1.5], "window": [7.0, 12.0, 1.2],
+	"pet": [5.0, 8.0, 1.6], "sit": [14.0, 28.0, 1.4], "tablet": [8.0, 14.0, 1.1], "groove": [4.0, 7.0, 0.5], "idle": [2.0, 5.0, 0.8]}
+const TOOLS := {"fix": "wrench", "wipe": "cloth", "coffee": "mug", "tablet": "tablet", "relax": "tablet"}
+
+var sim: Sim
+var people: Node                  ## people.gd
+var job := ""                     ## "" for the player, or the kind of employee
+var number := 0                   ## tells employees with the same job apart
+
+var act := "idle"                 ## what it does where it stands
+var tile := Vector2i.ZERO         ## where it stands or is going to stand
+var plan := {}                    ## the current errand, made by people.gd
+var want := "idle"                ## what the sim asks for: idle, fix, gig or dark
+var _want_ref := 0
+var _path: Array[Vector3] = []    ## points still to visit
+var _exit: Array[Vector3] = []    ## from a seat back to the free floor
+var _exit_tile := Vector2i.ZERO
+var _leaving := 0                 ## how many points of the path still belong to the exit
+var _left := 1.0                  ## seconds until the next idea
+var _t := 0.0                     ## seconds into the current act
+var _pace := 0.0
+var _step := 0.0
+var _greet := 0.0
+var _hop := {}                    ## a quick jump out of the way
+var _ask := 0.0
+var _last := ""                   ## the last idea
+var _own := randf() * 10.0        ## so that two people never move in step
+
+func setup(p_sim: Sim, p_people: Node, p_job := "", p_number := 0) -> void:
+	sim = p_sim
+	people = p_people
+	job = p_job
+	number = p_number
+
+## Starts fresh on a tile, like after moving to another room.
+func arrive(at: Vector2i) -> void:
+	visible = at.x >= 0
+	if not visible:
+		return
+	tile = at
+	position = people.middle(at)
+	rotation.y = randf_range(-0.3, 1.4)
+	plan = {"act": "idle"}
+	act = "idle"
+	want = "idle"
+	_path.clear()
+	_exit.clear()
+	_leaving = 0
+	_hop = {}
+	_greet = 0.0
+	_drop_steps()
+	_left = randf_range(0.8, 2.5)
+
+func walking() -> bool:
+	return not _path.is_empty() or not _hop.is_empty()
+
+## The free tile under its feet, or the one next to its seat.
+func here() -> Vector2i:
+	return _exit_tile if not _exit.is_empty() else Vector2i(floori(position.x), floori(position.z))
+
+func wave() -> void:
+	_greet = GREET_SECONDS
+
+
+# --- Deciding -------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if sim == null or not visible:
+		return
+	delta = minf(delta, 0.1)
+	_t += delta
+	_ask -= delta
+	if _ask <= 0.0:
+		_ask = 0.2
+		_check_work()
+	if not _hop.is_empty():
+		_jump(delta)
+	elif _greet > 0.0:
+		_greet -= delta
+		_pace = 0.0
+	elif not _path.is_empty():
+		if _lift <= 0.0: _walk(delta)
+	else:
+		_left -= delta
+		if _left <= 0.0: _next()
+	_pose(delta)
+
+## Listens to the sim a few times per second and drops everything when there is work.
+func _check_work() -> void:
+	var now := "idle"
+	var ref := 0
+	var mine := {}
+	if job == "":
+		if not sim.jobs.is_empty(): mine = sim.jobs[0]
+	else:
+		var skip := number
+		for j in sim.staff_jobs:
+			if j.who == job:
+				if skip == 0: mine = j
+				skip -= 1
+	if not mine.is_empty():
+		now = "fix" if mine.kind == "fix" else "gig"
+		ref = int(mine.get("ref", 0))
+	if now != "fix" and sim.lab_down():
+		now = "dark"
+		ref = 0
+	if now == want and ref == _want_ref:
+		if want == "idle" and _hop.is_empty(): _check_news()
+		return
+	var was := want
+	want = now
+	_want_ref = ref
+	match want:
+		"fix", "gig": start(people.plan_work(self, want, ref))
+		"dark":
+			start({"act": "shrug", "seconds": 3.4})
+			people.say(self, "dark", 0.5)
+		_: start({"act": "stretch" if was == "gig" else "cheer"})
+
+func _check_news() -> void:
+	var uid: int = people.take_news(self)
+	if uid != 0:
+		var look: Dictionary = people.plan_device(self, uid, "admire")
+		if not look.is_empty(): start(look)
+
+func _next() -> void:
+	if want in ["fix", "gig"]:
+		start(people.plan_work(self, want, _want_ref))
+		return
+	if want == "dark":
+		start(people.plan(self, "look") if act == "shrug" else {"act": "shrug", "seconds": randf_range(3.0, 5.0)})
+		return
+	var total := 0.0
+	for id in IDEAS:
+		total += _wish(id)
+	for tries in 6:
+		var roll := randf() * total
+		for id in IDEAS:
+			roll -= _wish(id)
+			if roll <= 0.0:
+				var idea: Dictionary = people.plan(self, id)
+				if not idea.is_empty():
+					_last = id
+					start(idea)
+					return
+				break
+	start({"act": "idle"})
+
+func _wish(id: String) -> float:
+	if id == _last:
+		return 0.0
+	var often: float = IDEAS[id][2]
+	var hour := fmod(sim.hours, 24.0)
+	if id in ["sit", "coffee"] and (hour > 21.0 or hour < 7.0): often *= 1.8
+	if id == "groove" and not sim.incidents.is_empty(): often = 0.0
+	return often
+
+## Begins a plan: go there, then act. Without a place it happens right here.
+## A plan has act and seconds, and maybe tile, at, face, seat (its height), via (points from the tile to the seat) and point.
+func start(p: Dictionary) -> void:
+	if p.is_empty():
+		p = {"act": "idle"}
+	var stay := _path.is_empty() and _hop.is_empty()
+	if stay and p.act == act and p.has("at") and position.distance_to(p.at) < 0.05:
+		plan = p           # More of the same.
+		_left = p.get("seconds", _seconds(p.act))
+		return
+	if not p.has("tile"):
+		p.tile = here() if people.is_open(here()) else tile
+		p.at = people.middle(p.tile) if not _exit.is_empty() or here() != p.tile else position * Vector3(1, 0, 1)
+	plan = p
+	tile = p.tile
+	_left = p.get("seconds", _seconds(p.act))
+	_path.clear()
+	_path.append_array(_exit)
+	_leaving = _exit.size()
+	var from := position * Vector3(1, 0, 1) if _exit.is_empty() else _exit[-1]
+	var seat: bool = p.has("seat")
+	if not (_leaving == 0 and from.distance_to(p.at) < 0.02):
+		_path.append_array(people.path(here(), tile, from, people.middle(tile) if seat else p.at))
+		if seat:
+			_path.append_array(p.get("via", []))
+			_path.append(p.at)
+	if _path.is_empty(): _begin()
+
+func _seconds(id: String) -> float:
+	return randf_range(IDEAS[id][0], IDEAS[id][1]) if IDEAS.has(id) else 2.0
+
+func _begin() -> void:
+	act = plan.act
+	_t = 0.0
+	if act == "admire": people.say(self, "new", 0.7)
+	elif act == "pet":
+		people.pet_cat()
+		people.say(self, "cat", 0.25)
+
+## Furniture moved. Makes sure it stands on free floor and still has a way.
+func floor_changed() -> void:
+	if people.is_open(_hop.tile if not _hop.is_empty() else here()):
+		if not visible:
+			arrive(here())
+		elif not _path.is_empty():
+			if not people.is_open(tile) or not people.way_free(position, _path, _leaving, plan.via.size() + 1 if plan.has("via") else 0) or (plan.has("of") and not people.still_there(plan)):
+				_left = 0.0
+				start({"act": "idle", "seconds": 0.1})
+		elif plan.has("of") and _hop.is_empty() and not people.still_there(plan):
+			start({"act": "idle", "seconds": 0.1})
+		return
+	var to: Vector2i = people.nearest_free(position, self)
+	visible = to.x >= 0       # When the room is full to the last tile, it waits outside.
+	if not visible:
+		return
+	_path.clear()
+	_exit.clear()
+	_leaving = 0
+	_drop_steps()
+	plan = {"act": "idle", "tile": to, "at": people.middle(to)}
+	tile = to
+	_hop = {"from": position, "to": people.middle(to), "tile": to, "t": 0.0}
+	_left = 0.3
+
+
+# --- Moving ---------------------------------------------------------------------------------------
+
+func _walk(delta: float) -> void:
+	var goal := _path[0]
+	var flat := Vector3(goal.x - position.x, 0, goal.z - position.z)
+	var last := _path.size() == 1
+	var top := HURRY if want == "fix" else SPEED
+	if last: top = minf(top, 0.25 + flat.length() * 4.0)
+	_pace = move_toward(_pace, top, delta * 4.0)
+	position = position.move_toward(goal, delta * _pace)
+	_step = fmod(_step + delta * _pace / (STRIDE / 0.55) * TAU, TAU)
+	if flat.length() > 0.03:
+		rotation.y = lerp_angle(rotation.y, atan2(flat.x, flat.z), 1.0 - exp(-delta * 9.0))
+	if position.distance_to(goal) > (0.01 if last or _leaving > 0 or plan.has("via") else 0.12):
+		return
+	_path.pop_front()
+	if _leaving > 0:
+		_leaving -= 1
+		_exit.pop_front()
+	elif plan.has("seat") and _path.size() <= plan.get("via", []).size() + 1 and not _path.is_empty():
+		# On the way into a seat it remembers the way out.
+		_exit_tile = tile
+		_exit.push_front(goal)
+	if _path.is_empty():
+		_pace = 0.0
+		_begin()
+
+## Arrives at once, for tests and pictures.
+func skip_walk() -> void:
+	_exit.clear()
+	_leaving = 0
+	_hop = {}
+	if plan.has("seat"):
+		for point in plan.get("via", []): _exit.push_front(point)
+		_exit.append(people.middle(tile))
+		_exit_tile = tile
+	_path.clear()
+	if plan.has("at"): position = plan.at
+	if plan.has("face"): rotation.y = plan.face
+	_pace = 0.0
+	_begin()
+
+func _jump(delta: float) -> void:
+	_hop.t += delta / 0.38
+	var t := minf(_hop.t, 1.0)
+	position = (_hop.from as Vector3).lerp(_hop.to, t) + Vector3(0, 0.3 * sin(t * PI), 0)
+	if t >= 1.0:
+		_hop = {}
+		act = "idle"
+		_t = 0.0
+
+
+# --- Poses ----------------------------------------------------------------------------------------
+
+func _pose(delta: float) -> void:
+	var life := Time.get_ticks_msec() * 0.001 + _own
+	var arrived := _path.is_empty() and _hop.is_empty()
+	var speed := 9.0
+	var steps := 0.0
+	rest()
+	hips.y += 0.003 * sin(life * 2.1)
+	turn.x = 0.02 + 0.012 * sin(life * 2.1)
+	if not _hop.is_empty():
+		_pose_hop()
+		speed = 20.0
+	elif not arrived and _greet <= 0.0:
+		_pose_walk()
+		speed = 24.0
+	elif not arrived:
+		_glance(life)
+	else:
+		match act:
+			"type":
+				_pose_type(life)
+				speed = 20.0
+			"fix":
+				steps = _pose_fix()
+				speed = 14.0
+			"look": _pose_look()
+			"wipe": _pose_wipe()
+			"stretch": _pose_stretch()
+			"coffee": _pose_coffee(life)
+			"window": _pose_window(life)
+			"pet": _pose_pet()
+			"sit": _pose_sit(life, false)
+			"relax": _pose_sit(life, true)
+			"tablet": _pose_tablet(life)
+			"groove":
+				_pose_groove()
+				speed = 14.0
+			"cheer", "admire":
+				_pose_cheer()
+				speed = 18.0
+			"shrug": _pose_shrug()
+			_: _glance(life)
+	var busy: bool = arrived and (plan.has("seat") or act in ["fix", "pet"])     # Too busy to turn around.
+	if _greet > 0.0 and _hop.is_empty():
+		_pose_wave()
+		speed = 13.0
+	if _greet > 0.0 and not busy:
+		rotation.y = lerp_angle(rotation.y, people.camera_side(), 1.0 - exp(-delta * 8.0))
+	elif arrived and plan.has("face"):
+		rotation.y = lerp_angle(rotation.y, plan.face, 1.0 - exp(-delta * 7.0))
+	_climb(steps, delta)
+	var in_dark := want == "dark" and act != "fix"
+	hold("torch" if in_dark else (TOOLS.get(act, "") if arrived else ""))
+	settle(delta, speed)
+
+func _pose_walk() -> void:
+	var k := clampf(_pace / 0.6, 0.3, 1.0)
+	hips = Vector3(0.012 * sin(_step), lerpf(0.392, 0.376, k) + 0.012 * cos(_step * 2.0) * k, 0)
+	turn = Vector3(0.05 + 0.05 * (_pace - SPEED), 0.13 * sin(_step) * k, 0)
+	gaze = Vector3(0, -0.08 * sin(_step) * k, 0.03 * sin(_step))
+	for i in 2:
+		var side := 1.0 - 2.0 * i
+		var c := fposmod(_step / TAU + 0.5 * i, 1.0)
+		if c < 0.55:
+			# On the floor: moves back as fast as the body moves on, so it does not slide.
+			feet[i].z = STRIDE * k * (0.5 - c / 0.55)
+			toes[i] = maxf(0.0, c - 0.38) * 3.0 * k
+		else:
+			var u := (c - 0.55) / 0.45
+			feet[i].z = STRIDE * k * (smoothstep(0.0, 1.0, u) - 0.5)
+			feet[i].y = 0.055 * sin(u * PI) * k
+			toes[i] = lerpf(0.5, -0.3, u) * k
+		var swing := cos(c * TAU)
+		hands[i] = Vector3(side * 0.185, 0.075 + 0.02 * absf(swing), 0.05 - swing * 0.12 * k)
+	if want == "dark":
+		hands[1] = Vector3(-0.13, 0.17, 0.2)
+
+func _pose_hop() -> void:
+	hips.y = 0.36
+	for i in 2:
+		feet[i] = Vector3(feet[i].x, 0.05 + 0.03 * i, 0.04 - 0.08 * i)
+		hands[i] = Vector3(0.27 - 0.54 * i, 0.34, 0.06)
+
+## Looks around now and then.
+func _glance(life: float) -> void:
+	gaze.y = 0.45 * sin(life * 0.55) * smoothstep(0.1, 0.6, absf(sin(life * 0.23)))
+	gaze.x = 0.06 * sin(life * 0.8)
+	hips.x = 0.014 * sin(life * 0.6)
+
+func _pose_type(life: float) -> void:
+	var high: float = plan.get("seat", 0.0)
+	if high > 0.0:
+		hips = Vector3(0, high + 0.085, 0)
+		for i in 2: feet[i] = Vector3(0.075 - 0.15 * i, high - 0.17 + 0.012 * sin(life * 1.7 + i), 0.15)
+	turn.x = 0.12 if high > 0.0 else 0.2
+	var burst := smoothstep(-0.5, -0.2, sin(_t * 0.8 + _own))
+	gaze = Vector3(0.17 + 0.05 * sin(_t * 0.9), 0.1 * sin(_t * 0.63), 0.03 * sin(_t * 0.4))
+	var keys := to_local(plan.point)
+	for i in 2:
+		var tap := maxf(0.0, sin(_t * 19.0 + i * 2.2) * sin(_t * 7.3 + i)) * burst
+		reach(i, keys + Vector3(0.055 - 0.11 * i + 0.018 * sin(_t * 5.1 + i * 2.0) * burst, 0.034 + 0.03 * tap, -0.015))
+	if fmod(_t, 11.0) > 9.0:
+		# Thinks about it, hand on the chin.
+		hands[1] = Vector3(-0.045, 0.385, 0.175)
+		gaze.x = -0.02
+
+## Low things on one knee, high things from a few steps. Returns the height of the steps.
+func _pose_fix() -> float:
+	var work: Vector3 = plan.point
+	var steps := clampf(ceilf((work.y - 1.02) / 0.2) * 0.2, 0.0, 0.8)
+	var at := to_local(Vector3(work.x, position.y, work.z))
+	at.y = work.y - _lift
+	if at.y < 0.55:
+		_kneel(0.25)
+	else:
+		turn.x = 0.1
+		if at.y > 0.98: _tiptoe(0.7)
+	at.z = minf(at.z, 0.38)
+	gaze.x = clampf(hips.y + 0.6 - at.y, -0.5, 0.55) * 0.9 - turn.x * 0.3
+	gaze.y = 0.08 * sin(_t * 1.3)
+	reach(0, at + Vector3(0.075 + 0.01 * sin(_t * 2.3), 0.02, -0.035))
+	reach(1, at + Vector3(-0.055 + 0.022 * sin(_t * 7.0), -0.01 + 0.03 * cos(_t * 7.0), -0.05))
+	grip_level = false
+	grip_turn = Vector3(-0.3, 0, 0.6 * sin(_t * 7.0))
+	if fmod(_t, 8.0) > 6.8:
+		hands[1] = Vector3(-0.09, 0.53, 0.18)       # wipes its forehead
+		gaze.z = 0.1
+	return steps
+
+func _kneel(lean: float) -> void:
+	hips = Vector3(0, 0.235, -0.03)
+	turn.x = lean
+	feet[1] = Vector3(-0.08, 0, 0.12)
+	feet[0] = Vector3(0.08, 0.0, -0.23)
+	toes[0] = 1.15
+
+func _tiptoe(k: float) -> void:
+	for i in 2:
+		toes[i] = 0.55 * k
+		feet[i].z = 0.02
+	hips.y += 0.032 * k
+
+func _pose_look() -> void:
+	if want == "dark":
+		# Points the torch at things.
+		hands[1] = Vector3(-0.1, 0.2, 0.22)
+		turn.y = 0.35 * sin(_t * 1.4)
+		gaze = Vector3(0.05, 0.25 * sin(_t * 1.4 + 0.4), 0)
+		grip_turn = Vector3(0.1 * sin(_t * 0.9), turn.y, 0)
+		return
+	gaze.x = lerpf(-0.12, 0.3, 0.5 - 0.5 * cos(_t * 1.1))
+	gaze.y = 0.14 * sin(_t * 0.7 + _own)
+	if fmod(_own, 2.0) < 1.0:
+		hands[1] = Vector3(-0.04, 0.375, 0.17)      # hand on the chin, arm across
+		hands[0] = Vector3(-0.05, 0.19, 0.15)
+	else:
+		elbows = Vector3(1.0, 0.0, -0.35)
+		for i in 2: hands[i] = Vector3(0.155 - 0.31 * i, 0.06, 0.05)
+	gaze.x += 0.16 * sin(_t * 10.0) * smoothstep(2.4, 2.6, _t) * smoothstep(3.7, 3.5, _t)
+
+func _pose_wipe() -> void:
+	var at := to_local(plan.point)
+	at.z = minf(at.z, 0.4)
+	turn = Vector3(0.12, 0.12 * sin(_t * 3.4), 0)
+	hips.x = 0.02 * sin(_t * 1.7)
+	gaze = Vector3(clampf((hips.y + 0.6 - at.y) * 1.3, -0.4, 0.5), 0.12 * sin(_t * 3.4), 0)
+	elbows = Vector3(0.9, -0.2, -0.5)
+	reach(1, at + Vector3(-0.03 + 0.11 * sin(_t * 3.4), 0.055 * cos(_t * 3.4), -0.02))
+	hands[0] = Vector3(0.155, 0.06, 0.05)
+
+func _pose_stretch() -> void:
+	var k := smoothstep(0.0, 0.8, _t) * smoothstep(2.9, 2.2, _t)
+	_tiptoe(k)
+	turn = Vector3(-0.16 * k, 0, 0.1 * sin(_t * 2.4) * k)
+	gaze.x = -0.25 * k
+	elbows = Vector3(1.0, 0.1, -0.2)
+	for i in 2: hands[i] = hands[i].lerp(Vector3(0.27 - 0.54 * i, 0.575, -0.02), k)
+
+func _pose_coffee(life: float) -> void:
+	_glance(life)
+	var round := fmod(_t, 4.4)
+	var sip := smoothstep(2.0, 2.5, round) * smoothstep(3.9, 3.5, round)
+	hands[1] = Vector3(-0.1, 0.24, 0.17).lerp(Vector3(-0.075, 0.455, 0.215), sip)
+	hands[0] = Vector3(0.155, 0.06, 0.06)
+	elbows = Vector3(0.9, -0.5, -0.4)
+	grip_turn.x = -0.65 * sip
+	gaze.x = lerpf(gaze.x, -0.12, sip)
+	gaze.y *= 1.0 - sip
+
+func _pose_window(life: float) -> void:
+	hands[0] = Vector3(0.05, 0.07, -0.13)           # behind its back
+	hands[1] = Vector3(-0.05, 0.09, -0.135)
+	elbows = Vector3(1.0, 0.0, -0.4)
+	turn.x = -0.05
+	gaze = Vector3(-0.16 + 0.04 * sin(life * 0.5), 0.3 * sin(life * 0.35), 0.05 * sin(life * 0.3))
+	hips.x = 0.018 * sin(life * 0.5)
+
+func _pose_pet() -> void:
+	var at := to_local(people.cat_back())
+	if at.y < 0.55:
+		_kneel(0.62)
+		hips.y = 0.215
+	else:
+		turn.x = 0.32
+	at.z = minf(at.z, 0.4)
+	reach(1, at + Vector3(-0.02, 0.0, 0.07 * sin(_t * 2.6)))
+	hands[0] = Vector3(0.12, 0.06, 0.13)
+	gaze = Vector3(0.18, 0, 0.12 * sin(_t * 1.3))
+
+func _pose_sit(life: float, reading: bool) -> void:
+	var high: float = plan.seat
+	_glance(life)
+	hips = Vector3(0, high + 0.085, 0)
+	turn.x = -0.04
+	for i in 2:
+		var side := 1.0 - 2.0 * i
+		feet[i] = Vector3(side * 0.07, maxf(high - 0.165, 0.0), 0.17 + 0.045 * sin(life * 2.2 + i * PI))
+		toes[i] = 0.15
+		hands[i] = Vector3(side * 0.18, 0.0, 0.05)
+	if reading: _both_hands(Vector3(0, 0.2, 0.2))
+
+func _pose_tablet(life: float) -> void:
+	_glance(life)
+	gaze.y *= 0.3 if fmod(_t, 6.0) < 4.6 else 1.0
+	_both_hands(Vector3(0, 0.235, 0.195))
+
+func _both_hands(at: Vector3) -> void:
+	hands[1] = at + Vector3(-0.09, -0.02, 0)
+	hands[0] = at + Vector3(0.03 + 0.03 * sin(_t * 1.9), 0.02 + 0.025 * sin(_t * 5.3) * signf(sin(_t * 0.9)), 0.012)
+	gaze.x = 0.34
+	grip_turn = Vector3(-0.75, 0, 0)
+
+func _pose_groove() -> void:
+	var beat := sin(_t * 3.6)
+	hips = Vector3(0.028 * beat, STAND - 0.022 + 0.02 * absf(beat), 0)
+	sway.z = 0.08 * beat
+	turn = Vector3(0.04, 0.22 * beat, -0.08 * beat)
+	gaze = Vector3(0.08 * absf(beat), 0, 0.12 * beat)
+	for i in 2:
+		hands[i] = Vector3(0.17 - 0.34 * i, 0.26 + 0.07 * beat * (1.0 - 2.0 * i), 0.15)
+
+func _pose_cheer() -> void:
+	var k := 1.0
+	if act == "admire":
+		# First a good look, then joy.
+		k = smoothstep(1.0, 1.2, _t) * smoothstep(3.0, 2.7, _t)
+		gaze.x = 0.12 * sin(_t * 3.0)
+	var hop := absf(sin(_t * 5.2)) * k
+	hips.y += 0.075 * hop - 0.02 * k
+	turn.x = -0.05 * k
+	gaze.x -= 0.12 * k
+	elbows = elbows.lerp(Vector3(1.0, 0.0, -0.1), k)
+	for i in 2:
+		feet[i].y = 0.085 * hop
+		toes[i] = 0.6 * hop
+		hands[i] = hands[i].lerp(Vector3((1.0 - 2.0 * i) * (0.325 + 0.03 * sin(_t * 10.4)), 0.53, 0.04), k)
+
+func _pose_shrug() -> void:
+	var shake := smoothstep(1.7, 1.3, _t)
+	var up := smoothstep(1.4, 1.8, _t) * (0.85 + 0.15 * sin(_t * 2.0))
+	sad = true
+	gaze = Vector3(0.1, 0.38 * sin(_t * 7.5) * shake, 0.16 * (1.0 - shake))
+	elbows = Vector3(0.7, -0.8, -0.2)
+	hands[0] = hands[0].lerp(Vector3(0.29, 0.2, 0.13), up)
+	hands[1] = Vector3(-0.13, 0.17, 0.2).lerp(Vector3(-0.27, 0.19, 0.15), up)
+
+## Waves with the free hand, whatever else it is doing.
+func _pose_wave() -> void:
+	var i := 0 if _held != "" else 1
+	var k := smoothstep(0.0, 0.3, _greet) * smoothstep(GREET_SECONDS, GREET_SECONDS - 0.2, _greet)
+	elbows = Vector3(1.0, -0.4, -0.2)
+	hands[i] = hands[i].lerp(Vector3((1.0 - 2.0 * i) * (0.32 + 0.06 * sin(_greet * 13.0)), 0.505, 0.06), k)
+	var toward := clampf(wrapf(people.camera_side() - rotation.y, -PI, PI), -1.1, 1.1)
+	gaze = gaze.lerp(Vector3(-0.22, toward, 0.08 * sin(_greet * 4.0)), k)
+
+
+# --- Things it uses -------------------------------------------------------------------------------
+
+var _held := ""
+var _steps: Node3D                ## a small pair of steps for the top of a rack
+var _steps_high := 0.0
+var _lift := 0.0                  ## how far up it stands
+
+func hold(id: String) -> void:
+	if id == _held:
+		return
+	_held = id
+	for n in grip.get_children():
+		n.free()
+	if id != "":
+		var n: Node3D = people.tool(id)
+		grip.add_child(n)
+		n.scale = Vector3.ONE * 0.2
+		n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _climb(high: float, delta: float) -> void:
+	if _steps == null:
+		if high <= 0.0:
+			return
+		_steps_high = high
+		_steps = people.steps(high)
+		_steps.position = position
+		_steps.rotation.y = plan.face
+		_steps.scale = Vector3(1, 0.05, 1)
+	var up := absf(high - _steps_high) < 0.01
+	_steps.scale.y = move_toward(_steps.scale.y, 1.0 if up or _lift > 0.05 else 0.05, delta * 5.0)
+	if not up or _steps.scale.y >= 1.0: _lift = move_toward(_lift, _steps_high if up else 0.0, delta * 1.8)
+	position.y = _lift
+	if not up and _lift <= 0.0: _drop_steps()
+
+func _drop_steps() -> void:
+	if _steps: _steps.queue_free()
+	_steps = null
+	_lift = 0.0
+
+## New clothes, or the same ones in new light.
+func wear(kit: Kit, look: Dictionary) -> void:
+	dress(kit, look)
+	var id := _held
+	hold("")
+	hold(id)
+	_drop_steps()

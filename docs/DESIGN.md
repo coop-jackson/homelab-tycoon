@@ -84,8 +84,21 @@ Random events with a cause the player can prepare for.
 
 ## Camera and controls
 
-Overview camera, no walking character. WASD pans, Q and E rotate, the mouse wheel zooms.
-Everything else is point and click.
+Overview camera. WASD pans, Q and E rotate, the mouse wheel zooms. Everything else is point and click.
+
+## People
+
+Someone the player dresses up lives in the lab, and employees join from the office on. They walk, type,
+repair, drink coffee and pet the cat. They show what the sim is doing but never change it, and no click
+ever waits for them. Options and staff outfits are in `data/looks.json`, what they say in `data/chatter.json`.
+
+| File | Role |
+|---|---|
+| `src/core/looks.gd` | What a look is, checking it, random looks |
+| `src/world/person_model.gd` | The body: shapes from `sculpt.gd`, joints, hands and feet that reach for a point |
+| `src/world/person.gd` | What one person does and how it moves |
+| `src/world/people.gd` | Free floor, ways, places to stand, employees, props |
+| `src/ui/character_editor.gd` | Dressing up, used by the menu |
 
 ## Art direction
 

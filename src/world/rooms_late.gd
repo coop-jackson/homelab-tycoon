@@ -522,8 +522,8 @@ static func _console(k: Kit, root: Node3D) -> void:
 	_monitor(k, n, Vector3(-0.95, 0.75, -0.18), 0.52, 0, 0.12)
 	_monitor(k, n, Vector3(-0.38, 0.75, -0.2), 0.52, 1)
 	_monitor(k, n, Vector3(0.95, 0.75, -0.18), 0.6, 1, -0.12)
-	k.box(n, Vector3(0.34, 0.012, 0.12), Vector3(-0.62, 0.75, 0.08), k.surface("plastic"), 0.004)
-	k.box(n, Vector3(0.34, 0.012, 0.12), Vector3(0.9, 0.75, 0.1), k.surface("dark"), 0.004)
+	k.box(n, Vector3(0.34, 0.012, 0.12), Vector3(-0.62, 0.75, 0.16), k.surface("plastic"), 0.004)
+	k.box(n, Vector3(0.34, 0.012, 0.12), Vector3(0.9, 0.75, 0.16), k.surface("dark"), 0.004)
 	_mug(k, n, Vector3(-0.25, 0.75, 0.1), "accent")
 	_mug(k, n, Vector3(0.5, 0.75, 0.06), "yellow")
 	k.box(n, Vector3(0.2, 0.006, 0.26), Vector3(0.25, 0.75, 0.04), k.surface("paper"), 0.0).rotation.y = 0.25

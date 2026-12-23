@@ -6,6 +6,7 @@ const Content := preload("res://src/core/content.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Drawer := preload("res://src/ui/drawer.gd")
 const Effects := preload("res://src/ui/effects.gd")
+const Bubbles := preload("res://src/ui/bubbles.gd")
 const EventCard := preload("res://src/ui/event_card.gd")
 const Layouts := preload("res://src/ui/layouts.gd")
 
@@ -116,6 +117,9 @@ func _build() -> void:
 	var effects := Effects.new()
 	add_child(effects)
 	effects.setup(sim, world, k)
+	var bubbles := Bubbles.new()
+	add_child(bubbles)
+	bubbles.setup(world, k)
 
 	Layouts.build(self, k.design)
 

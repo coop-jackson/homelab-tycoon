@@ -1,9 +1,12 @@
 extends SceneTree
 ## Saves pictures of the running game. Run:
 ## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=study+golden,den+rain tab=shop,services stage=0 menu=0 page=main
+## act=type,coffee shows the character doing one thing after the other (see IDEAS in person.gd, or fix), who=7 dresses it differently.
+## near=4.5 follows it from that distance, side=0.6 looks from its front (0) or back (3.1), hud=0 hides the interface.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
+const Looks := preload("res://src/core/looks.gd")
 
 func _initialize() -> void:
 	_run()
@@ -31,6 +34,7 @@ func _run() -> void:
 		sim.start_incident("crash")
 		sim.start_incident("isp")
 	main.menu.page = args.page
+	if args.get("hud", "1") == "0": main.hud.modulate.a = 0.0
 	if args.get("event", "") != "":
 		sim.story.apply({"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "Power prices jump")
 		sim.story._ask(args.event)
@@ -55,9 +59,16 @@ func _run() -> void:
 				main.world.focus_target = main.world.focus
 				main.world.dist = at[2]
 				main.world.dist_target = at[2]
-			for i in int(args.get("frames", "26")):
-				await process_frame
-			await RenderingServer.frame_post_draw
+			if args.has("who"):
+				main.world.apply_look(Looks.random_look(int(args.who)))
+			for act in args.get("act", "").split(","):
+				if act != "": show_act(main, act)
+				if args.has("near"): follow(main, float(args.near), float(args.get("side", "0.6")))
+				for i in int(args.get("frames", "26")):
+					await process_frame
+				await RenderingServer.frame_post_draw
+				if act != "": root.get_texture().get_image().save_png("%s/%s_%s_%s.png" % [args.out, args.name, style, act])
+			if args.has("act"): continue
 			if args.has("stats"):
 				var v: SubViewport = main.world.view
 				print("objects drawn %d, draw calls %d, triangles %d, nodes in the lab %d" % [v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME),
@@ -66,6 +77,30 @@ func _run() -> void:
 	main.queue_free()
 	await create_timer(0.3).timeout
 	quit()
+
+func follow(main: Node, distance: float, side: float) -> void:
+	var w: Node = main.world
+	w.yaw = w.people.you.rotation.y + side
+	w.yaw_target = w.yaw
+	w.focus = w.people.you.position + Vector3(0, 0.7, 0)
+	w.focus_target = w.focus
+	w.dist = distance
+	w.dist_target = distance
+
+## Puts the character in the middle of something.
+func show_act(main: Node, act: String) -> void:
+	var people: Node = main.world.people
+	var you: Node = people.you
+	if act == "fix":
+		if main.sim.incidents.is_empty(): main.sim.start_incident("crash")
+		main.sim.diy_fix(main.sim.incidents[0].uid)
+		you._check_work()
+	elif act == "walk":
+		you.start({"act": "idle", "tile": people._any_tile(you), "at": people.middle(people._any_tile(you))})
+		return
+	else:
+		you.start(people.plan(you, act) if act in you.IDEAS else {"act": act, "face": main.world.yaw})
+	you.skip_walk()
 
 ## A furnished lab for pictures: 1 bedroom, 2 garage, 3 basement, 4 office, 5 warehouse, 6 data center.
 static func demo_lab(sim: Sim, stage: int) -> void:

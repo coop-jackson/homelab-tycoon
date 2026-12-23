@@ -171,10 +171,7 @@ func dress(kit: Kit, look: Dictionary) -> void:
 	for m in _meshes:
 		m.free()
 	_meshes.clear()
-	var mat := ShaderMaterial.new()
-	mat.shader = PERSON
-	mat.set_shader_parameter("roughness", kit.style.roughness)
-	mat.set_shader_parameter("clay", kit.style.get("clay", 0.0))
+	var mat := paint(kit)
 	var c := {}
 	for part in Looks.PALETTES:
 		c[part] = Looks.color(look, part)
@@ -203,6 +200,14 @@ func dress(kit: Kit, look: Dictionary) -> void:
 	_hat(head, look, c)
 	_glasses(head, look)
 	_wear(_head, head, mat)
+
+## The one material for people and the things they carry.
+static func paint(kit: Kit) -> Material:
+	var mat := ShaderMaterial.new()
+	mat.shader = PERSON
+	mat.set_shader_parameter("roughness", kit.style.roughness)
+	mat.set_shader_parameter("clay", kit.style.get("clay", 0.0))
+	return mat
 
 func _wear(joint: Node3D, s: Sculpt, mat: Material) -> void:
 	var m := s.mesh()

@@ -9,9 +9,12 @@ const Models := preload("res://src/world/models.gd")
 const Rooms := preload("res://src/world/rooms.gd")
 const Atmosphere := preload("res://src/world/atmosphere.gd")
 const Cat := preload("res://src/world/cat.gd")
+const People := preload("res://src/world/people.gd")
+const Looks := preload("res://src/core/looks.gd")
 
 signal selected(kind: String, uid: int)   ## kind: device, furniture or "" for nothing
 signal cat_petted(at: Vector2)               ## screen position
+signal person_said(text: String, who: Node3D) ## a line for a speech bubble above someone
 signal placement_changed(type: String)    ## "" when placement ends
 signal room_entered(room: Dictionary)      ## after moving to another room
 
@@ -35,6 +38,7 @@ var _walls := []
 var _room_id := ""
 var _nodes := {}          ## uid -> {node, sig, place, spin}
 var _cat: Cat
+var people: People        ## the player's character and the employees
 
 var controls := true      ## false while a menu is open
 ## The interface is laid out for 1600 x 900 and scaled to the window. The 3D picture uses the real
@@ -103,6 +107,10 @@ func setup(p_sim: Sim) -> void:
 	view.add_child(_lab_root)
 	_overlay = Node3D.new()
 	view.add_child(_overlay)
+	people = People.new()
+	view.add_child(people)
+	people.setup(sim, self)
+	people.said.connect(func(text, who): person_said.emit(text, who))
 	_ghost_good = _flat(Color(0.35, 1.0, 0.55, 0.45))
 	_ghost_bad = _flat(Color(1.0, 0.25, 0.2, 0.45))
 	_marker = _flat(Color(0.35, 1.0, 0.6, 0.28))
@@ -251,6 +259,7 @@ func _build_room(room: Dictionary) -> void:
 	_cat = Cat.new()
 	_room_root.add_child(_cat)
 	_cat.setup(sim, self, kit)
+	people.enter(kit)
 	var w := float(room.size[0])
 	var d := float(room.size[1])
 	for i in built.lamps.size():
@@ -476,6 +485,11 @@ func _click(screen: Vector2, again := false) -> void:
 				cat_petted.emit(to_screen(camera.unproject_position(_cat.global_position + Vector3(0, 0.35, 0))))
 				return
 			var hit := pick(screen)
+			var someone := _on_person(screen)
+			if someone:
+				# Says hello, but never blocks a click on the hardware behind it.
+				people.greet(someone)
+				if hit.uid == 0: return
 			select(hit.kind, hit.uid)
 
 ## Keeps going while there are more of the same. With Shift held the next one is bought on the spot.
@@ -613,6 +627,23 @@ func _on_cat(screen: Vector2) -> bool:
 	if near == INF:
 		return false
 	return not _devices_near(r).any(func(uid): return _ray_box(r, _bounds("device", uid)) < near - 0.3)
+
+## The person under the mouse, when nothing stands in front of them.
+func _on_person(screen: Vector2) -> Node3D:
+	var r := _ray(screen)
+	var who := people.hit(r)
+	if who == null:
+		return null
+	var near := camera.position.distance_to(who.position + Vector3(0, 0.6, 0))
+	for f in sim.furniture:
+		var b := _bounds("furniture", f.uid)
+		if (b[0] * (b[1] as AABB).get_center()).distance_to(camera.position) < near and _ray_box(r, b) < near - 0.2: return null
+	return who
+
+## Dresses the player's character, right away and in the save.
+func apply_look(look: Dictionary) -> void:
+	sim.character = Looks.clean(look)
+	people.dress(sim.character)
 
 ## Devices on furniture that the ray passes. Asking every device would be slow in a large lab.
 func _devices_near(ray: Array) -> Array:

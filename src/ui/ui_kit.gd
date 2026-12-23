@@ -8,12 +8,14 @@ const SMALLEST := -3       ## smallest text, relative to the normal size of the 
 static var design := "cards"         ## id from designs.gd, set by main.gd
 static var on_press := Callable()   ## called for every button in the game, whatever the button does
 
+var style: Dictionary      ## the whole look, for previews in 3D
 var s: Dictionary          ## the "ui" block of the current art style
 var font: Font
 var bold: Font
 var theme: Theme
 
-func _init(style: Dictionary) -> void:
+func _init(p_style: Dictionary) -> void:
+	style = p_style
 	s = (style.ui as Dictionary).duplicate()
 	s.merge(Designs.by_id(design).ui, true)
 	font = load("res://assets/fonts/%s.ttf" % s.font)
