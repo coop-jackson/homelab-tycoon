@@ -1,11 +1,11 @@
 shader_type spatial;
-render_mode unshaded, depth_test_disabled, fog_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_disabled, shadows_disabled;
 // Full-screen quad in front of the camera: draws black lines where depth or direction changes.
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
 uniform vec3 ink : source_color = vec3(0.07, 0.05, 0.12);
 uniform float width = 1.3;
-void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
+void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 0.5, 1.0); }
 float depth_at(vec2 uv, mat4 inv) {
 	vec4 v = inv * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
 	return -v.z / v.w;

@@ -61,7 +61,7 @@ func glass() -> Material:
 	if not _materials.has("glass"):
 		var m := StandardMaterial3D.new()
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(color("led_busy"), 0.14)
+		m.albedo_color = Color(color("led_busy"), 0.06)
 		m.roughness = 0.1
 		_materials["glass"] = m
 	return _materials["glass"]
