@@ -5,6 +5,7 @@ extends SceneTree
 const Sim := preload("res://src/core/sim.gd")
 var main: Node
 var failed := 0
+var heard := {}              ## sound id -> times played since the last clear
 
 func check(ok: bool, what: String) -> void:
 	print("ok   " if ok else "FAIL ", what)
@@ -64,6 +65,14 @@ func slot_on_screen(n: int) -> Vector2:
 	var w: Node = main.world
 	return w.camera.unproject_position(w._slots[n].pos) * w.stretch_shrink
 
+## Forgets the sounds so far, and lets the short pause between equal sounds pass.
+func hush() -> void:
+	main.audio._ready_at.clear()
+	heard.clear()
+
+func check_sound(id: String, what: String) -> void:
+	check(heard.has(id), "%s: %s" % [what, id])
+
 func _run() -> void:
 	root.size = Vector2i(1600, 900)
 	main = load("res://scenes/main.tscn").instantiate()
@@ -71,6 +80,11 @@ func _run() -> void:
 	root.add_child(main)
 	await frames(5)
 	check(main.menu.visible, "title screen shows")
+	main.audio.played.connect(func(id: String): heard[id] = heard.get(id, 0) + 1)
+	var mix: Dictionary = preload("res://src/core/content.gd").table("audio")
+	check(mix.sounds.keys().all(func(id): return main.audio._sounds.has(id)), "every sound file is there")
+	check(main.audio._music.size() == mix.music.size() and main.audio._decks[0].playing, "music plays")
+	check(main.audio._music.all(func(m): return m.loop and m.get_length() > 60.0), "music tracks loop")
 	await press("New game")
 	if main.menu.visible: await press("This replaces")
 	var sim: Sim = main.sim
@@ -83,6 +97,8 @@ func _run() -> void:
 	check(main.world.mode == "device" and main.world._slots.size() == 3, "laptop placement offers three desk spots")
 	await click(slot_on_screen(1))
 	check(sim.devices.size() == 1, "clicking a spot places the laptop")
+	check_sound("ui_open", "opening a panel is heard")
+	check_sound("place_device", "placing is heard")
 	await press("Place")
 	await click(slot_on_screen(0))
 	check(sim.devices.size() == 2, "external drive placed")
@@ -93,18 +109,26 @@ func _run() -> void:
 	await key(KEY_SPACE)
 	check(main.speed == 0, "space pauses")
 	sim.advance(30.0)
+	await frames(3)
 	check(sim.goal_index >= 3, "first goals completed")
+	check(heard.has("goal") or heard.has("achievement"), "progress is heard")
+	check(main.audio._seen.hum > 0.0, "running hardware hums")
+	hush()
 	await press("Jobs")
 	await press("Take it")
 	check(sim.jobs.size() == 1, "gig accepted")
+	check_sound("ui_click", "buttons click")
 	sim.money = 900.0
 	await press("Shop")
 	await press("Racks")
 	await press("$95")
 	check(main.world.mode == "furniture", "buying a shelf starts placement")
+	check_sound("buy", "buying is heard")
+	hush()
 	var w: Node = main.world
 	await click(w.camera.unproject_position(Vector3(1.5, 0, 2.5)) * w.stretch_shrink)
 	check(sim.furniture.size() == 2, "shelf placed on the floor")
+	check_sound("place_furniture", "furniture is heard")
 	await key(KEY_ESCAPE)
 	await click(w.camera.unproject_position(Vector3(1.5, 0.9, 2.5)) * w.stretch_shrink)
 	check(w.selection.kind == "furniture", "clicking the shelf selects it")
@@ -116,8 +140,17 @@ func _run() -> void:
 	sim.start_incident("crash", lap)
 	await frames(5)
 	check(main.hud._badges.has(lap), "broken device gets a badge")
+	check_sound("problem", "a problem is heard")
 	await press("Pay $")
 	check(sim.incidents.is_empty(), "paying from the alert card fixes it")
+	check_sound("fixed", "a repair is heard")
+	hush()
+	sim.start_incident("breaker")
+	await frames(3)
+	check(heard.has("power_down") and not heard.has("problem") and main.audio._seen.hum == 0.0, "the lab goes dark and quiet")
+	sim.end_incident(sim.incidents[0].uid, true)
+	await frames(3)
+	check(heard.has("power_up") and not heard.has("fixed"), "the lab comes back")
 	for id in ["neon", "comic", "retro", "cozy"]:
 		main.set_style(id)
 		await frames(4)
@@ -129,12 +162,51 @@ func _run() -> void:
 	sim.move_room()
 	await frames(5)
 	check(w._room_id == "garage", "garage builds")
+	check_sound("room_move", "moving is heard")
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
 	check(main.menu.visible, "escape opens the menu")
+	await settings_page()
 	await press("Continue")
 	check(main.playing, "continue resumes")
-	main.queue_free()
+	main.new_game()
 	await frames(3)
+	hush()
+	sim.message.emit("From the old game", "bad")
+	await frames(3)
+	check(heard.is_empty(), "the old game is silent")
+	main.sim.message.emit("From the new game", "bad")
+	await frames(3)
+	check_sound("error", "the new game is heard")
+	main.queue_free()
+	# The sound server needs a moment to let go of the files.
+	await create_timer(0.3).timeout
 	print("UI smoke test: %s" % ("all good" if failed == 0 else "%d failed" % failed))
 	quit(1 if failed else 0)
+
+func settings_page() -> void:
+	await press("Settings")
+	var page: Control = main.menu.find_child("music", true, false).get_parent()
+	for id in ["music", "effects", "ambience"]:
+		var s: HSlider = page.find_child(id, false, false)
+		var at := s.get_global_rect()
+		await click(at.position + Vector2(at.size.x * 0.25, at.size.y / 2.0))
+		check(absf(s.value - 0.25) < 0.04 and main.settings["volume_" + id] == s.value, "%s slider sets the volume" % id)
+		var bus := AudioServer.get_bus_index(main.audio.BUSES[id])
+		check(absf(AudioServer.get_bus_volume_linear(bus) - s.value * s.value) < 0.001, "%s slider reaches the mixer" % id)
+		await click(at.position + Vector2(1, at.size.y / 2.0))
+		check(AudioServer.is_bus_mute(bus), "%s slider can switch it off" % id)
+	var window := Rect2(Vector2.ZERO, main.menu.size)
+	for in_settings in [true, false]:
+		for id in ["neon", "comic", "retro", "cozy"]:
+			main.menu.show_settings(in_settings)
+			main.set_style(id)
+			await frames(3)
+			var panel: Control = main.menu.get_child(1)
+			check(main.menu.in_settings == in_settings and window.encloses(panel.get_global_rect()), "%s fits the window in %s" % ["settings page" if in_settings else "menu", id])
+	await press("Settings")
+	await key(KEY_ESCAPE)
+	check(main.menu.visible and not main.menu.in_settings, "escape leaves the settings page first")
+	await press("Settings")
+	await press("Back")
+	check(find_button("Save and quit") != null, "back returns to the menu")
