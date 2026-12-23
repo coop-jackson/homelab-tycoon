@@ -29,7 +29,117 @@ func setup_laptop(s: Sim) -> int:
 	s.mount("laptop", s.furniture[0].uid, 0)
 	return s.furniture[0].slots[0]
 
+## Own power, better parts, loans, prices and reviews.
+func _business_tests() -> void:
+	# Own power raises the limit by the same amount in any weather, and the bill follows the weather.
+	for id in Content.table("power").sources:
+		var src: Dictionary = Content.table("power").sources[id]
+		check(src.has_all(["name", "kind", "watts", "price", "tier", "most", "icon", "blurb", "nerd"]) and src.most.size() == Content.rooms().size() and src.kind in ["sun", "wind", "steady", "battery"], "power source is complete: " + id)
+		check(ResourceLoader.exists("res://assets/icons/%s.svg" % src.icon), "power source has an icon: " + id)
+	var s := fresh()
+	setup_laptop(s)
+	s.money = 5000.0
+	var limit := s.power_max()
+	check(s.energy.added() == 0.0 and s.energy.bill(1000.0, 10.0) == 10.0, "no own power at first")
+	for n in 4: check(s.energy.buy("panel"), "a panel fits on the roof")
+	check(not s.energy.buy("panel"), "and then the roof is full")
+	check(is_equal_approx(s.power_max(), limit + 240.0 * 0.35), "without a battery, sun only counts a little")
+	check(s.energy.buy("battery") and is_equal_approx(s.power_max(), limit + 240.0), "with a battery it counts in full")
+	check(s.protected("power") and not s.protected("grid"), "a battery covers flickers")
+	check(not s.energy.buy("windmill"), "turbines need a yard")
+	var sunny := s.energy.today()
+	s.sky = "rain"
+	check(s.energy.today() < sunny * 0.5 and is_equal_approx(s.power_max(), limit + 240.0), "rain lowers what is made, never the limit")
+	s.hours = 24.0 * 3 + 2.0
+	check(s.energy.now() == 0.0, "no sun at night")
+	s.hours = 24.0 * 3 + 13.0
+	check(s.energy.now() > s.energy.today(), "most of it around noon")
+	var spent: float = s.income().costs.power
+	check(spent < 0.0, "a small lab with four panels gets money back (%.3f)" % spent)
+	var again := Sim.new(2)
+	check(again.from_save(plain(s)) and again.power_max() == s.power_max(), "own power is saved")
+	var old: Dictionary = plain(s)
+	old.erase("own_power")
+	old.upgrades = {"solar": true}
+	check(again.from_save(old) and again.energy.count("array") == 20 and not again.upgrades.has("solar"), "the old solar roof becomes panels")
+	s = big_lab(5)
+	for id in Content.table("power").sources:
+		for n in 40: s.energy.buy(id)
+	check(s.power_max() > s.grid_max() * 2.0 and s.protected("grid"), "a data center can stand on its own feet (%d kW)" % (s.power_max() / 1000.0))
+
+	# Every machine has a data sheet, and parts change what it says and does.
+	var words: Dictionary = Content.table("parts").words
+	var kinds: Dictionary = Content.table("parts").kinds
+	for type in Content.hardware():
+		var rows: Array = fresh().bench.sheet(type)
+		check(rows.size() >= 4 and rows.all(func(r): return words.has(r[0])), "data sheet: %s (%d rows)" % [type, rows.size()])
+		check(rows.size() == Content.table("parts").models[type].sheet.size(), "every row has a place: " + type)
+		for part in Content.table("parts").models[type].parts:
+			check(kinds.has(part) and Content.table("parts").models[type].sheet.has(kinds[part].row) or part in ["psu", "cooler"], "part changes a row: %s %s" % [type, part])
+			s = fresh()
+			s.room = 5
+			s.money = 1.0e9
+			s.inventory = {}
+			check(not s.bench.buy(type, part), "parts need the machine first")
+			s.buy(type)
+			var was: Dictionary = s.bench.hw(type)
+			var bill: float = s.money
+			check(s.bench.buy(type, part) and not s.bench.buy(type, part) and is_equal_approx(bill - s.money, Content.table("parts").models[type].parts[part][0]), "fitted once: %s %s" % [type, part])
+			var now: Dictionary = s.bench.hw(type)
+			for key in kinds[part].effect:
+				if was.get(key, 0) and kinds[part].effect[key] > 1.0 and not (type == "laptop" and part == "ssd" and key == "cores"): check(now[key] > was[key], "%s of %s goes up with %s" % [key, type, part])
+			if kinds[part].effect.get("watts", 1.0) < 1.0: check(now.watts < was.watts, "%s draws less" % type)
+			check(s.bench.sheet(type).any(func(r): return r[2]), "the sheet shows it")
+			check(Content.hardware()[type] == fresh().bench.hw(type), "the list in the data stays as it was")
+	s = fresh()
+	var lap := setup_laptop(s)
+	s.money = 100.0
+	var had: float = s.capacity().cores
+	check(s.bench.buy("laptop", "ram") and s.capacity().cores == had + 1.0 and s.devices.has(lap), "placed machines get the part as well")
+	check(again.from_save(plain(s)) and again.capacity().cores == s.capacity().cores, "parts are saved")
+
+	# Prices: cheap brings more people, dear brings more money per head.
+	s = big_lab(2)
+	s.buy("mini_pc")
+	s.buy("shelf")
+	s.place_furniture("shelf", 3, 3, 0)
+	s.install_all("mini_pc")
+	s.add_unit("personal_sites")
+	s.customers.personal_sites = 5.0
+	var fair := [s.market("personal_sites"), s.income().paths.hosting]
+	s.set_pricing("hosting", 2)
+	check(s.market("personal_sites") < fair[0] and s.income().paths.hosting > fair[1], "high prices: fewer people, more per head")
+	s.set_pricing("hosting", 0)
+	check(s.market("personal_sites") > fair[0] and s.income().paths.hosting < fair[1], "low prices: the other way around")
+
+	# Loans.
+	check(not s.bank.ready() and not s.bank.take(0), "no loan without a history")
+	s.history = [100.0, 100.0, 100.0, 100.0, 100.0]
+	s.money = 0.0
+	check(s.bank.take(1) and s.money > 500.0 and s.income().costs.loan > 0.0, "the bank sends the money ($%d)" % s.money)
+	check(not s.bank.take(0), "one loan at a time")
+	check(again.from_save(plain(s)) and is_equal_approx(again.loan.left, s.loan.left), "the loan is saved")
+	var early := s.bank.early_price()
+	check(early < s.loan.left and early > s.loan.sum * 0.99, "paying early is cheaper")
+	s.advance(24.0 * Sim.Bank.DAYS + 1.0)
+	check(s.loan.is_empty() and s.stats.loans_paid == 1, "twenty days later it is paid back")
+	s.history = [100.0, 100.0, 100.0, 100.0, 100.0]
+	s.bank.take(0)
+	s.money = 1.0e6
+	check(s.bank.pay_back() and s.loan.is_empty(), "or earlier")
+
+	# Reviews.
+	var texts: Dictionary = Content.table("reviews")
+	for mood in ["good", "hosting", "storage", "ai", "slow", "hot", "bad", "dear", "cheap"]: check(texts[mood].size() >= 3, "enough reviews: " + mood)
+	s.set_pricing("hosting", 1)
+	for n in 8: s.critics.write()
+	check(s.reviews.size() == Sim.Reviews.KEEP and s.critics.average() == 5.0, "happy customers write happy things")
+	s.start_incident("isp")
+	s.critics.write()
+	check(s.reviews[0].stars == 1, "and they notice an outage")
+
 func _init() -> void:
+	_business_tests()
 	# Data is consistent.
 	for id in Content.services():
 		check(Content.paths().has(Content.services()[id].path), "service path exists: " + id)

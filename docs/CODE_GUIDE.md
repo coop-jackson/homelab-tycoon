@@ -93,6 +93,10 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 |---|---|
 | `sim.gd` | The whole game as numbers. Its sections, in order: Time, Capacity, Money, Customers and services, Leases and gigs, Problems, Shop and placement, Upgrades and rooms, Goals and achievements, Saving, Time away |
 | `story.gd` | Story events with choices, and the effects that last for some days |
+| `energy.gd` | Your own power: panels, turbines, generators, batteries, and what they do to the bill |
+| `bench.gd` | The data sheet of every machine, and better parts for it |
+| `bank.gd` | Loans |
+| `reviews.gd` | What customers write about the lab |
 | `content.gd` | Reads the files in `data/` and hands them out |
 | `looks.gd` | What a person can look like, and random people |
 | `worlds.gd` | The list of saved worlds and their backups |
@@ -147,6 +151,8 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | File | What is in it |
 |---|---|
 | `hardware.json` | Computers, drives and GPUs: price, cores, storage, watts |
+| `parts.json` | What is inside every machine, the better parts, and what the words mean |
+| `power.json` | Solar panels, turbines, generators and batteries |
 | `furniture.json` | Desks, racks, fans, air conditioning |
 | `decor.json` | Decor and how much comfort it gives |
 | `services.json` | What you can sell: services, leases and gigs, with prices and demand |
@@ -163,6 +169,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `seasons.json` | What spring, summer, autumn and winter change |
 | `looks.json` | Skin, hair and clothes, with colors |
 | `chatter.json` | What people say |
+| `reviews.json` | What customers write |
 | `tips.json` | Explanations the character gives once |
 | `steps.json` | When the buttons and meters of the interface appear in a new game |
 | `audio.json` | Volumes and the order of the music |

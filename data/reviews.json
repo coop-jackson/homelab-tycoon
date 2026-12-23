@@ -1,0 +1,12 @@
+{
+  "names": ["Marta", "Old Mr. Finch", "Yusuf", "Bea from next door", "Coach Dana", "Lin", "The Pottery Club", "Oskar", "Priya", "Tomas", "Grandma Rose", "Captain Pixel", "Noor", "The Choir", "Wendell", "Ingrid", "Kofi", "Sam and Sam", "The Corner Bakery", "Jules"],
+  "good": ["It just works. I forgot it was there, and that is a compliment.", "Fast, friendly, and the person who runs it answers emails.", "I told my whole family. They did not ask.", "Three weeks without a hiccup. My old provider could not manage three hours.", "Would host again.", "I sleep better now. My cat too, but that may be unrelated."],
+  "hosting": ["My page loads before I finish clicking.", "Our game nights have stopped lagging. Now I lose fair and square.", "The bakery site sold out of buns by nine. Best problem ever."],
+  "storage": ["Dropped my phone in a lake. All photos still here.", "Ten thousand pictures of my dog, safe and sorted.", "I restored a file from March. I did not even remember March."],
+  "ai": ["The render was done before my coffee was.", "Taught it to tell my twins apart. It does better than I do.", "Our little film looks expensive now."],
+  "slow": ["Good, but a bit sleepy at busy hours.", "It loads. Eventually. I made tea.", "Nice people, small pipes."],
+  "hot": ["Slower than last week. Is it hot in there?", "I think my website is sweating.", "Works, but it sounds tired. Maybe open a window?"],
+  "bad": ["Down again. I read a book. The book was nice.", "My visitors see an error page. It is a pretty error page, but still.", "Please fix it, I promised my aunt."],
+  "dear": ["Great service. My wallet disagrees a little.", "Not cheap, but it never lets me down.", "You pay for quality here. You really do pay."],
+  "cheap": ["For this price? I checked twice for a catch.", "Cheaper than my coffee habit, and it never spills.", "I signed up three times by accident and still paid less than before."]
+}

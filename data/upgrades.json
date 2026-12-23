@@ -19,7 +19,6 @@
     "second_line": {"name": "Second Fiber Line", "price": 22000, "tier": 4, "daily": 0, "protects": "fiber", "blurb": "Enters from the other side of the building. One digger cannot get both."},
     "binder":     {"name": "Compliance Binder", "price": 14000,   "tier": 4, "daily": 0, "protects": "audit", "blurb": "Every rule, written down and color coded. Auditors leave smiling."},
     "pumps":      {"name": "Backup Pumps",      "price": 26000,   "tier": 4, "daily": 0, "protects": "cooling", "blurb": "If one cooling pump stops, another one starts."},
-    "solar":      {"name": "Solar Roof",        "price": 450000,  "tier": 5, "daily": 0, "power_cost": -0.25, "blurb": "The roof finally earns its keep. Power costs 25% less."},
     "substation": {"name": "Own Substation",    "price": 9000000, "tier": 6, "daily": 0, "power_boost": 0.4, "blurb": "A private line from the power company. +40% power. It hums a little."},
     "research":   {"name": "Research Lab",      "price": 12000000, "tier": 6, "daily": 0, "income_bonus": 0.05, "repeat": 1.35, "blurb": "Nobody asks what they do in there. +5% income from everything, every time you expand it."}
   }
