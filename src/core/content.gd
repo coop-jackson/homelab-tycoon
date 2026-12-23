@@ -1,0 +1,30 @@
+extends RefCounted
+## Loads the JSON files in data/. Everything the player can buy, sell or break is defined there.
+
+static var _cache := {}
+
+static func table(file: String) -> Variant:
+	if not _cache.has(file):
+		_cache[file] = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file))
+		assert(_cache[file] != null, "Could not read data/%s.json" % file)
+	return _cache[file]
+
+static func hardware() -> Dictionary: return table("hardware")
+static func furniture() -> Dictionary: return table("furniture")
+static func rooms() -> Array: return table("rooms")
+static func services() -> Dictionary: return table("services")["services"]
+static func paths() -> Dictionary: return table("services")["paths"]
+static func leases() -> Array: return table("services")["leases"]
+static func gigs() -> Array: return table("services")["gigs"]
+static func internet() -> Array: return table("upgrades")["internet"]
+static func upgrades() -> Dictionary: return table("upgrades")["upgrades"]
+static func incidents() -> Dictionary: return table("incidents")
+static func achievements() -> Array: return table("achievements")
+static func goals() -> Array: return table("goals")
+
+## Hardware and furniture share one inventory, so look the item up in both.
+static func item(type: String) -> Dictionary:
+	return hardware()[type] if hardware().has(type) else furniture()[type]
+
+static func is_furniture(type: String) -> bool:
+	return furniture().has(type)
