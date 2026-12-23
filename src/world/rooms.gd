@@ -14,7 +14,11 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		"bedroom": {"wall": ["wall", "wall2", 4], "floor": ["floor", "floor2", 1]},
 		"garage": {"wall": ["concrete", "concrete2", 0], "floor": ["concrete", "concrete2", 2]},
 		"basement": {"wall": ["brick", "mortar", 3], "floor": ["concrete", "concrete2", 6]},
+		"office": {"wall": ["paper", "wall", 4], "floor": ["accent2", "concrete", 20], "height": 2.8},
+		"warehouse": {"wall": ["fabric2", "wall2", 21], "floor": ["concrete", "concrete2", 2], "height": 3.7},
+		"datacenter": {"wall": ["dark", "darker", 8], "floor": ["plastic", "metal", 22], "height": 3.2},
 	}[room.id]
+	var high: float = look.get("height", WALL_H)
 	var floor_mat := k.surface(look.floor[0], look.floor[1], look.floor[2])
 	k.box(root, Vector3(w + T * 2, 0.3, d + T * 2), Vector3(w / 2, -0.32, d / 2), k.surface("trim"), 0.02)
 	k.box(root, Vector3(w, 0.02, d), Vector3(w / 2, -0.02, d / 2), floor_mat, 0.0)
@@ -32,9 +36,10 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		var wall := Node3D.new()
 		wall.position = s.pos
 		wall.rotation.y = s.rot
+		wall.name = "Wall_" + s.id
 		root.add_child(wall)
-		k.box(wall, Vector3(s.len + T * 2, WALL_H, T), Vector3(0, 0, -T / 2), wall_mat, 0.0)
-		k.box(wall, Vector3(s.len + T * 2, 0.05, T + 0.02), Vector3(0, WALL_H, -T / 2), k.surface("trim"), 0.01)
+		k.box(wall, Vector3(s.len + T * 2, high, T), Vector3(0, 0, -T / 2), wall_mat, 0.0)
+		k.box(wall, Vector3(s.len + T * 2, 0.05, T + 0.02), Vector3(0, high, -T / 2), k.surface("trim"), 0.01)
 		k.box(wall, Vector3(s.len, 0.11, 0.025), Vector3(0, 0, 0.012), k.surface("trim"), 0.008)
 		walls.append({"id": s.id, "node": wall, "normal": s.normal, "len": s.len})
 	var by_id := {}
@@ -52,16 +57,24 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		"basement":
 			lamps = [Vector3(2.0, 2.2, 2.0), Vector3(6.0, 2.2, 3.0)]
 			_basement(k, root, by_id, w, d)
+		_:
+			# The three business rooms have their own file. It uses the helpers in this one.
+			lamps = load("res://src/world/rooms_late.gd").decorate(k, root, by_id, room)
 	# Walls must not block the sun, which shines in from the open side.
 	for wall in walls:
 		_no_shadow(wall.node)
+		k.flatten(wall.node, false)
+	k.flatten(root)
 	# Sunlight through a window: [behind the glass, spot on the floor].
 	var beam: Array = {
 		"bedroom": [Vector3(0.6, 3.6, -2.6), Vector3(1.75, 0.0, 2.3)],
 		"garage": [Vector3(1.0, 4.0, -2.8), Vector3(2.4, 0.0, 2.9)],
 		"basement": [Vector3(-2.8, 4.2, 3.4), Vector3(3.0, 0.0, 4.4)],
+		"office": [Vector3(4.4, 4.4, -3.0), Vector3(5.8, 0.0, 3.2)],
+		"warehouse": [Vector3(5.2, 6.4, -3.2), Vector3(7.2, 0.0, 4.6)],
+		"datacenter": [Vector3(-3.4, 5.6, 7.6), Vector3(4.2, 0.0, 6.2)],
 	}.get(room.id, [])
-	return {"root": root, "walls": walls, "lamps": lamps, "beam": beam}
+	return {"root": root, "walls": walls, "lamps": lamps, "beam": beam, "height": high}
 
 static func _no_shadow(n: Node) -> void:
 	if n is GeometryInstance3D:

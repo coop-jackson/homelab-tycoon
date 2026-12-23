@@ -8,6 +8,7 @@ const SCREEN := preload("res://shaders/screen.gdshader")
 
 var style: Dictionary
 var _materials := {}
+var _models := {}          ## finished models, one mesh each, see model()
 static var _meshes := {}
 
 func _init(p_style: Dictionary) -> void:
@@ -128,6 +129,90 @@ func quad(parent: Node3D, size: Vector2, pos: Vector3, mat: Material) -> MeshIns
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
+
+func text(parent: Node3D, words: String, pos: Vector3, size: float, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var m := TextMesh.new()
+	m.text = words
+	m.font = load("res://assets/fonts/%s.ttf" % style.ui.bold)
+	m.font_size = 48
+	m.pixel_size = size / 48.0
+	m.depth = 0.008
+	mi.mesh = m
+	mi.position = pos
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+# --- Merging --------------------------------------------------------------------------------------
+# A server is made of 30 small parts, and a data center has hundreds of servers. Merging the parts
+# into one mesh, shared by all copies, keeps the picture fast.
+
+## A copy of a finished model. build fills an empty node with parts the first time.
+func model(key: String, build: Callable) -> Node3D:
+	if not _models.has(key):
+		var parts := Node3D.new()
+		build.call(parts)
+		flatten(parts)
+		_models[key] = parts.get_child(0).mesh
+		parts.free()
+	var n := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _models[key]
+	n.add_child(mi)
+	return n
+
+## Replaces all parts below root with one mesh that has one surface per material.
+## Nodes called "Spin" (they move) or "Wall" (they hide) are left alone, and so are lights.
+func flatten(root: Node3D, shadows := true) -> void:
+	var groups := {}
+	var used := []
+	_collect(root, Transform3D.IDENTITY, groups, used)
+	for n in used:
+		n.free()
+	var mesh := ArrayMesh.new()
+	for mat in groups:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, groups[mat])
+		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	if not shadows:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	root.move_child(mi, 0)
+
+func _collect(n: Node3D, at: Transform3D, groups: Dictionary, used: Array) -> void:
+	if n is MeshInstance3D and n.mesh and n.material_override:
+		used.append(n)
+		if not groups.has(n.material_override):
+			var empty := []
+			empty.resize(Mesh.ARRAY_MAX)
+			empty[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+			empty[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+			empty[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+			empty[Mesh.ARRAY_TEX_UV2] = PackedVector2Array()
+			empty[Mesh.ARRAY_INDEX] = PackedInt32Array()
+			groups[n.material_override] = empty
+		var all: Array = groups[n.material_override]
+		var part: Array = n.mesh.surface_get_arrays(0)
+		var start: int = all[Mesh.ARRAY_VERTEX].size()
+		var count: int = part[Mesh.ARRAY_VERTEX].size()
+		all[Mesh.ARRAY_VERTEX].append_array(at * (part[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+		all[Mesh.ARRAY_NORMAL].append_array(Transform3D(at.basis.inverse().transposed(), Vector3.ZERO) * (part[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+		all[Mesh.ARRAY_TEX_UV].append_array(part[Mesh.ARRAY_TEX_UV])
+		# The second coordinate tells parts of the same material apart, so lights do not blink in step.
+		var tag := PackedVector2Array()
+		tag.resize(count)
+		tag.fill(Vector2(at.origin.x + at.origin.z, at.origin.y))
+		all[Mesh.ARRAY_TEX_UV2].append_array(tag)
+		var idx := PackedInt32Array(part[Mesh.ARRAY_INDEX])
+		for i in idx.size():
+			idx[i] += start
+		all[Mesh.ARRAY_INDEX].append_array(idx)
+	for c in n.get_children():
+		if c is Node3D and not c.name.begins_with("Spin") and not c.name.begins_with("Wall"):
+			_collect(c, at * c.transform, groups, used)
 
 static func rounded_box(size: Vector3, radius: float) -> Mesh:
 	radius = minf(radius, minf(size.x, minf(size.y, size.z)) * 0.49)

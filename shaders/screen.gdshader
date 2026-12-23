@@ -4,8 +4,23 @@ render_mode unshaded, shadows_disabled;
 uniform vec3 bg : source_color = vec3(0.03, 0.06, 0.09);
 uniform vec3 ink : source_color = vec3(0.4, 1.0, 0.6);
 uniform float energy = 1.3;
-uniform int mode = 0; // 0 terminal, 1 graph, 2 sky with hills, 3 rainy dusk
+uniform int mode = 0; // 0 terminal, 1 graph, 2 sky with hills, 3 rainy dusk, 20 city by day, 21 city in the rain, 22 world map
 uniform vec3 far : source_color = vec3(0.4, 0.5, 0.5);
+varying vec3 wpos;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+// One row of buildings. x runs along the wall, so the city continues from window to window.
+vec4 houses(vec2 p, float wide, float low, float high, float seed) {
+	float id = floor(p.x / wide);
+	float roof = low + (high - low) * hash21(vec2(id, seed));
+	roof += 0.06 * step(0.7, hash21(vec2(id, seed + 3.0))) * step(abs(fract(p.x / wide) - 0.5), 0.12);
+	float gap = step(0.04, fract(p.x / wide));
+	vec2 cell = vec2(p.x / wide * 5.0, p.y * 13.0);
+	vec2 e = fract(cell);
+	float pane = step(0.28, e.x) * step(e.x, 0.78) * step(0.3, e.y) * step(e.y, 0.72);
+	return vec4(step(p.y, roof) * gap, pane, hash21(floor(cell) + seed), hash21(vec2(id, seed + 9.0)));
+}
+
 void fragment() {
 	vec2 uv = UV;
 	vec3 c = bg;
@@ -22,9 +37,48 @@ void fragment() {
 		float y = 1.0 - uv.y;
 		c = mix(bg, ink * 0.35, step(y, h));
 		c = mix(c, ink, smoothstep(0.05, 0.02, abs(y - h)));
+	} else if (mode == 20 || mode == 21) {
+		bool wet = mode == 21;
+		c = mix(bg, ink, smoothstep(0.0, 1.0, uv.y));
+		vec2 p = vec2(wpos.x - wpos.z, 1.0 - uv.y);
+		if (wet) {
+			vec2 drop = vec2(p.x * 11.0, p.y * 5.0 + TIME * (0.5 + hash21(vec2(floor(p.x * 11.0), 2.0))));
+			float streak = smoothstep(0.75, 1.0, vnoise(drop)) * smoothstep(0.5, 0.1, abs(fract(drop.x) - 0.5));
+			p += streak * 0.04;
+			c += streak * 0.2;
+		} else {
+			float cloud = vnoise(vec2(p.x * 1.2 + TIME * 0.02, p.y * 9.0)) * vnoise(vec2(p.x * 2.8, p.y * 14.0));
+			c = mix(c, vec3(1.0), smoothstep(0.32, 0.6, cloud) * 0.45);
+		}
+		for (int row = 0; row < 3; row++) {
+			float near = float(row);
+			vec4 h = houses(p + near * 1.7, 0.62 - near * 0.1, 0.42 - near * 0.13, 0.86 - near * 0.24, 4.0 + near * 7.0);
+			vec3 wall = mix(mix(far, ink, 0.36), far * 0.58, near * 0.5) * (0.9 + 0.2 * h.w);
+			float lit = step(wet ? 0.5 : 0.8, h.z);
+			vec3 pane = mix(wall * 0.8, vec3(1.0, 0.8, 0.48), lit * (wet ? 1.0 : 0.85));
+			c = mix(c, mix(wall, pane, h.y), h.x);
+		}
+	} else if (mode == 22) {
+		// Dots shaped like continents, with traffic between a few cities.
+		vec2 g = vec2(uv.x * 72.0, uv.y * 34.0);
+		vec2 cell = floor(g) / vec2(72.0, 34.0);
+		float land = vnoise(cell * vec2(5.2, 3.6) + 11.3) * 0.65 + vnoise(cell * vec2(13.0, 9.0) + 2.0) * 0.35;
+		land = step(0.5, land * smoothstep(0.0, 0.16, cell.y) * smoothstep(1.0, 0.86, cell.y));
+		float dot_ = smoothstep(0.42, 0.3, length(fract(g) - 0.5));
+		c = mix(bg, ink * 0.5, land * dot_);
+		for (int i = 0; i < 6; i++) {
+			vec2 a = vec2(0.12 + 0.76 * hash21(vec2(float(i), 1.0)), 0.2 + 0.55 * hash21(vec2(float(i), 2.0)));
+			vec2 b = vec2(0.12 + 0.76 * hash21(vec2(float(i), 5.0)), 0.2 + 0.55 * hash21(vec2(float(i), 6.0)));
+			float t = fract(TIME * 0.13 + float(i) * 0.31);
+			vec2 at = mix(a, b, t) - vec2(0.0, 0.22 * sin(t * 3.14159));
+			vec2 stretch = vec2(2.1, 1.0);
+			c += ink * smoothstep(0.022, 0.004, length((uv - at) * stretch));
+			float ring = abs(length((uv - b) * stretch) - 0.05 * t);
+			c += ink * smoothstep(0.008, 0.002, ring) * (1.0 - t);
+		}
 	} else {
 		c = mix(bg, ink, smoothstep(0.0, 1.0, uv.y));
-		vec2 w = vec2(uv.x + float(int(NODE_POSITION_WORLD.x * 7.0)) * 0.37, 1.0 - uv.y);
+		vec2 w = vec2(uv.x + float(int((NODE_POSITION_WORLD.x + UV2.x) * 7.0)) * 0.37, 1.0 - uv.y);
 		if (mode == 2) {
 			float cloud = vnoise(vec2(w.x * 3.0 + TIME * 0.02, w.y * 9.0)) * vnoise(vec2(w.x * 7.0, w.y * 14.0));
 			c = mix(c, vec3(1.0), smoothstep(0.32, 0.6, cloud) * 0.5);

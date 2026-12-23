@@ -3,6 +3,7 @@ extends RefCounted
 ## state: "ok", "bad" (needs repair) or "off" (no power).
 
 const Kit := preload("res://src/world/kit.gd")
+const Content := preload("res://src/core/content.gd")
 
 ## Where each slot sits on a piece of furniture: bottom center of the slot, plus its height and width.
 static func slot_info(type: String, slot: int) -> Dictionary:
@@ -18,7 +19,18 @@ static func is_rack(type: String) -> bool:
 	return type.ends_with("_rack")
 
 static func build_furniture(k: Kit, type: String) -> Node3D:
-	var n := Node3D.new()
+	if type in ["fan", "chiller"]:
+		# These have moving parts.
+		var n := Node3D.new()
+		_furniture(k, n, type)
+		k.flatten(n)
+		return n
+	return k.model(type, func(n): _furniture(k, n, type))
+
+static func _furniture(k: Kit, n: Node3D, type: String) -> void:
+	var info: Dictionary = Content.furniture()[type]
+	if info.has("becomes"):
+		_ready_made(k, n, info)
 	match type:
 		"desk": _desk(k, n)
 		"shelf": _shelf(k, n)
@@ -28,7 +40,23 @@ static func build_furniture(k: Kit, type: String) -> Node3D:
 		"fan": _fan(k, n)
 		"portable_ac": _portable_ac(k, n)
 		"rack_ac": _rack_ac(k, n)
-	return n
+		"row_ac": _row_ac(k, n)
+		"generator": _generator(k, n)
+		"chiller": _chiller(k, n)
+		"quantum": _quantum(k, n)
+
+## A rack with its contents, for the shop picture and while placing.
+static func _ready_made(k: Kit, n: Node3D, info: Dictionary) -> void:
+	_furniture(k, n, info.becomes)
+	var slot := 0
+	for part in info.contains:
+		var at := slot_info(info.becomes, slot)
+		var span := int(Content.hardware()[part].slots)
+		var holder := Node3D.new()
+		holder.position = at.pos
+		n.add_child(holder)
+		_device(k, holder, part, at, true, span, "ok")
+		slot += span
 
 static func _desk(k: Kit, n: Node3D) -> void:
 	var wood := k.surface("wood")
@@ -149,12 +177,144 @@ static func _rack_ac(k: Kit, n: Node3D) -> void:
 	k.quad(n, Vector2(0.3, 0.13), Vector3(0, 1.93, 0.432), k.screen(1, "screen_bg", "led_busy"))
 	k.quad(n, Vector2(0.5, 0.014), Vector3(0, 1.8, 0.434), k.led("led_busy", 0))
 
+## Two tiles wide. The snowman is not load-bearing.
+static func _row_ac(k: Kit, n: Node3D) -> void:
+	k.box(n, Vector3(1.86, 1.72, 0.8), Vector3(0, 0.08, 0), k.surface("plastic"), 0.04)
+	k.box(n, Vector3(1.78, 0.08, 0.74), Vector3(0, 0.0, 0), k.surface("dark"), 0.01)
+	k.box(n, Vector3(1.86, 0.07, 0.82), Vector3(0, 1.5, 0), k.surface("accent2"), 0.01)
+	for x in [-0.46, 0.46]:
+		k.box(n, Vector3(0.8, 1.16, 0.02), Vector3(x, 0.24, 0.395), k.surface("dark"), 0.01)
+		for i in 9:
+			var fin := k.box(n, Vector3(0.74, 0.07, 0.014), Vector3(x, 0.28 + i * 0.12, 0.412), k.surface("metal"), 0.004)
+			fin.rotation.x = 0.5
+		k.quad(n, Vector2(0.74, 0.016), Vector3(x, 0.215, 0.407), k.led("led_busy", 0))
+	k.quad(n, Vector2(0.24, 0.11), Vector3(-0.7, 1.68, 0.402), k.screen(1, "screen_bg", "led_busy"))
+	k.quad(n, Vector2(0.03, 0.03), Vector3(-0.5, 1.68, 0.402), k.led("led_ok", 0))
+	for i in 2:
+		var pipe := k.cyl(n, 0.05, 0.5, Vector3(0.62 + i * 0.16, 1.78, -0.24), k.metal(["accent", "fabric"][i]))
+		pipe.position.y = 2.02
+		k.cyl(n, 0.064, 0.05, Vector3(0.62 + i * 0.16, 1.8, -0.24), k.metal("metal2"))
+	# Snowman.
+	var snow := k.surface("plastic")
+	k.ball(n, 0.1, Vector3(-0.3, 1.88, 0.1), snow, Vector3(1, 0.9, 1))
+	k.ball(n, 0.07, Vector3(-0.3, 2.0, 0.1), snow)
+	var nose := k.cyl(n, 0.013, 0.06, Vector3(-0.3, 1.97, 0.18), k.surface("accent"), 0.0)
+	nose.rotation.x = PI / 2
+	for side in [-1, 1]:
+		k.ball(n, 0.009, Vector3(-0.3 + side * 0.025, 2.02, 0.163), k.surface("darker"))
+	k.cyl(n, 0.074, 0.025, Vector3(-0.3, 1.93, 0.1), k.surface("fabric"))
+	k.cyl(n, 0.065, 0.012, Vector3(-0.3, 2.055, 0.1), k.surface("dark"))
+	k.cyl(n, 0.042, 0.06, Vector3(-0.3, 2.06, 0.1), k.surface("dark"))
+
+static func _generator(k: Kit, n: Node3D) -> void:
+	# Fuel tank with skids, then the engine box with louvers.
+	for z in [-0.32, 0.32]:
+		k.box(n, Vector3(1.88, 0.09, 0.1), Vector3(0, 0, z), k.surface("darker"), 0.01)
+	k.box(n, Vector3(1.8, 0.24, 0.76), Vector3(0, 0.08, 0), k.surface("dark"), 0.02)
+	k.box(n, Vector3(1.78, 0.86, 0.74), Vector3(0, 0.33, 0), k.surface("yellow"), 0.05)
+	k.box(n, Vector3(1.8, 0.05, 0.76), Vector3(0, 1.17, 0), k.surface("dark"), 0.015)
+	for x in [-0.28, 0.24]:
+		k.box(n, Vector3(0.44, 0.6, 0.02), Vector3(x, 0.44, 0.368), k.surface("dark"), 0.01)
+		for i in 7:
+			var fin := k.box(n, Vector3(0.4, 0.06, 0.012), Vector3(x, 0.47 + i * 0.078, 0.38), k.surface("yellow"), 0.004)
+			fin.rotation.x = 0.55
+	# Control panel, warning stripes and a green light for good news.
+	k.box(n, Vector3(0.32, 0.5, 0.03), Vector3(0.68, 0.52, 0.365), k.surface("metal"), 0.012)
+	k.quad(n, Vector2(0.24, 0.13), Vector3(0.68, 0.91, 0.383), k.screen(1))
+	for i in 3:
+		k.ball(n, 0.018, Vector3(0.61 + i * 0.07, 0.76, 0.386), k.led(["led_ok", "yellow", "led_bad"][i], 0) if i == 0 else k.surface(["", "yellow", "accent"][i]))
+	k.cyl(n, 0.03, 0.02, Vector3(0.68, 0.61, 0.375), k.surface("accent")).rotation.x = PI / 2
+	for i in 6:
+		var stripe := k.box(n, Vector3(0.07, 0.17, 0.012), Vector3(-0.78 + i * 0.11, 0.1, 0.378), k.surface("yellow" if i % 2 == 0 else "darker"), 0.0)
+		stripe.rotation.z = -0.5
+	k.box(n, Vector3(0.03, 0.44, 0.44), Vector3(-0.89, 0.52, 0), k.surface("dark"), 0.01)
+	# Exhaust with a rain cap.
+	k.cyl(n, 0.055, 0.42, Vector3(-0.62, 1.2, -0.14), k.metal("metal2"))
+	k.cyl(n, 0.075, 0.18, Vector3(-0.62, 1.3, -0.14), k.metal("metal"))
+	var cap := k.cyl(n, 0.075, 0.02, Vector3(-0.6, 1.66, -0.14), k.metal("metal2"))
+	cap.rotation.z = -0.5
+	# Someone left their lunch on it, to keep it warm.
+	k.box(n, Vector3(0.26, 0.13, 0.17), Vector3(0.42, 1.22, 0.06), k.surface("accent"), 0.03)
+	k.box(n, Vector3(0.1, 0.02, 0.03), Vector3(0.42, 1.355, 0.06), k.surface("dark"), 0.008)
+
+static func _chiller(k: Kit, n: Node3D) -> void:
+	k.box(n, Vector3(1.8, 0.1, 1.8), Vector3.ZERO, k.surface("dark"), 0.02)
+	k.box(n, Vector3(1.86, 1.0, 1.86), Vector3(0, 0.1, 0), k.surface("plastic"), 0.05)
+	k.box(n, Vector3(1.88, 0.06, 1.88), Vector3(0, 1.06, 0), k.surface("accent2"), 0.02)
+	for side in 4:
+		var face := Node3D.new()
+		face.rotation.y = side * PI / 2
+		n.add_child(face)
+		k.box(face, Vector3(1.6, 0.68, 0.02), Vector3(0, 0.24, 0.925), k.surface("metal2"), 0.01)
+		for i in 15:
+			k.box(face, Vector3(0.05, 0.62, 0.02), Vector3(-0.72 + i * 0.103, 0.27, 0.938), k.surface("metal"), 0.004)
+	k.quad(n, Vector2(0.26, 0.09), Vector3(-0.68, 1.0, 0.934), k.screen(1, "screen_bg", "led_busy"))
+	for x in [-0.45, 0.45]:
+		k.cyl(n, 0.42, 0.16, Vector3(x, 1.12, 0.0), k.surface("metal"), 0.39)
+		k.cyl(n, 0.37, 0.012, Vector3(x, 1.27, 0.0), k.surface("darker"))
+		var top := Node3D.new()
+		top.position = Vector3(x, 1.3, 0.0)
+		top.rotation.x = -PI / 2
+		n.add_child(top)
+		var blades := Node3D.new()
+		blades.name = "Spin"
+		top.add_child(blades)
+		for i in 5:
+			var arm := Node3D.new()
+			arm.rotation.z = i * TAU / 5.0
+			blades.add_child(arm)
+			var b := k.box(arm, Vector3(0.15, 0.28, 0.012), Vector3(0, 0.07, 0), k.surface("accent2"), 0.005)
+			b.rotation.y = 0.4
+		k.flatten(blades)
+		k.cyl(n, 0.07, 0.05, Vector3(x, 1.29, 0.0), k.surface("accent"))
+		for i in 2:
+			var bar := k.box(n, Vector3(0.8, 0.014, 0.02), Vector3(x, 1.345, 0.0), k.surface("metal2"), 0.0)
+			bar.rotation.y = PI / 4 + i * PI / 2
+	for i in 2:
+		k.cyl(n, 0.07, 0.34, Vector3(0.6 + i * 0.2, 1.1, -0.72), k.metal(["accent", "fabric"][i]))
+		k.cyl(n, 0.088, 0.04, Vector3(0.6 + i * 0.2, 1.4, -0.72), k.metal("metal2"))
+	# A hat, blown off and landed.
+	k.cyl(n, 0.13, 0.015, Vector3(-0.62, 1.12, 0.72), k.surface("wood"))
+	k.cyl(n, 0.075, 0.08, Vector3(-0.62, 1.13, 0.72), k.surface("wood"), 0.06)
+	k.cyl(n, 0.077, 0.02, Vector3(-0.62, 1.138, 0.72), k.surface("accent"))
+
+## The golden chandelier that everybody photographs.
+static func _quantum(k: Kit, n: Node3D) -> void:
+	var gold := k.metal("yellow")
+	k.cyl(n, 0.46, 0.08, Vector3.ZERO, k.surface("dark"))
+	k.cyl(n, 0.42, 0.02, Vector3(0, 0.08, 0), k.surface("plastic"))
+	k.quad(n, Vector2(0.3, 0.012), Vector3(0, 0.05, 0.462), k.led("led_busy", 0))
+	for i in 3:
+		var a := i * TAU / 3.0 + 0.5
+		k.cyl(n, 0.022, 2.1, Vector3(cos(a) * 0.4, 0.08, sin(a) * 0.4), k.surface("dark"))
+	k.cyl(n, 0.44, 0.07, Vector3(0, 2.16, 0), k.surface("dark"))
+	k.cyl(n, 0.2, 0.05, Vector3(0, 2.23, 0), k.metal("metal"))
+	var steps := [[1.92, 0.33], [1.62, 0.29], [1.34, 0.25], [1.08, 0.2], [0.84, 0.15]]
+	for i in steps.size():
+		k.cyl(n, steps[i][1], 0.028, Vector3(0, steps[i][0], 0), gold)
+		var next: float = steps[i][0] + 0.02
+		var above: float = steps[i - 1][0] if i > 0 else 2.16
+		for j in 6:
+			var a := j * TAU / 6.0 + i * 0.3
+			var r: float = steps[i][1] * 0.8
+			k.cyl(n, 0.009, above - next, Vector3(cos(a) * r, next, sin(a) * r), k.metal("accent" if j % 2 else "yellow"))
+	k.cyl(n, 0.07, 0.2, Vector3(0, 0.62, 0), gold)
+	k.ball(n, 0.055, Vector3(0, 0.58, 0), k.led("led_busy", 0))
+	for i in 3:
+		k.quad(n, Vector2(0.03, 0.03), Vector3(-0.05 + i * 0.05, 2.2, 0.445), k.led("led_ok"))
+	# A small sign on a stand.
+	k.box(n, Vector3(0.36, 0.13, 0.02), Vector3(0, 0.18, 0.43), k.surface("paper"), 0.006)
+	k.text(n, "DO NOT OBSERVE", Vector3(0, 0.245, 0.445), 0.042, k.surface("dark"))
+
 
 # --- Hardware -------------------------------------------------------------------------------------
 
 ## slot is a slot_info() result. The model is built to fit it. span is how many slots it uses.
 static func build_device(k: Kit, type: String, slot: Dictionary, in_rack: bool, span := 1, state := "ok") -> Node3D:
-	var n := Node3D.new()
+	var key := "%s|%.2f|%.2f|%.2f|%s|%d|%s" % [type, slot.w, slot.h, slot.d, in_rack, span, state]
+	return k.model(key, func(n): _device(k, n, type, slot, in_rack, span, state))
+
+static func _device(k: Kit, n: Node3D, type: String, slot: Dictionary, in_rack: bool, span: int, state: String) -> void:
 	var w: float = slot.w
 	var h: float = slot.h * span
 	var d: float = slot.d
@@ -174,7 +334,10 @@ static func build_device(k: Kit, type: String, slot: Dictionary, in_rack: bool, 
 		"storage_2u": _storage(k, n, w, h, d, state)
 		"gpu_4u": _gpu_server(k, n, w, h, d, state)
 		"ups_rack": _ups_rack(k, n, w, h, d, state)
-	return n
+		"switch": _switch(k, n, w, h, d, state)
+		"blade_chassis": _blades(k, n, w, h, d, state)
+		"storage_4u": _dense_storage(k, n, w, h, d, state)
+		"gpu_liquid": _liquid(k, n, w, h, d, state)
 
 static func _ok(k: Kit, state: String, key := "led_ok", blink := 1) -> Material:
 	match state:
@@ -314,3 +477,78 @@ static func _ups_rack(k: Kit, n: Node3D, w: float, h: float, d: float, state: St
 		k.quad(n, Vector2(0.024, 0.024), Vector3(0.13 + i * 0.032, h * 0.5, z + 0.003), _ok(k, state, "led_ok" if i < 4 else "yellow", 0))
 	for i in 4:
 		k.box(n, Vector3(0.2, 0.012, 0.01), Vector3(-0.2, h * 0.28 + i * 0.03, z), k.surface("metal2"), 0.0)
+
+static func _switch(k: Kit, n: Node3D, w: float, h: float, d: float, state: String) -> void:
+	var z := _chassis(k, n, w, h, d, "metal2")
+	for row in 2:
+		for i in 12:
+			var x := -w * 0.5 + 0.08 + i * 0.038
+			k.quad(n, Vector2(0.028, 0.026), Vector3(x, h * (0.3 + row * 0.38), z + 0.002), k.surface("darker"))
+			k.quad(n, Vector2(0.008, 0.008), Vector3(x, h * (0.3 + row * 0.38) + 0.021, z + 0.003), _ok(k, state, "led_ok" if (i + row) % 3 else "yellow"))
+	k.quad(n, Vector2(0.06, 0.008), Vector3(w * 0.5 - 0.08, h * 0.5, z + 0.003), _ok(k, state, "led_busy", 0))
+	# Patch cables: out of the port, then down.
+	for i in 6:
+		var x := -w * 0.5 + 0.08 + i * 0.076
+		var mat := k.surface(["yellow", "accent2", "accent", "fabric", "yellow", "accent2"][i])
+		var out := k.cyl(n, 0.008, 0.045, Vector3(x, h * 0.28, z), mat)
+		out.rotation.x = PI / 2
+		out.position = Vector3(x, h * 0.3, z + 0.02)
+		var down := k.cyl(n, 0.008, h * 0.42, Vector3.ZERO, mat)
+		down.position = Vector3(x, h * 0.1, z + 0.041)
+
+static func _blades(k: Kit, n: Node3D, w: float, h: float, d: float, state: String) -> void:
+	var z := _chassis(k, n, w, h, d, "dark")
+	var bw := (w - 0.08) / 10.0
+	for i in 10:
+		var x := -w * 0.5 + 0.04 + bw * (i + 0.5)
+		k.box(n, Vector3(bw * 0.88, h * 0.62, 0.02), Vector3(x, h * 0.31, z), k.surface("metal"), 0.004)
+		k.box(n, Vector3(bw * 0.42, h * 0.3, 0.012), Vector3(x, h * 0.4, z + 0.012), k.surface("darker"), 0.003)
+		k.box(n, Vector3(bw * 0.6, 0.02, 0.022), Vector3(x, h * 0.335, z + 0.012), k.surface("accent2"), 0.004)
+		k.quad(n, Vector2(0.014, 0.014), Vector3(x - 0.01, h * 0.87, z + 0.022), _ok(k, state, "led_ok" if i % 4 != 1 else "led_busy"))
+		k.quad(n, Vector2(0.014, 0.014), Vector3(x + 0.012, h * 0.87, z + 0.022), _ok(k, state, "led_busy"))
+	# Fans below, status light in the middle.
+	for i in 5:
+		var x := -w * 0.5 + 0.1 + i * (w - 0.2) / 4.0
+		var fan := k.cyl(n, h * 0.095, 0.012, Vector3.ZERO, k.surface("metal2"))
+		fan.position = Vector3(x, h * 0.16, z + 0.006)
+		fan.rotation.x = PI / 2
+		var hub := k.cyl(n, h * 0.03, 0.014, Vector3.ZERO, k.surface("darker"))
+		hub.position = Vector3(x, h * 0.16, z + 0.008)
+		hub.rotation.x = PI / 2
+	k.quad(n, Vector2(w * 0.8, 0.008), Vector3(0, h * 0.285, z + 0.004), _ok(k, state, "led_ok", 0))
+
+## Two deep drawers with a window full of drive lights.
+static func _dense_storage(k: Kit, n: Node3D, w: float, h: float, d: float, state: String) -> void:
+	var z := _chassis(k, n, w, h, d, "metal2")
+	var dh := (h - 0.05) / 2.0
+	for r in 2:
+		var y := 0.02 + r * (dh + 0.01)
+		k.box(n, Vector3(w - 0.08, dh, 0.024), Vector3(0, y, z), k.surface("plastic"), 0.006)
+		k.box(n, Vector3(w * 0.62, dh * 0.42, 0.006), Vector3(-w * 0.08, y + dh * 0.44, z + 0.022), k.surface("darker"), 0.0)
+		for i in 20:
+			var at := Vector3(-w * 0.08 - w * 0.275 + (i % 10) * w * 0.061, y + dh * (0.57 + 0.18 * (i / 10)), z + 0.027)
+			k.quad(n, Vector2(0.013, 0.013), at, _ok(k, state, "led_ok" if (i + r) % 6 else "led_busy"))
+		k.box(n, Vector3(w * 0.36, 0.016, 0.024), Vector3(-w * 0.08, y + dh * 0.17, z + 0.02), k.metal("metal2"), 0.006)
+		# A handwritten label.
+		k.box(n, Vector3(0.1, dh * 0.34, 0.004), Vector3(w * 0.33, y + dh * 0.4, z + 0.023), k.surface("yellow" if r else "paper"), 0.0)
+		k.box(n, Vector3(0.06, 0.006, 0.005), Vector3(w * 0.33, y + dh * 0.55, z + 0.0245), k.surface("dark"), 0.0)
+
+## Eight GPU sleds between a warm and a cold pipe.
+static func _liquid(k: Kit, n: Node3D, w: float, h: float, d: float, state: String) -> void:
+	var z := _chassis(k, n, w, h, d, "darker")
+	for r in 2:
+		var y := h * (0.1 + r * 0.42)
+		for i in 4:
+			var x := -w * 0.5 + 0.15 + i * (w - 0.3) / 3.0
+			k.box(n, Vector3(0.105, h * 0.3, 0.02), Vector3(x, y, z), k.surface("metal2"), 0.006)
+			k.box(n, Vector3(0.075, h * 0.12, 0.008), Vector3(x, y + h * 0.12, z + 0.018), k.surface("dark"), 0.0)
+			k.quad(n, Vector2(0.06, h * 0.07), Vector3(x, y + h * 0.18, z + 0.0275), _ok(k, state, "rgb", 0))
+			k.cyl(n, 0.008, h * 0.12, Vector3(x - 0.022, y + h * 0.28, z + 0.028), k.surface("accent"))
+			k.cyl(n, 0.008, h * 0.12, Vector3(x + 0.022, y + h * 0.28, z + 0.028), k.surface("fabric"))
+		for side in [-1, 1]:
+			var hose := k.cyl(n, 0.012, w - 0.12, Vector3.ZERO, k.metal("accent" if side < 0 else "fabric"))
+			hose.position = Vector3(0, y + h * (0.375 if side < 0 else 0.42), z + 0.03)
+			hose.rotation.z = PI / 2
+	for side in [-1, 1]:
+		k.cyl(n, 0.018, h - 0.05, Vector3(side * (w * 0.5 - 0.045), 0.02, z + 0.03), k.metal("accent" if side < 0 else "fabric"))
+	k.quad(n, Vector2(w * 0.7, 0.008), Vector3(0, h * 0.045, z + 0.004), _ok(k, state, "led_busy", 0))

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Saves pictures of the running game. Run:
 ## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=cozy,neon tab=shop,services stage=0 menu=0 settings=0
+## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
 
@@ -43,16 +44,33 @@ func _run() -> void:
 			main.world.side_shift = main.hud.view_shift() if tab != "" else (0.0 if args.menu == "0" else -2.2)
 			main.world.focus = main.world.focus_target
 			main.world.dist = main.world.dist_target
-			for i in 26:
+			if args.has("yaw"):
+				main.world.yaw = float(args.yaw) * PI / 4.0
+				main.world.yaw_target = main.world.yaw
+			if args.has("at"):
+				# Look closer at one tile: at=x,z,distance
+				var at: Array = Array(args.at.split(",")).map(func(v): return float(v))
+				main.world.focus = Vector3(at[0], 0.9, at[1])
+				main.world.focus_target = main.world.focus
+				main.world.dist = at[2]
+				main.world.dist_target = at[2]
+			for i in int(args.get("frames", "26")):
 				await process_frame
 			await RenderingServer.frame_post_draw
+			if args.has("stats"):
+				var v: SubViewport = main.world.view
+				print("objects drawn %d, draw calls %d, triangles %d, nodes in the lab %d" % [v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME),
+					v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), main.world._lab_root.find_children("*", "", true, false).size()])
 			root.get_texture().get_image().save_png("%s/%s_%s%s.png" % [args.out, args.name, style, "_" + tab if tab != "" else ""])
 	main.queue_free()
 	await create_timer(0.3).timeout
 	quit()
 
-## A furnished lab for pictures: 1 bedroom, 2 garage, 3 basement.
+## A furnished lab for pictures: 1 bedroom, 2 garage, 3 basement, 4 office, 5 warehouse, 6 data center.
 static func demo_lab(sim: Sim, stage: int) -> void:
+	if stage > 3:
+		demo_site(sim, stage)
+		return
 	sim.money = 1.0e7
 	sim.upgrades = {"circuit": true, "monitoring": true}
 	sim.room = 2
@@ -104,5 +122,64 @@ static func demo_lab(sim: Sim, stage: int) -> void:
 	sim.goal_index = [6, 8, 11][stage - 1]
 	for i in 24: sim.history.append(20.0 + i * 9.0 + (i * 37 % 50) - (120.0 if i % 9 == 7 else 0.0))
 	sim.hours = 24.0 * 24.0 + 14.0
+	sim.layout_changed.emit()
+	sim.economy_changed.emit()
+
+## The later rooms: rack rows, big cooling, staff and large customers.
+static func demo_site(sim: Sim, stage: int) -> void:
+	const Content := preload("res://src/core/content.gd")
+	sim.money = 1.0e12
+	sim.room = stage - 1
+	sim.reputation = 96.0
+	sim.upgrades = {"circuit": true, "monitoring": true, "backups": true, "second_line": true, "binder": true}
+	sim.staff = {"technician": true, "sales": true}
+	var put := func(type: String, x: int, y: int, rot := 0) -> void:
+		sim.buy(type)
+		sim.place_furniture(type, x, y, rot)
+	var rows: Array = {4: [[2, 3, 8], [4, 2, 5]], 5: [[2, 2, 9], [4, 2, 9]], 6: [[3, 2, 15], [6, 2, 15], [8, 2, 15]]}[stage]
+	var kits: Array = {4: ["kit_compute", "kit_storage"], 5: ["kit_compute", "kit_storage", "kit_gpu"], 6: ["kit_compute", "kit_gpu", "kit_storage", "kit_compute"]}[stage]
+	for r in rows:
+		for x in range(r[1], r[2] + 1):
+			put.call(kits[(x + r[0]) % kits.size()], x, r[0])
+	match stage:
+		4:
+			for x in 3:
+				put.call("full_rack", 6 + x, 4)
+				for t in ["switch", "ups_rack", "server_2u", "gpu_4u"]: sim.buy(t)
+			for t in ["gpu_4u", "server_2u", "switch", "ups_rack"]: sim.install_all(t)
+			put.call("row_ac", 9, 4)
+			put.call("generator", 8, 6)
+			put.call("mini_rack", 2, 0)
+			put.call("shelf", 0, 1, 1)
+			for t in ["laptop", "usb_drive", "nas", "mini_pc", "firewall"]:
+				if not sim.inventory.has(t): sim.buy(t)
+				sim.install_all(t)
+		5:
+			put.call("generator", 4, 0)
+			put.call("row_ac", 10, 2)
+			put.call("row_ac", 10, 4)
+			put.call("chiller", 11, 6)
+			for t in ["laptop", "usb_drive"]: sim.install_all(t)
+		6:
+			put.call("generator", 3, 0)
+			put.call("generator", 13, 0)
+			put.call("chiller", 0, 8)
+			put.call("chiller", 0, 5)
+			put.call("quantum", 16, 6)
+			for t in ["laptop", "usb_drive"]: sim.install_all(t)
+	sim.inventory = {"mini_pc": 1}
+	sim.internet = [0, 0, 0, 0, 4, 5, 6][stage]
+	for p in sim.path_xp: sim.path_xp[p] = [0, 0, 0, 0, 160000.0, 1500000.0, 12000000.0][stage]
+	for round in 40:
+		for id in ["national", "science", "giant_models", "streaming", "film_vault", "effects", "training", "agency", "archive"]:
+			var need: Dictionary = Content.services()[id]
+			if sim.service_unlocked(id) and sim.units.get(id, 0) * need.cap < sim.market(id) and sim.fits(need): sim.add_unit(id)
+	for id in sim.customers: sim.customers[id] = sim.service_target(id) * 0.9
+	for i in 6: sim._refresh_offers(false)
+	sim.money = [0, 0, 0, 0, 412600.0, 4871000.0, 61250000.0][stage]
+	sim.goal_index = [0, 0, 0, 0, 14, 18, 21][stage]
+	var net: float = sim.income().net
+	for i in 30: sim.history.append(net * (0.4 + i * 0.02 + 0.07 * sin(i * 2.1)))
+	sim.hours = 24.0 * [0, 0, 0, 0, 112, 171, 243][stage] + 15.0
 	sim.layout_changed.emit()
 	sim.economy_changed.emit()

@@ -1,5 +1,6 @@
 // Procedural surface patterns in world space, so rooms need no image files.
-// kind: 0 plain, 1 planks, 2 concrete, 3 brick, 4 wallpaper stripes, 5 rug, 6 tiles, 7 wood grain, 8 woven cloth
+// kind: 0 plain, 1 planks, 2 concrete, 3 brick, 4 wallpaper stripes, 5 rug, 6 tiles, 7 wood grain, 8 woven cloth,
+// 20 carpet tiles, 21 corrugated metal, 22 raised floor
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
@@ -60,6 +61,30 @@ vec3 surface_pattern(int kind, vec3 wp, vec3 wn, vec3 a, vec3 b) {
 		vec2 g = (abs(wn.y) > 0.5 ? wp.xz : vec2(wp.x + wp.z, wp.y)) * 95.0;
 		float n = 0.5 + 0.25 * sin(g.x) + 0.25 * sin(g.y);
 		return a * (0.93 + 0.1 * n) * (0.95 + 0.08 * vnoise(g * 0.05));
+	}
+	if (kind == 20) {
+		// Square carpet tiles, each turned a quarter against its neighbor.
+		vec2 cell = floor(uv);
+		vec2 e = fract(uv);
+		float turned = mod(cell.x + cell.y, 2.0);
+		float line = turned > 0.5 ? uv.x : uv.y;
+		float ribs = 0.5 + 0.5 * sin(line * 110.0);
+		vec3 c = mix(a, b, 0.42 + 0.3 * step(0.82, hash21(cell + 4.0)));
+		float edge = step(max(abs(e.x - 0.5), abs(e.y - 0.5)), 0.492);
+		return c * (0.93 + 0.05 * ribs * smoothstep(0.0, 1.0, vnoise(uv * 9.0)) + 0.05 * turned) * mix(0.86, 1.0, edge);
+	}
+	if (kind == 21) {
+		float wave = 0.5 + 0.5 * sin(uv.x * 36.0);
+		float sheet = step(0.012, fract(uv.x / 1.4));
+		return mix(b, a, 0.25 + 0.75 * wave) * mix(0.8, 1.0, sheet);
+	}
+	if (kind == 22) {
+		// Every third row lets cold air through.
+		vec2 e = abs(fract(uv) - 0.5);
+		float joint = step(max(e.x, e.y), 0.488);
+		vec2 h = fract(uv * 11.0) - 0.5;
+		float holes = step(length(h), 0.24) * step(max(e.x, e.y), 0.41) * step(mod(floor(uv.y), 3.0), 0.5);
+		return mix(b, a * (0.95 + 0.07 * hash21(floor(uv))), joint) * mix(1.0, 0.45, holes);
 	}
 	return a;
 }
