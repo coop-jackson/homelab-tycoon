@@ -93,6 +93,7 @@ func _step(h: float) -> void:
 	stats.total_earned += flow.gross / 24.0 * h
 	_step_customers(h)
 	_step_leases(h)
+	_drop_expired()
 	_step_jobs(h)
 	_step_incidents(h)
 	_offer_clock += h
@@ -138,9 +139,10 @@ func _broken() -> Dictionary:
 			out[i.target] = true
 	return out
 
-func power_used() -> float:
+## Broken devices draw nothing, but their share still counts when something new is placed.
+func power_used(with_broken := false) -> float:
 	var total := 0.0
-	var broken := _broken()
+	var broken := {} if with_broken else _broken()
 	for d in devices.values():
 		if not broken.has(d.uid):
 			total += Content.hardware()[d.type].watts
@@ -248,6 +250,33 @@ func service_health(id: String, cap := {}, dem := {}) -> float:
 		if Content.incidents()[i.type].effect == "service" and str(i.target) == id:
 			return 0.0
 	return health(Content.services()[id], cap, dem)
+
+## In a few words, what makes the lab earn less than it could right now. "" when all is well.
+## Pass a service or lease to ask about that one only.
+func slowdown(need := {}) -> String:
+	if units.is_empty() and leases.is_empty():
+		return ""
+	if lab_down():
+		return "The power is out"
+	var cap := capacity()
+	var dem := demand()
+	var worst := 0.98
+	var key := ""
+	for k in cap:
+		if dem[k] > 0.0 and (need.is_empty() or need[k] > 0.0) and cap[k] / dem[k] < worst:
+			worst = cap[k] / dem[k]
+			key = k
+	if key == "":
+		return ""
+	if key == "mbps":
+		for i in incidents:
+			match Content.incidents()[i.type].effect:
+				"network": return "The internet is down"
+				"slow": return "Traffic attack, half speed"
+		return "Not enough network"
+	if key in ["cores", "gpu"] and cap[key] >= dem[key] * throttle() * 0.98:
+		return "Too hot, running at %d%%" % roundi(throttle() * 100.0)
+	return "Not enough " + {"cores": "cores", "tb": "storage", "gpu": "GPUs"}[key]
 
 
 # --- Money ----------------------------------------------------------------------------------------
@@ -371,8 +400,6 @@ func _step_customers(h: float) -> void:
 # --- Leases and gigs ------------------------------------------------------------------------------
 
 func _refresh_offers(first: bool) -> void:
-	lease_offers = lease_offers.filter(func(o): return o.expires > hours)
-	gig_offers = gig_offers.filter(func(o): return o.expires > hours)
 	var changed := false
 	var level := path_level("leasing")
 	if not first and lease_offers.size() < 2 + level and rng.randf() < 0.45 + reputation / 250.0:
@@ -395,6 +422,13 @@ func _refresh_offers(first: bool) -> void:
 			"pay": roundf(rng.randf_range(g.pay[0], g.pay[1]) * grow)})
 		changed = true
 	if changed:
+		economy_changed.emit()
+
+func _drop_expired() -> void:
+	var late := func(o): return o.expires <= hours
+	if lease_offers.any(late) or gig_offers.any(late):
+		lease_offers = lease_offers.filter(func(o): return o.expires > hours)
+		gig_offers = gig_offers.filter(func(o): return o.expires > hours)
 		economy_changed.emit()
 
 func sign_lease(offer_uid: int) -> bool:
@@ -423,13 +457,21 @@ func cancel_lease(lease_uid: int) -> void:
 	economy_changed.emit()
 
 func _step_leases(h: float) -> void:
+	if leases.is_empty():
+		return
+	var cap := capacity()
+	var dem := demand()
 	for l in leases.duplicate():
 		l.days_left -= h / 24.0
+		l.days_bad = l.get("days_bad", 0.0) + h / 24.0 * (1.0 - health(l, cap, dem))
 		if l.days_left <= 0.0:
 			leases.erase(l)
-			stats.leases_done += 1
-			reputation = minf(100.0, reputation + 1.5)
-			message.emit("%s finished their lease happy." % l.who, "good")
+			if l.days_bad > l.days_total * 0.3:
+				message.emit("%s left. They got too little of what they paid for." % l.who, "bad")
+			else:
+				stats.leases_done += 1
+				reputation = minf(100.0, reputation + 1.5)
+				message.emit("%s finished their lease happy." % l.who, "good")
 			economy_changed.emit()
 
 func take_gig(gig_uid: int) -> bool:
@@ -599,7 +641,7 @@ func diy_fix(incident_uid: int) -> bool:
 	economy_changed.emit()
 	return true
 
-func end_incident(incident_uid: int, fixed: bool) -> void:
+func end_incident(incident_uid: int, fixed: bool, note := "cleared up by itself") -> void:
 	var i := find_incident(incident_uid)
 	jobs = jobs.filter(func(j): return not (j.kind == "fix" and j.ref == incident_uid))
 	if helper_job.get("ref", -1) == incident_uid:
@@ -609,7 +651,7 @@ func end_incident(incident_uid: int, fixed: bool) -> void:
 	incidents.erase(i)
 	if fixed:
 		stats.incidents_fixed += 1
-	message.emit("%s: %s" % [i.name, "fixed" if fixed else "cleared up by itself"], "good")
+	message.emit("%s: %s" % [i.name, "fixed" if fixed else note], "good")
 	incident_ended.emit(i)
 	layout_changed.emit()
 	economy_changed.emit()
@@ -665,8 +707,37 @@ func can_place(type: String, x: int, y: int, rot: int, ignore_uid := 0) -> bool:
 				return false
 	return true
 
+## Why an item could not be set up right now, or "" when there is room and power for it.
+func place_problem(type: String) -> String:
+	var item: Dictionary = Content.item(type)
+	var free := power_max() - power_used(true)
+	if item.get("watts", 0.0) > free:
+		return "Needs %d W, only %d W free" % [item.watts, maxf(0.0, free)]
+	if Content.is_furniture(type):
+		return "" if _has_free_tile(type) else "No free floor space"
+	for f in furniture:
+		for slot in f.slots.size():
+			if f.slots[slot] == 0 and can_mount(type, f.uid, slot):
+				return ""
+	return {"rack": "Needs a rack with free space", "large": "Needs a free desk or shelf spot"}.get(item.form, "Needs a free spot")
+
+func _has_free_tile(type: String) -> bool:
+	var r := room_data()
+	var taken := {}
+	for b in r.blocked:
+		taken[Vector2i(int(b[0]), int(b[1]))] = true
+	for f in furniture:
+		for c in footprint(f.type, f.x, f.y, f.rot):
+			taken[c] = true
+	for x in int(r.size[0]):
+		for y in int(r.size[1]):
+			for rot in 2:
+				if footprint(type, x, y, rot).all(func(c): return c.x < r.size[0] and c.y < r.size[1] and not taken.has(c)):
+					return true
+	return false
+
 func power_ok(extra: float) -> bool:
-	if power_used() + extra > power_max():
+	if power_used(true) + extra > power_max():
 		message.emit("Not enough power for that. Remove something or upgrade the circuit.", "bad")
 		return false
 	return true
@@ -749,7 +820,8 @@ func _remove_device(device_uid: int) -> void:
 	if not i.is_empty():
 		# A broken device cannot be swapped out for free: the repair is billed on removal.
 		money -= i.cost
-		end_incident(i.uid, false)
+		today -= i.cost
+		end_incident(i.uid, false, "repaired for $%s and packed away" % commas(i.cost))
 	var d: Dictionary = devices[device_uid]
 	var f := find_furniture(d.holder)
 	for s in f.slots.size():
@@ -868,18 +940,68 @@ const SAVED := ["money", "hours", "reputation", "room", "internet", "upgrades", 
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
 
+## What every entry of a list must contain. A save that misses any of it is treated as damaged.
+const SHAPES := {
+	"furniture": ["uid", "type", "x", "y", "rot", "slots"], "devices": ["uid", "type", "holder", "slot"],
+	"incidents": ["uid", "type", "target", "name", "text", "hours", "cost", "age"], "jobs": ["kind", "label", "total", "left", "ref"],
+	"leases": ["uid", "who", "pay", "cores", "tb", "gpu", "mbps", "days_left", "days_total"],
+	"lease_offers": ["uid", "who", "need", "pay", "cores", "tb", "gpu", "mbps", "days_total", "expires"], "gig_offers": ["uid", "name", "hours", "pay", "expires"]}
+
+var load_note := ""        ## what the player should know about the last load, "" when it went fine
+
 func to_save() -> Dictionary:
 	var out := {"version": SAVE_VERSION, "devices": devices.values()}
 	for k in SAVED:
 		out[k] = get(k)
 	return out
 
+## Checks everything before from_save() touches the running state.
+func save_ok(data: Dictionary) -> bool:
+	var version: Variant = data.get("version")
+	if not (version is int or version is float) or int(version) != SAVE_VERSION or not data.get("devices") is Array:
+		return false
+	for k in SAVED:
+		if data.has(k) and _kind(data[k]) != _kind(get(k)):
+			return false
+	for k in SHAPES:
+		for entry in data.get(k, []):
+			if not entry is Dictionary or not entry.has_all(SHAPES[k]):
+				return false
+	if not data.has("furniture") or not range(Content.rooms().size()).has(int(data.get("room", 0))) or not range(Content.internet().size()).has(int(data.get("internet", 0))):
+		return false
+	var known := {}
+	for f in data.furniture:
+		if not Content.furniture().has(f.type) or not f.slots is Array:
+			return false
+		known[int(f.uid)] = true
+	for d in data.devices:
+		if not Content.hardware().has(d.type) or not known.has(int(d.holder)):
+			return false
+		known[int(d.uid)] = true
+	for i in data.get("incidents", []):
+		if not Content.incidents().has(i.type):
+			return false
+		if Content.incidents()[i.type].effect == "device" and not known.has(int(i.target)):
+			return false
+	for table in [["units", Content.services()], ["customers", Content.services()], ["upgrades", Content.upgrades()]]:
+		for id in data.get(table[0], {}):
+			if not table[1].has(id):
+				return false
+	return data.get("inventory", {}).keys().all(func(t): return Content.hardware().has(t) or Content.furniture().has(t))
+
+static func _kind(v: Variant) -> int:
+	return TYPE_FLOAT if v is int else typeof(v)
+
 func from_save(data: Dictionary) -> bool:
-	if int(data.get("version", 0)) != SAVE_VERSION:
+	if not save_ok(data):
 		return false
 	for k in SAVED:
 		if data.has(k):
-			set(k, _fix_types(data[k]))
+			var value: Variant = _fix_types(data[k])
+			if k == "stats" or k == "path_xp":
+				# Keep the starting value of anything that was added after this save was made.
+				value.merge(get(k))
+			set(k, value)
 	devices = {}
 	for d in data.devices:
 		var dev: Dictionary = _fix_types(d)
@@ -906,15 +1028,41 @@ func _fix_types(v: Variant) -> Variant:
 			v[n] = _fix_types(v[n])
 	return v
 
-func save_file(path := "user://save.json") -> void:
-	# Write to a second file first so a crash cannot destroy the only save.
-	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	f.store_string(JSON.stringify(to_save(), "\t", true, true))
-	f.close()
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path))
+static func save_exists(path := "user://save.json") -> bool:
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
+func save_file(path := "user://save.json") -> bool:
+	# Write to a second file first so a crash cannot destroy the only save. The previous save stays as a backup.
+	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return false
+	var written := f.store_string(JSON.stringify(to_save(), "\t", true, true))
+	f.close()
+	if not written:
+		return false
+	if FileAccess.file_exists(path):
+		_rename(path, path + ".bak")
+	return _rename(path + ".tmp", path) == OK
+
+## A save that cannot be read is never overwritten: it is moved aside and the backup is tried instead.
 func load_file(path := "user://save.json") -> bool:
+	load_note = ""
+	if _read_save(path):
+		return true
+	if FileAccess.file_exists(path):
+		var aside := "%s-damaged-%d.json" % [path.get_basename(), int(Time.get_unix_time_from_system())]
+		_rename(path, aside)
+		load_note = "Your save could not be read. It was kept as %s." % aside.get_file()
+	if _read_save(path + ".bak"):
+		load_note = "Your last save could not be read, so the backup from day %d was loaded." % day()
+		return true
+	return false
+
+func _read_save(path: String) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return data is Dictionary and from_save(data)
+	var json := JSON.new()
+	return json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary and from_save(json.data)
+
+func _rename(from: String, to: String) -> Error:
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to))
