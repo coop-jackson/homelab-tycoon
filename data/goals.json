@@ -20,7 +20,7 @@
   {"text": "Earn $1,000 a day", "hint": "Climb a path to level 4 or run several at once.", "stat": "net_day", "goal": 1000, "also": {"room": 2}, "reward": 1500},
   {"text": "Move into the basement", "hint": "Save up. The basement has room for whole rows of racks.", "stat": "room", "goal": 2, "reward": 1000},
   {"text": "Reach level 4 in any income path", "hint": "Every level brings bigger customers who pay more for the same space.", "stat": "best_path", "goal": 4, "also": {"room": 3}, "reward": 1500},
-  {"text": "Own 8 racks", "hint": "A 42U Cabinet holds the most. Mind the heat.", "stat": "racks", "goal": 8, "also": {"room": 3}, "reward": 2500},
+  {"text": "Own 8 racks", "hint": "A 42U Cabinet holds the most. Mind the heat.", "stat": "racks", "goal": 8, "also": {"room": 3, "gpus": 10}, "reward": 2500},
   {"text": "Earn $5,000 a day", "hint": "Business Fiber and full cabinets get you there.", "stat": "net_day", "goal": 5000, "also": {"room": 3}, "reward": 5000},
   {"text": "Move into the office suite", "hint": "Fill the basement and save up. The office brings blade servers and staff.", "stat": "room", "goal": 3, "reward": 5000},
   {"text": "Install a Blade Chassis", "hint": "Open Shop. It needs four free slots in a rack.", "stat": "own:blade_chassis", "goal": 1, "also": {"room": 4, "own:storage_4u": 1}, "reward": 6000},
