@@ -7,6 +7,9 @@ uniform float energy = 1.3;
 uniform int mode = 0; // 0 terminal, 1 graph, 2 sky with hills, 3 rainy dusk, 20 city by day, 21 city in the rain, 22 world map
 uniform vec3 far : source_color = vec3(0.4, 0.5, 0.5);
 uniform float snow = 0.0; // night windows: snowflakes instead of running drops
+uniform sampler2D land : filter_nearest; // world map, see geo.gd
+uniform vec2 pins[9]; // home first, then the cities with an office
+uniform int pin_count = 0;
 uniform float night = 0.0; // 0 by day, 1 at night. Only windows look at it.
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -88,23 +91,31 @@ void fragment() {
 			c = mix(c, mix(wall, pane, h.y), h.x);
 		}
 	} else if (mode == 22) {
-		// Dots shaped like continents, with traffic between a few cities.
-		vec2 g = vec2(uv.x * 72.0, uv.y * 34.0);
-		vec2 cell = floor(g) / vec2(72.0, 34.0);
-		float land = vnoise(cell * vec2(5.2, 3.6) + 11.3) * 0.65 + vnoise(cell * vec2(13.0, 9.0) + 2.0) * 0.35;
-		land = step(0.5, land * smoothstep(0.0, 0.16, cell.y) * smoothstep(1.0, 0.86, cell.y));
-		float dot_ = smoothstep(0.42, 0.3, length(fract(g) - 0.5));
-		c = mix(bg, ink * 0.5, land * dot_);
-		for (int i = 0; i < 6; i++) {
-			vec2 a = vec2(0.12 + 0.76 * hash21(vec2(float(i), 1.0)), 0.2 + 0.55 * hash21(vec2(float(i), 2.0)));
-			vec2 b = vec2(0.12 + 0.76 * hash21(vec2(float(i), 5.0)), 0.2 + 0.55 * hash21(vec2(float(i), 6.0)));
-			float t = fract(TIME * 0.13 + float(i) * 0.31);
-			vec2 at = mix(a, b, t) - vec2(0.0, 0.22 * sin(t * 3.14159));
-			vec2 stretch = vec2(2.1, 1.0);
-			c += ink * smoothstep(0.022, 0.004, length((uv - at) * stretch));
-			float ring = abs(length((uv - b) * stretch) - 0.05 * t);
-			c += ink * smoothstep(0.008, 0.002, ring) * (1.0 - t);
+		// Land made of dots, and traffic between home and the other cities.
+		vec2 g = uv * vec2(96.0, 40.0);
+		float ground = texture(land, (floor(g) + 0.5) / vec2(96.0, 40.0)).r;
+		c = mix(bg, ink * 0.5, ground * smoothstep(0.44, 0.3, length(fract(g) - 0.5)));
+		vec2 stretch = vec2(2.5, 1.0);
+		for (int i = 1; i < pin_count; i++) {
+			vec2 a = pins[0];
+			vec2 b = pins[i];
+			float bend = 0.16 * min(1.0, distance(a, b) * 2.0);
+			// The line, found by where along the way this pixel is.
+			float along = clamp((uv.x - a.x) / (b.x - a.x), 0.0, 1.0);
+			vec2 on = mix(a, b, along) - vec2(0.0, bend * sin(along * 3.14159));
+			float inside = step(min(a.x, b.x), uv.x) * step(uv.x, max(a.x, b.x));
+			c += ink * 0.4 * smoothstep(0.012, 0.003, abs(uv.y - on.y)) * inside;
+			for (int n = 0; n < 2; n++) {
+				float t = fract(TIME * 0.17 + float(i) * 0.31 + float(n) * 0.5);
+				if (n == 1) t = 1.0 - t;
+				vec2 at = mix(a, b, t) - vec2(0.0, bend * sin(t * 3.14159));
+				c += ink * smoothstep(0.024, 0.006, length((uv - at) * stretch));
+			}
+			float ring = abs(length((uv - b) * stretch) - 0.06 * fract(TIME * 0.4 + float(i) * 0.37));
+			c += ink * smoothstep(0.009, 0.002, ring) * (1.0 - fract(TIME * 0.4 + float(i) * 0.37));
+			c = mix(c, vec3(1.0, 0.72, 0.3), smoothstep(0.03, 0.022, length((uv - b) * stretch)));
 		}
+		c = mix(c, vec3(1.0, 0.45, 0.32), smoothstep(0.042, 0.032, length((uv - pins[0]) * stretch)));
 	} else {
 		c = sky(uv, mode == 2 ? 1.0 : 0.5);
 		vec2 w = vec2(uv.x + float(int((NODE_POSITION_WORLD.x + UV2.x) * 7.0)) * 0.37, 1.0 - uv.y);

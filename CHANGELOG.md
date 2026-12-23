@@ -7,6 +7,7 @@
   earned stays open in every world.
 - Visitors: school classes, film crews, investors, Grandma and others hop in, look around, chat and leave again.
   Nine new story events bring them, and three old ones now do too. The lab has a birthday.
+- A real world map: on the wall of the data center and in the Sites panel, with a line to every city you are in.
 - Seven new things to do for people in the lab: sit on the floor with the laptop, sweep, eat, phone, work out, take a
   picture with a rack, and talk to each other.
 

@@ -4,6 +4,7 @@ extends PanelContainer
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
+const MapView := preload("res://src/ui/map_view.gd")
 const Looks := preload("res://src/core/looks.gd")
 
 const PATH_ICONS := {"hosting": "globe", "storage": "database", "ai": "sparkles", "leasing": "key-round"}
@@ -634,9 +635,16 @@ func _tab_upgrades() -> void:
 func _upgrade_sites() -> void:
 	var sim := _sim()
 	body.add_child(k.label("Small offices in other cities. Each one is good at something, and the next one costs more.", -2, "muted", false, true))
+	var card := _card()
+	var map := MapView.new()
+	map.setup(k, sim.sites)
+	card.add_child(map)
+	var rows := {}
+	map.picked.connect(func(id): if rows.has(id): scroll.ensure_control_visible(rows[id]))
 	for id in Content.sites():
 		var site: Dictionary = Content.sites()[id]
 		_offer(site.merged({"tier": 6, "blurb": site.text + " " + site.blurb}, true), sim.sites.has(id), sim.site_price(), "$", func(): sim.open_site(id))
+		rows[id] = body.get_child(-1)
 
 func _upgrade_rooms() -> void:
 	var sim := _sim()

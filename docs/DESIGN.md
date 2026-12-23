@@ -172,6 +172,7 @@ ever waits for them. Options and staff outfits are in `data/looks.json`, what th
 | `src/world/person.gd` | What one person does and how it moves |
 | `src/world/people.gd` | Free floor, ways, places to stand, employees, props |
 | `src/ui/character_editor.gd` | Dressing up, used by the menu |
+| `src/core/geo.gd`, `src/ui/map_view.gd` | The world map |
 
 ## Art direction
 
@@ -221,6 +222,6 @@ Two things keep large labs fast. The rules keep totals over all hardware and cou
 | 0.3 | Office, warehouse, data center, staff, specialties, character, worlds and room designs | Done |
 | 0.4 | Seasons, nights, decor, photo album, guided first steps, more story chains, faster start | Done |
 | 0.5 | Room designs for all rooms | Done |
-| 0.6 | More clothes, some earned with awards, more activities, visitors | Done |
-| 0.7 | Balance after real play, sites you can see, more late events | Next |
+| 0.6 | More clothes, some earned with awards, more activities, visitors, world map | Done |
+| 0.7 | Balance after real play, more late events | Next |
 | 0.9 | Final balance, controller support, standalone Windows version | Planned |

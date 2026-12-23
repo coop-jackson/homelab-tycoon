@@ -48,10 +48,12 @@ func _run() -> void:
 		main.sim.world.design = look.get_slice(":", 1) if ":" in look else "cards"
 		main.set_look(look.get_slice(":", 0))
 		for tab in args.tab.split(","):
+			for id in ["osaka", "reykjavik", "sao_paulo", "singapore"].slice(0, int(args.get("sites", "0"))): sim.sites[id] = true
 			if tab != "":
 				main.hud.open_tab(tab)
 				if args.has("shop"):
 					main.hud._drawer.shop_filter = args.shop
+					main.hud._drawer.upgrade_filter = args.shop
 					main.hud._drawer.rebuild()
 			main.world.side_shift = main.hud.view_shift() if tab != "" else (0.0 if args.menu == "0" else -2.2)
 			main.world.focus = main.world.focus_target

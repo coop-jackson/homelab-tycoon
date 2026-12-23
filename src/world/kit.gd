@@ -1,6 +1,8 @@
 extends RefCounted
 ## Building blocks for every model: beveled boxes, cylinders and style-aware materials.
 
+const Content := preload("res://src/core/content.gd")
+const Geo := preload("res://src/core/geo.gd")
 const SURFACE := preload("res://shaders/surface.gdshader")
 const LED := preload("res://shaders/led.gdshader")
 const SCREEN := preload("res://shaders/screen.gdshader")
@@ -9,6 +11,7 @@ var style: Dictionary
 var season := "summer"     ## for decoration on window sills and doors
 var _materials := {}
 var windows := []        ## materials that show the sky, see daylight.gd
+var maps := []           ## materials that show the world map
 var _models := {}          ## finished models, one mesh each, see model()
 static var _meshes := {}
 
@@ -62,7 +65,20 @@ func screen(mode: int, bg := "screen_bg", ink := "screen_ink", energy := -1.0) -
 		m.set_shader_parameter("energy", energy if energy > 0.0 else (1.0 + style.led * 0.12))
 		_materials[id] = m
 		if mode in [2, 3, 20, 21]: windows.append(m)
+		if mode == 22:
+			m.set_shader_parameter("land", ImageTexture.create_from_image(Geo.image()))
+			maps.append(m)
+			show_sites({})
 	return _materials[id]
+
+## Puts the offices in other cities on every world map.
+func show_sites(sites: Dictionary) -> void:
+	var pins := PackedVector2Array([Geo.spot(Geo.HOME.x, Geo.HOME.y)])
+	for id in sites: pins.append(Geo.site_spot(Content.sites()[id]))
+	pins = pins.slice(0, 9)
+	for m in maps:
+		m.set_shader_parameter("pins", pins)
+		m.set_shader_parameter("pin_count", pins.size())
 
 func glass() -> Material:
 	if not _materials.has("glass"):

@@ -300,6 +300,17 @@ func _init() -> void:
 	copy.from_save(JSON.parse_string(JSON.stringify(s.to_save())))
 	check(is_equal_approx(copy.demand().cores, cores * 0.8) and copy.open_specialty("hosting") == 0, "specialties survive saving")
 
+	# The world map.
+	const Geo := preload("res://src/core/geo.gd")
+	var land := 0
+	for x in Geo.GRID.x: for y in Geo.GRID.y: land += int(Geo.image().get_pixel(x, y).r > 0.5)
+	check(land > Geo.GRID.x * Geo.GRID.y * 0.2 and land < Geo.GRID.x * Geo.GRID.y * 0.45, "about a third of the map is land (%d dots)" % land)
+	for id in Content.sites():
+		var at: Vector2 = Geo.site_spot(Content.sites()[id]) * Vector2(Geo.GRID)
+		var near := false
+		for dx in [-1, 0, 1]: for dy in [-1, 0, 1]: near = near or Geo.image().get_pixel(clampi(int(at.x) + dx, 0, Geo.GRID.x - 1), clampi(int(at.y) + dy, 0, Geo.GRID.y - 1)).r > 0.5
+		check(near, "this city stands on land: " + id)
+
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
 

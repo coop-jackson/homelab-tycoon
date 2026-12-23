@@ -1,10 +1,10 @@
 {
-  "reykjavik":  {"name": "Reykjavik",  "power_cost": -0.12,  "text": "Power costs 12% less.",         "blurb": "Cold air for free, and warm water at the end of the day."},
-  "lagos":      {"name": "Lagos",      "demand": 0.12,       "text": "12% more customer demand.",     "blurb": "The city never sleeps, and neither do its websites."},
-  "osaka":      {"name": "Osaka",      "income_bonus": 0.06, "text": "Everything pays 6% more.",      "blurb": "The trains arrive on time. So do the packets."},
-  "toronto":    {"name": "Toronto",    "lease_pay": 0.2,     "text": "New leases pay 20% more.",      "blurb": "Very polite tenants. They thank you for the invoice."},
-  "singapore":  {"name": "Singapore",  "network": 0.3,       "text": "30% more network.",             "blurb": "Every cable in the ocean passes by to say hello."},
-  "nairobi":    {"name": "Nairobi",    "demand": 0.15,       "text": "15% more customer demand.",     "blurb": "Everyone here has an idea for an app. Most of them are good."},
-  "sao_paulo":  {"name": "São Paulo",  "income_bonus": 0.08, "text": "Everything pays 8% more.",      "blurb": "The whole team plays football between two racks."},
-  "wellington": {"name": "Wellington", "income_bonus": 0.1,  "text": "Everything pays 10% more.",     "blurb": "Tomorrow happens here first. So does the backup."}
+  "reykjavik":  {"at": [-22, 64], "name": "Reykjavik",  "power_cost": -0.12,  "text": "Power costs 12% less.",         "blurb": "Cold air for free, and warm water at the end of the day."},
+  "lagos":      {"at": [3.4, 6.5], "name": "Lagos",      "demand": 0.12,       "text": "12% more customer demand.",     "blurb": "The city never sleeps, and neither do its websites."},
+  "osaka":      {"at": [135.5, 34.7], "name": "Osaka",      "income_bonus": 0.06, "text": "Everything pays 6% more.",      "blurb": "The trains arrive on time. So do the packets."},
+  "toronto":    {"at": [-79.4, 43.7], "name": "Toronto",    "lease_pay": 0.2,     "text": "New leases pay 20% more.",      "blurb": "Very polite tenants. They thank you for the invoice."},
+  "singapore":  {"at": [103.8, 1.4], "name": "Singapore",  "network": 0.3,       "text": "30% more network.",             "blurb": "Every cable in the ocean passes by to say hello."},
+  "nairobi":    {"at": [36.8, -1.3], "name": "Nairobi",    "demand": 0.15,       "text": "15% more customer demand.",     "blurb": "Everyone here has an idea for an app. Most of them are good."},
+  "sao_paulo":  {"at": [-46.6, -23.5], "name": "São Paulo",  "income_bonus": 0.08, "text": "Everything pays 8% more.",      "blurb": "The whole team plays football between two racks."},
+  "wellington": {"at": [174.8, -41.3], "name": "Wellington", "income_bonus": 0.1,  "text": "Everything pays 10% more.",     "blurb": "Tomorrow happens here first. So does the backup."}
 }
