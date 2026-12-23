@@ -89,8 +89,20 @@ Everything else is point and click.
 
 ## Art direction
 
-Four drafts are built into the game and can be switched while playing (F1 to F4).
-See `docs/art-styles/`. One will be chosen before detailed art begins.
+Chosen: **Cozy Diorama**. Soft beveled shapes, warm light, a room that feels lived in. The other three
+drafts from version 0.1 are kept in `docs/art-styles/`.
+
+Being compared now, and switchable while playing:
+
+| Moods (F1 to F4) | Interfaces (F5 to F8) |
+|---|---|
+| Golden Hour | Floating Cards |
+| Rainy Evening | Lab OS |
+| Fresh Morning | Notebook |
+| Clay Toybox | Slim Bar |
+
+Moods are defined in `src/world/styles.gd`, weather and light in `src/world/atmosphere.gd`.
+Interfaces are defined in `src/ui/designs.gd` and arranged in `src/ui/layouts.gd`.
 
 ## Architecture
 
@@ -107,8 +119,8 @@ See `docs/art-styles/`. One will be chosen before detailed art begins.
 | Version | Content |
 |---|---|
 | 0.1 | Foundation: full loop, three rooms, four art drafts |
-| 0.2 | Chosen art style applied fully, sound effects, settings menu, moving furniture polish |
+| 0.2 | Cozy style with moods, interface designs, sound, story events, settings |
 | 0.3 | Office suite: staff, network switches, generator |
 | 0.4 | Warehouse and data center, enterprise contracts |
-| 0.5 | Story events, rivals, more achievements, offline earnings |
+| 0.5 | Rivals, seasons, more achievements and story chains |
 | 0.9 | Balance pass, controller support, Windows build |

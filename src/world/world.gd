@@ -7,14 +7,19 @@ const Styles := preload("res://src/world/styles.gd")
 const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
 const Rooms := preload("res://src/world/rooms.gd")
+const Atmosphere := preload("res://src/world/atmosphere.gd")
+const Cat := preload("res://src/world/cat.gd")
 
 signal selected(kind: String, uid: int)   ## kind: device, furniture or "" for nothing
+signal cat_petted(at: Vector2)               ## screen position
 signal placement_changed(type: String)    ## "" when placement ends
+signal room_entered(room: Dictionary)      ## after moving to another room
 
 const HEIGHTS := {"desk": 0.76, "shelf": 1.74, "mini_rack": 1.3, "open_rack": 2.0, "full_rack": 2.36, "fan": 1.25, "portable_ac": 0.9, "rack_ac": 2.15}
 
 var sim: Sim
 var kit: Kit
+var quality := "high"      ## high, medium or low, from the settings
 var style: Dictionary
 
 var view: SubViewport
@@ -28,7 +33,15 @@ var _lab_root: Node3D
 var _overlay: Node3D
 var _walls := []
 var _room_id := ""
-var _nodes := {}          ## uid -> {node, sig}
+var _nodes := {}          ## uid -> {node, sig, place, spin}
+var _cat: Cat
+
+var controls := true      ## false while a menu is open
+## The interface is laid out for 1600 x 900 and scaled to the window. The 3D picture uses the real
+## window pixels, so it stays sharp. This is window pixels per interface pixel.
+var pixel_scale := 1.0
+var _mouse := Vector2.ZERO
+var _mouse_moved := false
 
 # Camera state. The real values glide toward the targets.
 var yaw_target := PI / 4
@@ -52,6 +65,7 @@ var _ghost_tile := Vector2i.ZERO
 var _slots := []          ## {uid, slot, node, pos}
 var _hover_slot := -1
 var selection := {"kind": "", "uid": 0}
+var hovered := {"kind": "", "uid": 0}
 var _select_box: MeshInstance3D
 var _hover_box: MeshInstance3D
 
@@ -66,9 +80,7 @@ func setup(p_sim: Sim) -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view = SubViewport.new()
-	view.size = Vector2i(size)
 	view.own_world_3d = true
 	view.msaa_3d = Viewport.MSAA_4X
 	view.positional_shadow_atlas_size = 2048
@@ -110,6 +122,23 @@ func setup(p_sim: Sim) -> void:
 	_overlay.add_child(_select_box)
 	_overlay.add_child(_hover_box)
 	sim.layout_changed.connect(refresh)
+	get_tree().root.size_changed.connect(_fit_window)
+	_fit_window()
+
+func _fit_window() -> void:
+	var logical := get_viewport_rect().size
+	pixel_scale = maxf(0.1, get_tree().root.get_stretch_transform().get_scale().x)
+	scale = Vector2.ONE / pixel_scale
+	if not style.is_empty():
+		stretch_shrink = maxi(1, roundi(style.shrink * pixel_scale)) if style.shrink > 1 else 1
+	size = logical * pixel_scale
+
+## Between interface positions and positions inside the 3D picture.
+func to_view(screen: Vector2) -> Vector2:
+	return screen * pixel_scale / stretch_shrink
+
+func to_screen(at: Vector2) -> Vector2:
+	return at * stretch_shrink / pixel_scale
 
 func _flat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -121,7 +150,7 @@ func _flat(c: Color) -> StandardMaterial3D:
 func apply_style(id: String) -> void:
 	style = Styles.by_id(id)
 	kit = Kit.new(style)
-	stretch_shrink = style.shrink
+	_fit_window()
 	view.msaa_3d = Viewport.MSAA_DISABLED if style.shrink > 1 else Viewport.MSAA_4X
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if style.shading == "toon" else Viewport.SCREEN_SPACE_AA_DISABLED
 	var e := Environment.new()
@@ -150,7 +179,10 @@ func apply_style(id: String) -> void:
 		e.volumetric_fog_density = style.fog
 		e.volumetric_fog_albedo = Color(style.ambient)
 		e.volumetric_fog_length = 30.0
+	Atmosphere.tune(e, style)
+	Atmosphere.limit(e, view, quality)
 	_env.environment = e
+	camera.attributes = Atmosphere.lens(style) if quality == "high" else null
 	_sun.light_color = Color(style.sun)
 	_sun.light_energy = style.sun_energy
 	_sun.shadow_blur = 0.0 if style.shading == "toon" else 1.6
@@ -161,7 +193,7 @@ func apply_style(id: String) -> void:
 		m.shader = preload("res://shaders/retro.gdshader")
 		material = m
 	else:
-		material = null
+		material = Atmosphere.finish(style)
 	for uid in _nodes:
 		_nodes[uid].node.free()
 	_nodes.clear()
@@ -173,35 +205,49 @@ func refresh() -> void:
 		return
 	var room := sim.room_data()
 	if _room_id != room.id:
+		var moved := _room_id != ""
 		_build_room(room)
+		if moved: room_entered.emit(room)
+	var quiet := _nodes.is_empty()     # Nothing drops in when the whole lab is built at once.
 	var alive := {}
 	for f in sim.furniture:
 		alive[f.uid] = true
 		var sig := "%s|%d|%d|%d" % [f.type, f.x, f.y, f.rot]
 		if not _nodes.has(f.uid) or _nodes[f.uid].sig != sig:
-			_drop(f.uid)
 			var n := Models.build_furniture(kit, f.type)
 			n.transform = _furniture_transform(f.type, f.x, f.y, f.rot)
-			_lab_root.add_child(n)
-			_nodes[f.uid] = {"node": n, "sig": sig}
+			_put(f.uid, n, sig, sig, quiet)
+			_nodes[f.uid].spin = n.find_child("Spin", true, false)
 	for d in sim.devices.values():
 		alive[d.uid] = true
 		var f := sim.find_furniture(d.holder)
 		var state := "ok" if sim.device_online(d.uid) else ("off" if sim.lab_down() else "bad")
-		var sig := "%d|%d|%s|%d|%d|%d" % [d.holder, d.slot, state, f.x, f.y, f.rot]
+		var place := "%d|%d|%d|%d|%d" % [d.holder, d.slot, f.x, f.y, f.rot]
+		var sig := place + "|" + state
 		if not _nodes.has(d.uid) or _nodes[d.uid].sig != sig:
-			_drop(d.uid)
-			var n := _device_node(d.type, f, d.slot, state)
-			_lab_root.add_child(n)
-			_nodes[d.uid] = {"node": n, "sig": sig}
+			_put(d.uid, _device_node(d.type, f, d.slot, state), sig, place, quiet)
 	for uid in _nodes.keys():
 		if not alive.has(uid):
 			_drop(uid)
 	if selection.uid != 0 and not alive.has(selection.uid):
 		select("", 0)
+	if hovered.uid != 0:
+		_set_hovered({"kind": "", "uid": 0})
+		_mouse_moved = true
 	_draw_box(_select_box, selection.kind, selection.uid, Color(style.ui.accent))
 	if mode == "device":
 		_build_slots()
+
+## Adds or replaces the model of one object. It lands with a small bounce when it is new in this place.
+func _put(uid: int, n: Node3D, sig: String, place: String, quiet: bool) -> void:
+	var stays: bool = quiet or (_nodes.has(uid) and _nodes[uid].place == place)
+	_drop(uid)
+	_lab_root.add_child(n)
+	_nodes[uid] = {"node": n, "sig": sig, "place": place, "spin": null}
+	if not stays:
+		var rest := n.position
+		n.position.y += 0.2
+		n.create_tween().tween_property(n, "position", rest, 0.32).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 func _drop(uid: int) -> void:
 	if _nodes.has(uid):
@@ -228,6 +274,9 @@ func _build_room(room: Dictionary) -> void:
 	_room_root = built.root
 	_walls = built.walls
 	view.add_child(_room_root)
+	_cat = Cat.new()
+	_room_root.add_child(_cat)
+	_cat.setup(sim, self, kit)
 	var w := float(room.size[0])
 	var d := float(room.size[1])
 	for i in built.lamps.size():
@@ -259,9 +308,10 @@ func _build_room(room: Dictionary) -> void:
 	gm.set_shader_parameter("room_size", Vector2(w, d))
 	gm.set_shader_parameter("dots", 1.0 if style.shading == "toon" else 0.0)
 	_ground.material_override = gm
+	gm.set_shader_parameter("rain", 1.0 if style.get("rain", false) else 0.0)
 	_room_root.add_child(_ground)
-	focus_target = Vector3(w / 2, 0.75, d / 2)
-	dist_target = 6.4 + maxf(w, d) * 1.35
+	Atmosphere.decorate(_room_root, style, built.beam, Vector2(w, d))
+	_look_at_room()
 	if focus == Vector3.ZERO:
 		focus = focus_target
 		dist = dist_target
@@ -269,11 +319,26 @@ func _build_room(room: Dictionary) -> void:
 
 # --- Camera ---------------------------------------------------------------------------------------
 
+func _look_at_room() -> void:
+	var room := sim.room_data()
+	focus_target = Vector3(room.size[0] / 2.0, 0.75, room.size[1] / 2.0)
+	dist_target = 6.4 + maxf(room.size[0], room.size[1]) * 1.35
+
+## Moves the camera close to the selected object, or back to the whole room when nothing is selected.
+func focus_selection() -> void:
+	if not _nodes.has(selection.uid):
+		_look_at_room()
+		return
+	var b := _bounds(selection.kind, selection.uid)
+	focus_target = b[0] * (b[1] as AABB).get_center()
+	dist_target = 5.5
+
 func _process(delta: float) -> void:
 	if sim == null or kit == null:
 		return
+	_check_held()
 	var move := Vector2.ZERO
-	if get_viewport().gui_get_focus_owner() == null:
+	if controls and get_viewport().gui_get_focus_owner() == null:
 		move.x = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
 		move.y = float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
 	var room := sim.room_data()
@@ -288,18 +353,28 @@ func _process(delta: float) -> void:
 	dist = lerpf(dist, dist_target, ease_k)
 	focus = focus.lerp(focus_target, ease_k)
 	snap_camera()
+	# Once per frame at most: the mouse can report many moves in a frame.
+	if get_viewport().gui_get_hovered_control() != null or not controls:
+		_set_hovered({"kind": "", "uid": 0})
+	elif _mouse_moved or move != Vector2.ZERO:
+		_hover(_mouse)
+	_mouse_moved = false
 	for uid in _nodes:
-		var spin: Node = _nodes[uid].node.find_child("Spin", true, false) if _nodes[uid].sig.begins_with("fan") else null
-		if spin:
-			spin.rotation.z -= delta * 14.0
-	var cat: Node3D = _room_root.find_child("Cat", true, false) if _room_id == "bedroom" else null
-	if cat:
-		cat.scale = Vector3(1, 1.0 + 0.035 * sin(Time.get_ticks_msec() * 0.0022), 1)
+		if _nodes[uid].spin:
+			_nodes[uid].spin.rotation.z -= delta * 14.0
+
+## Ends placing when the item was sold or put away in the meantime.
+func _check_held() -> void:
+	if mode == "move":
+		if sim.find_furniture(move_uid).is_empty(): cancel_placement()
+	elif mode != "" and sim.inventory.get(place_type, 0) <= 0:
+		cancel_placement()
 
 func snap_camera() -> void:
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	camera.position = focus + dir * dist
 	camera.look_at(focus)
+	Atmosphere.focus(camera, dist)
 	camera.h_offset = side_shift * dist * 0.05
 	for w in _walls:
 		w.node.visible = w.normal.dot(Vector3(dir.x, 0, dir.z)) > -0.05
@@ -311,13 +386,13 @@ func screen_pos(uid: int) -> Vector2:
 	var p: Vector3 = _nodes[uid].node.global_position + Vector3(0, 0.28, 0)
 	if camera.is_position_behind(p):
 		return Vector2(-1, -1)
-	return camera.unproject_position(p) * stretch_shrink
+	return to_screen(camera.unproject_position(p))
 
 
 # --- Input ----------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if sim == null or not visible:
+	if sim == null or not visible or not controls:
 		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
@@ -330,14 +405,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mode != "": cancel_placement()
 			else: select("", 0)
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			_mouse = event.position
 			_hover(event.position)
-			_click(event.position)
+			_click(event.position, event.shift_pressed)
 	elif event is InputEventMouseMotion:
+		# The release can happen over a panel, where this function does not hear about it.
+		_dragging = _dragging and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE != 0
+		_mouse = event.position
 		if _dragging:
 			yaw_target -= event.relative.x * 0.006
 			pitch = clampf(pitch + event.relative.y * 0.004, 0.3, 1.35)
 		else:
-			_hover(event.position)
+			_mouse_moved = true
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_Q: yaw_target -= PI / 4
@@ -345,17 +424,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R:
 				if mode == "furniture" or mode == "move":
 					place_rot = (place_rot + 1) % 4
-					_hover(get_viewport().get_mouse_position())
-			KEY_ESCAPE:
-				if mode != "":
-					cancel_placement()
-					get_viewport().set_input_as_handled()
-				elif selection.uid != 0:
-					select("", 0)
-					get_viewport().set_input_as_handled()
+					_hover(_mouse)
 
 func _ray(screen: Vector2) -> Array:
-	var p := screen / stretch_shrink
+	var p := to_view(screen)
 	return [camera.project_ray_origin(p), camera.project_ray_normal(p)]
 
 func _floor_point(screen: Vector2) -> Vector3:
@@ -371,8 +443,13 @@ func _hover(screen: Vector2) -> void:
 		"device":
 			_hover_slots(screen)
 		_:
-			var hit := pick(screen)
-			_draw_box(_hover_box, hit.kind if hit.uid != selection.uid else "", hit.uid, Color(1, 1, 1, 0.8))
+			_set_hovered(pick(screen))
+
+func _set_hovered(hit: Dictionary) -> void:
+	if hit.uid == hovered.uid:
+		return
+	hovered = hit
+	_draw_box(_hover_box, hit.kind if hit.uid != selection.uid else "", hit.uid, Color(1, 1, 1, 0.8))
 
 func _hover_floor(screen: Vector2) -> void:
 	var p := _floor_point(screen)
@@ -393,7 +470,7 @@ func _hover_slots(screen: Vector2) -> void:
 	var best := 60.0
 	var found := -1
 	for i in _slots.size():
-		var at := camera.unproject_position(_slots[i].pos) * stretch_shrink
+		var at := to_screen(camera.unproject_position(_slots[i].pos))
 		var dist_px := at.distance_to(screen)
 		if dist_px < best:
 			best = dist_px
@@ -411,11 +488,11 @@ func _hover_slots(screen: Vector2) -> void:
 		_overlay.add_child(_ghost)
 		_slots[found].node.visible = true
 
-func _click(screen: Vector2) -> void:
+func _click(screen: Vector2, again := false) -> void:
 	match mode:
 		"furniture":
 			if _ghost_ok and sim.place_furniture(place_type, _ghost_tile.x, _ghost_tile.y, place_rot):
-				_after_place()
+				_after_place(again)
 			elif not _ghost_ok:
 				sim.message.emit("Something is in the way.", "bad")
 		"move":
@@ -426,14 +503,23 @@ func _click(screen: Vector2) -> void:
 			if _hover_slot >= 0 and _hover_slot < _slots.size():
 				var s: Dictionary = _slots[_hover_slot]
 				if sim.mount(place_type, s.uid, s.slot):
-					_after_place()
+					_after_place(again)
 		_:
+			if _on_cat(screen):
+				_cat.pet()
+				cat_petted.emit(to_screen(camera.unproject_position(_cat.global_position + Vector3(0, 0.35, 0))))
+				return
 			var hit := pick(screen)
 			select(hit.kind, hit.uid)
 
-func _after_place() -> void:
-	if sim.inventory.get(place_type, 0) > 0:
-		var t := place_type
+## Keeps going while there are more of the same. With Shift held the next one is bought on the spot.
+func _after_place(again: bool) -> void:
+	var t := place_type
+	if again and sim.inventory.get(t, 0) <= 0:
+		var problem := sim.place_problem(t)
+		if problem == "": sim.buy(t)
+		else: sim.message.emit("%s. Nothing was bought." % problem, "bad")
+	if sim.inventory.get(t, 0) > 0:
 		start_placement(t)
 	else:
 		cancel_placement()
@@ -457,8 +543,8 @@ func start_placement(type: String) -> bool:
 		_build_slots()
 		if _slots.is_empty():
 			var form: String = Content.hardware()[type].form
-			sim.message.emit({"small": "No free spot. Buy a shelf or a mini rack.", "large": "No free spot. Buy a shelf.",
-				"rack": "This needs a rack with free space."}[form], "bad")
+			sim.message.emit("No free spot, so it waits in your inventory. " + {"small": "Buy a shelf or a mini rack.", "large": "Buy a shelf.",
+				"rack": "It needs a rack with free space."}[form], "bad")
 			cancel_placement()
 			return false
 	placement_changed.emit(type)
@@ -469,6 +555,7 @@ func start_move(uid: int) -> void:
 	if f.is_empty():
 		return
 	cancel_placement(false)
+	_set_hovered({"kind": "", "uid": 0})
 	mode = "move"
 	move_uid = uid
 	place_type = f.type
@@ -482,6 +569,7 @@ func cancel_placement(notify := true) -> void:
 	mode = ""
 	place_type = ""
 	move_uid = 0
+	_mouse_moved = true
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
@@ -529,6 +617,8 @@ func select(kind: String, uid: int) -> void:
 	selection = {"kind": kind, "uid": uid}
 	_draw_box(_select_box, kind, uid, Color(style.ui.accent))
 	_draw_box(_hover_box, "", 0, Color.WHITE)
+	hovered = {"kind": "", "uid": 0}
+	_mouse_moved = true
 	selected.emit(kind, uid)
 
 func _bounds(kind: String, uid: int) -> Array:
@@ -546,6 +636,24 @@ func _bounds(kind: String, uid: int) -> Array:
 	var f := sim.find_furniture(uid)
 	var s: Array = Content.furniture()[f.type].size
 	return [_furniture_transform(f.type, f.x, f.y, f.rot), AABB(Vector3(-s[0] * 0.48, 0, -s[1] * 0.45), Vector3(s[0] * 0.96, HEIGHTS[f.type], s[1] * 0.9))]
+
+## True when the mouse is on the cat and nothing stands in front of it.
+func _on_cat(screen: Vector2) -> bool:
+	var r := _ray(screen)
+	var near := _ray_box(r, [Transform3D.IDENTITY, _cat.bounds()])
+	if near == INF:
+		return false
+	for uid in sim.devices:
+		if _ray_box(r, _bounds("device", uid)) < near - 0.3: return false
+	return true
+
+## Where something could sit on top of a device. INF when the device is gone.
+func device_top(uid: int) -> Vector3:
+	if not sim.devices.has(uid):
+		return Vector3.INF
+	var b := _bounds("device", uid)
+	var box: AABB = b[1]
+	return b[0] * Vector3(box.get_center().x, box.end.y if box.size.y < 0.3 else box.position.y + 0.1, box.get_center().z + 0.05)
 
 func pick(screen: Vector2) -> Dictionary:
 	var r := _ray(screen)

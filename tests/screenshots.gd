@@ -1,6 +1,6 @@
 extends SceneTree
 ## Saves pictures of the running game. Run:
-## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=cozy,neon tab=shop,services stage=0 menu=0
+## godot --path . -s tests/screenshots.gd -- out=/tmp/shots styles=cozy,neon tab=shop,services stage=0 menu=0 settings=0
 
 const Sim := preload("res://src/core/sim.gd")
 
@@ -8,7 +8,7 @@ func _initialize() -> void:
 	_run()
 
 func _run() -> void:
-	var args := {"out": "user://", "styles": "cozy", "tab": "", "stage": "1", "menu": "0", "name": "shot", "trouble": "0"}
+	var args := {"out": "user://", "styles": "cozy", "tab": "", "stage": "1", "menu": "0", "name": "shot", "trouble": "0", "settings": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		args[kv[0]] = kv[1]
@@ -28,15 +28,19 @@ func _run() -> void:
 	if args.trouble == "1":
 		sim.start_incident("crash")
 		sim.start_incident("isp")
+	main.menu.in_settings = args.settings == "1"
 	if args.get("event", "") != "":
 		sim.story.apply({"buff": {"kind": "power", "mult": 2.2, "days": 10}}, "Power prices jump")
 		sim.story._ask(args.event)
-	for style in args.styles.split(","):
-		main.set_style(style)
+	for look in args.styles.split(","):
+		# "mood" or "mood:design"
+		var style: String = look.replace(":", "_")
+		main.settings.design = look.get_slice(":", 1) if ":" in look else "cards"
+		main.set_style(look.get_slice(":", 0))
 		for tab in args.tab.split(","):
 			if tab != "":
 				main.hud.open_tab(tab)
-			main.world.side_shift = 1.0 if tab != "" else (0.0 if args.menu == "0" else -2.2)
+			main.world.side_shift = main.hud.view_shift() if tab != "" else (0.0 if args.menu == "0" else -2.2)
 			main.world.focus = main.world.focus_target
 			main.world.dist = main.world.dist_target
 			for i in 26:
@@ -44,7 +48,7 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/%s_%s%s.png" % [args.out, args.name, style, "_" + tab if tab != "" else ""])
 	main.queue_free()
-	await process_frame
+	await create_timer(0.3).timeout
 	quit()
 
 ## A furnished lab for pictures: 1 bedroom, 2 garage, 3 basement.

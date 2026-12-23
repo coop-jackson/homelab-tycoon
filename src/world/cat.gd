@@ -1,0 +1,210 @@
+extends Node3D
+## The lab cat. Naps, wanders between favorite spots, sits on a machine when the sim says so,
+## and enjoys being petted. It only decorates: nothing here changes the rules.
+
+const Kit := preload("res://src/world/kit.gd")
+const Sim := preload("res://src/core/sim.gd")
+
+const SPEED := 0.75                   ## tiles per second
+const NAP_SECONDS := [25.0, 55.0]     ## how long it stays in one place
+## Special places per room: where the cat lies, and the floor tile it jumps from.
+const PERCHES := {
+	"bedroom": [[Vector3(4.38, 0.53, 2.2), Vector2i(2, 2)], [Vector3(3.75, 0.53, 1.75), Vector2i(2, 1)]],
+	"garage": [[Vector3(6.05, 0.89, 0.48), Vector2i(6, 1)]],
+	"basement": [[Vector3(8.45, 0.77, 1.5), Vector2i(7, 1)]],
+}
+
+var sim: Sim
+var world: Node
+var pose := "sleep"                   ## sleep, sit or walk
+var _curled: Node3D
+var _standing: Node3D
+var _legs := []
+var _tail: Node3D
+var _path := []                       ## points still to visit
+var _then := "sleep"                  ## pose at the end of the path
+var _wait := 12.0
+var _on_device := 0                   ## uid of the machine it is sitting on because of a problem
+var _tile := Vector2i(2, 2)           ## last floor tile
+var _happy := 0.0
+
+func setup(p_sim: Sim, p_world: Node, k: Kit) -> void:
+	sim = p_sim
+	world = p_world
+	_build(k)
+	var spot: Array = _spots()[0]
+	position = spot[0]
+	_tile = spot[1]
+	rotation.y = 0.5
+	_set_pose("sleep")
+
+func _build(k: Kit) -> void:
+	var fur := k.surface("cat")
+	var dark := k.surface("darker")
+	_curled = Node3D.new()
+	add_child(_curled)
+	k.ball(_curled, 0.17, Vector3(0, 0.09, 0), fur, Vector3(1.25, 0.72, 1.0))
+	_head(k, _curled, Vector3(0.17, 0.12, 0.09), true)
+	var tail := k.ball(_curled, 0.05, Vector3(0.02, 0.05, 0.18), fur, Vector3(3.2, 0.8, 0.9))
+	tail.rotation.y = 0.35
+
+	# Standing cat faces +z.
+	_standing = Node3D.new()
+	add_child(_standing)
+	k.ball(_standing, 0.115, Vector3(0, 0.215, 0), fur, Vector3(0.85, 0.85, 1.65))
+	_head(k, _standing, Vector3(0, 0.33, 0.2), false)
+	for x in [-0.055, 0.055]:
+		for z in [-0.11, 0.11]:
+			var hip := Node3D.new()
+			hip.position = Vector3(x, 0.17, z)
+			_standing.add_child(hip)
+			var leg := k.cyl(hip, 0.024, 0.17, Vector3.ZERO, fur)
+			leg.position = Vector3(0, -0.085, 0)
+			_legs.append(hip)
+	_tail = Node3D.new()
+	_tail.position = Vector3(0, 0.26, -0.18)
+	_standing.add_child(_tail)
+	var t := k.cyl(_tail, 0.022, 0.26, Vector3.ZERO, fur, 0.014)
+	t.position = Vector3(0, 0.12, 0)
+	k.ball(_tail, 0.018, Vector3(0, 0.25, 0), dark)
+
+func _head(k: Kit, parent: Node3D, at: Vector3, asleep: bool) -> void:
+	var fur := k.surface("cat")
+	k.ball(parent, 0.09, at, fur)
+	for side in [-1, 1]:
+		var ear := k.cyl(parent, 0.032, 0.06, at + Vector3(side * 0.045, 0.06, -0.01), fur, 0.0)
+		ear.rotation.z = -side * 0.25
+		if not asleep:
+			k.ball(parent, 0.012, at + Vector3(side * 0.034, 0.018, 0.081), k.surface("darker"))
+	if not asleep:
+		k.ball(parent, 0.011, at + Vector3(0, -0.008, 0.089), k.surface("accent"))
+
+
+# --- Deciding -------------------------------------------------------------------------------------
+
+func _spots() -> Array:
+	var out: Array = PERCHES.get(sim.room_data().id, []).duplicate()
+	# Any free floor tile will do too, and next to a warm rack is best.
+	var free := _free_tiles()
+	for f in sim.furniture:
+		if f.slots.size() > 0 and f.slots.count(0) < f.slots.size():
+			for step in [Vector2i(0, 1), Vector2i(1, 0)]:
+				var near: Vector2i = Vector2i(f.x, f.y) + step
+				if free.has(near): out.append([_floor(near), near])
+	if not free.is_empty():
+		var any: Vector2i = free.pick_random()
+		out.append([_floor(any), any])
+	return out
+
+func _floor(tile: Vector2i) -> Vector3:
+	return Vector3(tile.x + 0.5, 0.0, tile.y + 0.5)
+
+func _grid() -> AStarGrid2D:
+	var room := sim.room_data()
+	var g := AStarGrid2D.new()
+	g.region = Rect2i(0, 0, int(room.size[0]), int(room.size[1]))
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.update()
+	for b in room.blocked:
+		g.set_point_solid(Vector2i(int(b[0]), int(b[1])))
+	for f in sim.furniture:
+		for c in sim.footprint(f.type, f.x, f.y, f.rot):
+			if g.is_in_boundsv(c): g.set_point_solid(c)
+	return g
+
+func _free_tiles() -> Array:
+	var g := _grid()
+	var out := []
+	for x in g.region.size.x:
+		for y in g.region.size.y:
+			if not g.is_point_solid(Vector2i(x, y)): out.append(Vector2i(x, y))
+	return out
+
+## Walks along free tiles and jumps the last bit. If there is no way, it takes the shortcut only cats know.
+func _go(target: Vector3, from_tile: Vector2i, then: String) -> void:
+	var g := _grid()
+	_path.clear()
+	if g.is_in_boundsv(_tile) and g.is_in_boundsv(from_tile) and not g.is_point_solid(from_tile):
+		g.set_point_solid(_tile, false)
+		for tile in g.get_id_path(_tile, from_tile):
+			_path.append(_floor(tile))
+	if _path.is_empty() or _path[-1].distance_to(target) > 0.05:
+		_path.append(target)
+	_tile = from_tile
+	_then = then
+	_set_pose("walk")
+
+func _process(delta: float) -> void:
+	_happy = maxf(0.0, _happy - delta)
+	_animate()
+	if not _path.is_empty():
+		_walk(delta)
+		return
+	_check_problem()
+	if _on_device == 0:
+		_wait -= delta
+		if _wait <= 0.0:
+			_wait = randf_range(NAP_SECONDS[0], NAP_SECONDS[1])
+			var spot: Array = _spots().pick_random()
+			if spot[0].distance_to(position) > 0.3:
+				_go(spot[0], spot[1], "sleep" if randf() < 0.75 else "sit")
+
+## "Cat on the keyboard" is a real problem in the rules. Here the cat goes and sits there.
+func _check_problem() -> void:
+	var on := 0
+	for i in sim.incidents:
+		if i.type == "cat": on = int(i.target)
+	if on == _on_device:
+		return
+	_on_device = on
+	if on == 0:
+		_wait = 1.5
+		return
+	var at: Vector3 = world.device_top(on)
+	if at == Vector3.INF:
+		return
+	var free := _free_tiles()
+	free.sort_custom(func(a, b): return _floor(a).distance_to(at) < _floor(b).distance_to(at))
+	_go(at, free[0] if not free.is_empty() else _tile, "sit")
+
+
+# --- Moving ---------------------------------------------------------------------------------------
+
+func _set_pose(p: String) -> void:
+	pose = p
+	_curled.visible = p == "sleep"
+	_standing.visible = p != "sleep"
+	_standing.rotation.x = -0.5 if p == "sit" else 0.0
+	_standing.position.y = -0.03 if p == "sit" else 0.0
+	if p != "walk":
+		for l in _legs: l.rotation.x = 0.0
+
+func _walk(delta: float) -> void:
+	var goal: Vector3 = _path[0]
+	var flat := Vector3(goal.x - position.x, 0, goal.z - position.z)
+	if flat.length() > 0.02:
+		rotation.y = lerp_angle(rotation.y, atan2(flat.x, flat.z), 1.0 - exp(-delta * 9.0))
+	var jump := absf(goal.y - position.y) > 0.05
+	position = position.move_toward(goal, delta * SPEED * (2.6 if jump else 1.0))
+	if position.distance_to(goal) < 0.01:
+		_path.pop_front()
+		if _path.is_empty():
+			_set_pose(_then)
+
+func _animate() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	if pose == "sleep":
+		_curled.scale = Vector3(1, 1.0 + 0.035 * sin(t * 2.2), 1)
+		return
+	if pose == "walk":
+		for i in _legs.size():
+			_legs[i].rotation.x = sin(t * 13.0 + (PI if i in [1, 2] else 0.0)) * 0.55
+	_tail.rotation = Vector3(-0.45, 0, sin(t * (5.0 if _happy > 0.0 else 1.6)) * 0.4)
+
+## A box around the cat, for the mouse.
+func bounds() -> AABB:
+	return AABB(global_position + Vector3(-0.24, -0.02, -0.24), Vector3(0.48, 0.42 if pose != "sleep" else 0.28, 0.48))
+
+func pet() -> void:
+	_happy = 3.0
+	_wait = maxf(_wait, 6.0)

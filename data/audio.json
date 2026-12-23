@@ -1,0 +1,28 @@
+{
+	"crossfade": 4.0,
+	"passes": 2,
+	"music": ["night_shift", "blinking_lights", "warm_racks"],
+	"ambience": {"file": "server_hum", "quiet_watts": 15, "loud_watts": 12000, "quiet_db": -20, "loud_db": 0},
+	"daily_cash": {"db": -9, "every": 12},
+	"sounds": {
+		"ui_click": {"db": -8, "pitch": 0.05, "gap": 0.04},
+		"ui_open": {"db": -10, "pitch": 0.01, "gap": 0.1},
+		"buy": {"db": -8, "pitch": 0.01, "gap": 0.08},
+		"sell": {"db": -8, "pitch": 0.01, "gap": 0.08},
+		"place_device": {"db": -2.5, "pitch": 0.05, "gap": 0.08},
+		"place_furniture": {"db": -4.5, "pitch": 0.05, "gap": 0.08},
+		"cash": {"db": -6.5, "pitch": 0.01, "gap": 0.15},
+		"lease_signed": {"db": -6, "pitch": 0.01, "gap": 0.3},
+		"problem": {"db": -7, "pitch": 0.01, "gap": 0.8},
+		"fixed": {"db": -5.5, "pitch": 0.01, "gap": 0.3},
+		"achievement": {"db": -4, "pitch": 0.0, "gap": 1.0},
+		"goal": {"db": -4.5, "pitch": 0.0, "gap": 0.6},
+		"level_up": {"db": -4.5, "pitch": 0.0, "gap": 0.6},
+		"story": {"db": -5, "pitch": 0.0, "gap": 1.0},
+		"purr": {"db": -3, "pitch": 0.04, "gap": 1.2},
+		"error": {"db": -7, "pitch": 0.02, "gap": 0.25},
+		"room_move": {"db": -3, "pitch": 0.0, "gap": 1.0},
+		"power_down": {"db": -3, "pitch": 0.02, "gap": 1.0},
+		"power_up": {"db": -3, "pitch": 0.01, "gap": 1.0}
+	}
+}

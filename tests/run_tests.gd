@@ -172,5 +172,372 @@ func _init() -> void:
 	s.customers.personal_sites = 10.0
 	check(is_equal_approx(s.earn_while_away(1.0e9), floorf(s.income().net * Sim.AWAY_MAX_DAYS * Sim.AWAY_SHARE)), "time away is capped")
 
+	_save_tests()
+	_late_game_tests()
+	_edge_tests()
+
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)
+
+const SAVE := "user://test_save.json"
+
+func write_save(text: String, path := SAVE) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+func test_files() -> Array:
+	return Array(DirAccess.get_files_at("user://")).filter(func(n): return n.begins_with("test_save"))
+
+func clean_up() -> void:
+	for n in test_files():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://" + n))
+
+## A lab with a bit of everything going on.
+func busy_lab() -> Sim:
+	var s := fresh()
+	s.money = 30000.0
+	s.reputation = 60.0
+	setup_laptop(s)
+	s.inventory.merge({"shelf": 1, "mini_rack": 1, "nas": 1, "mini_pc": 2, "gpu_tower": 1, "fan": 1}, true)
+	s.move_room()
+	s.place_furniture("shelf", 0, 2, 0)
+	s.place_furniture("mini_rack", 1, 2, 0)
+	s.mount("gpu_tower", s.furniture[1].uid, 0)
+	s.mount("nas", s.furniture[2].uid, 0)
+	s.mount("mini_pc", s.furniture[2].uid, 1)
+	s.hire("helper")
+	for id in ["personal_sites", "photo_backup", "render"]: s.add_unit(id)
+	s.lease_offers = [Content.leases()[0].duplicate(true).merged({"uid": 900, "expires": 9999.0, "days_total": 9})]
+	s.sign_lease(900)
+	s.advance(100.0)
+	s.story._ask("price_hike")
+	s.story.choose(1)
+	return s
+
+## A lab in one of the later rooms with plenty of cash and nothing in it.
+func big_lab(room: int) -> Sim:
+	var s := fresh()
+	s.room = room
+	s.money = 1.0e9
+	s.reputation = 100.0
+	return s
+
+func _late_game_tests() -> void:
+	# Every room can be reached, is a step up, and leaves the old corner free.
+	for n in range(1, Content.rooms().size()):
+		var r: Dictionary = Content.rooms()[n]
+		var last: Dictionary = Content.rooms()[n - 1]
+		check(r.price > last.price and r.power > last.power and r.size[0] > last.size[0] and r.money_scale > last.money_scale, "room is a step up: " + r.id)
+		check(not r.blocked.has([0.0, 0.0]) and not r.blocked.has([1.0, 0.0]), "desk corner stays free: " + r.id)
+		for b in r.blocked:
+			check(b[0] < r.size[0] and b[1] < r.size[1], "blocked tile is inside: " + r.id)
+	var s := fresh()
+	setup_laptop(s)
+	s.money = 1.0e9
+	while not s.next_room().is_empty():
+		check(s.move_room(), "moves into the next room")
+	check(s.room == 5 and s.devices.size() == 1 and s.furniture.size() == 1, "the old desk makes it to the data center")
+	check(not s.move_room(), "no room after the last one")
+
+	# Every problem can start and be fixed, and precautions named by problems exist.
+	var covers := {}
+	for table in [Content.hardware(), Content.furniture(), Content.upgrades(), Content.staff()]:
+		for id in table:
+			for kind in Sim._protects(table[id]): covers[kind] = true
+	for id in Content.incidents():
+		var def: Dictionary = Content.incidents()[id]
+		check(not def.has("protect") or (covers.has(def.protect) and def.has("covered")), "precaution exists: " + id)
+		s = big_lab(4)
+		s.buy("kit_storage")
+		s.place_furniture("kit_storage", 4, 4, 0)
+		s.add_unit("photo_backup")
+		check(not s.start_incident(id).is_empty() and s.incidents.size() == 1, "problem can start: " + id)
+		s.pay_fix(s.incidents[0].uid)
+		check(s.incidents.is_empty(), "problem can be fixed: " + id)
+
+	# A ready-made rack becomes a normal rack with everything in it.
+	s = big_lab(4)
+	for kit in ["kit_compute", "kit_storage", "kit_gpu"]:
+		var parts: float = Content.furniture()[Content.furniture()[kit].becomes].price
+		var slots := 0
+		for part in Content.furniture()[kit].contains:
+			parts += Content.hardware()[part].price
+			slots += int(Content.hardware()[part].slots)
+		check(Content.furniture()[kit].price > parts, "ready-made costs a little extra: " + kit)
+		check(slots <= Content.furniture()[Content.furniture()[kit].becomes].slots, "contents fit: " + kit)
+	s.buy("kit_gpu")
+	check(s.place_furniture("kit_gpu", 5, 5, 0) and s.furniture[-1].type == "full_rack", "ready-made rack placed")
+	check(s.stat("gpus") == 24.0 and s.devices.size() == 4 and s.furniture[-1].slots.count(0) == 0, "ready-made rack is full")
+	check(is_equal_approx(s.power_used(), Sim.item_watts("kit_gpu")), "its power was known up front")
+	check(s.heat() < s.power_used(), "liquid cooling keeps heat out of the room")
+	s.room = 1
+	check(not s.buy("kit_compute"), "ready-made racks wait for the office")
+
+	# Totals are kept between steps, so every change has to reach them.
+	s = big_lab(4)
+	s.buy("full_rack")
+	s.place_furniture("full_rack", 4, 4, 0)
+	s.buy("server_2u", 9)
+	check(s.install_all("server_2u") == 7 and s.inventory.server_2u == 2, "place all fills the rack and keeps the rest")
+	check(s.capacity().cores == 7 * 72.0, "capacity follows placement")
+	var victim: int = s.furniture[-1].slots[0]
+	s.start_incident("crash", victim)
+	check(s.capacity().cores == 6 * 72.0 and s.stat("cores") == 7 * 72.0, "capacity follows a crash")
+	s.pay_fix(s.incidents[0].uid)
+	check(s.capacity().cores == 7 * 72.0, "capacity follows the repair")
+	s.unmount(victim)
+	check(s.capacity().cores == 6 * 72.0, "capacity follows removal")
+	s.store_furniture(s.furniture[-1].uid)
+	check(s.capacity().cores == 0.0 and s.devices.is_empty(), "capacity follows an empty floor")
+	var cash := s.money
+	s.sell("server_2u", 99)
+	check(not s.inventory.has("server_2u") and is_equal_approx(s.money - cash, 9 * 3900 * 0.5), "selling in bulk stops at what is there")
+
+	# Switches stretch the internet plan, up to a point.
+	s = big_lab(4)
+	s.buy("full_rack")
+	s.place_furniture("full_rack", 4, 4, 0)
+	var plan: float = s.capacity().mbps
+	s.buy("switch", 7)
+	s.install_all("switch")
+	check(is_equal_approx(s.capacity().mbps, plan * 2.0), "only five switches count")
+
+	# Staff.
+	s = big_lab(3)
+	setup_laptop(s)
+	check(not s.hire("night_crew"), "night crew waits for the warehouse")
+	check(s.hire("technician") and not s.hire("technician"), "hired once")
+	check(s.income().costs.staff == Content.staff().technician.daily, "wages are paid")
+	var a := s.start_incident("isp")
+	var b := s.start_incident("attack")
+	var c := s.start_incident("audit")
+	s.advance(0.5)
+	check(s.staff_jobs.size() == 2 and s.staff_on(a.uid) and s.staff_on(b.uid) and not s.staff_on(c.uid), "technician handles two repairs at once")
+	s.advance(a.hours / 1.5 + 1.0)
+	check(s.find_incident(a.uid).is_empty() and s.find_incident(b.uid).is_empty(), "technician finishes both, faster than you")
+	s.dismiss("technician")
+	check(s.staff_jobs.is_empty() and s.income().costs.staff == 0.0, "letting someone go stops wages and work")
+	var demand := s.market("streaming")
+	s.hire("sales")
+	check(is_equal_approx(s.market("streaming"), demand * 1.15), "sales lead raises demand")
+	var bill: float = s.income().costs.power
+	s.hire("facilities")
+	check(is_equal_approx(s.income().costs.power, bill * 0.8), "facilities manager lowers the power bill")
+
+	# The generator covers both kinds of power cut, and precautions absorb problems.
+	s = big_lab(3)
+	setup_laptop(s)
+	check(not s.protected("grid") and not s.protected("power"), "no cover without a generator")
+	s.buy("generator")
+	s.place_furniture("generator", 5, 5, 0)
+	check(s.protected("grid") and s.protected("power"), "generator covers the building")
+	for id in ["second_line", "binder", "pumps"]: s.buy_upgrade(id)
+	s.buy("shelf", 9)
+	for n in 9: s.place_furniture("shelf", n, 3, 0)
+	s.buy("mini_pc", 27)
+	s.install_all("mini_pc")
+	s.hire("technician")
+	s.advance(24.0 * 60)
+	check(s.stats.covered > 3, "precautions absorb problems")
+
+	# A cooling failure halves the cooling.
+	s = big_lab(3)
+	var cold := s.cooling()
+	s.start_incident("cooling_fail")
+	check(is_equal_approx(s.cooling(), cold * 0.5), "cooling failure halves cooling")
+
+	# One quantum computer, and a research lab that never runs out of levels.
+	s = big_lab(5)
+	check(s.buy("quantum") and not s.buy("quantum"), "one quantum computer is plenty")
+	var bonus := s.path_bonus("ai")
+	s.place_furniture("quantum", 5, 5, 0)
+	check(is_equal_approx(s.path_bonus("ai"), bonus * 1.1), "quantum computer raises income")
+	var first := s.upgrade_price("research")
+	check(s.buy_upgrade("research") and s.buy_upgrade("research"), "research can be bought again")
+	check(s.upgrade_price("research") > first * 1.5 and is_equal_approx(s.perk("income_bonus"), 0.1), "research adds up and gets pricier")
+	check(s.buy_upgrade("binder") and not s.buy_upgrade("binder"), "normal improvements are bought once")
+
+	# The last goal repeats with a higher target.
+	s.goal_index = Content.goals().size() - 1
+	var g := s.current_goal()
+	s.goal_index += 3
+	check(s.current_goal().goal > g.goal * 2.0 and not "{" in s.current_goal().text, "goals never run out")
+	check(Sim.commas(999999.0) == "999,999" and Sim.commas(1250000.0) == "1.25M" and Sim.commas(-2.5e9) == "-2.50B", "long numbers get short")
+
+	# A big lab survives saving, and an old save with the one helper still loads.
+	s = big_lab(4)
+	for n in 12:
+		s.buy("kit_compute")
+		s.place_furniture("kit_compute", n, 3, 0)
+	s.hire("night_crew")
+	s.hire("sales")
+	s.buy_upgrade("circuit")
+	s.path_xp.hosting = 900000.0
+	s.add_units("national", 3)
+	s.start_incident("forklift")
+	s.advance(30.0)
+	var t := Sim.new(1)
+	check(t.from_save(plain(s)) and plain(t) == plain(s), "big lab round trip is exact")
+	check(t.staff.has("night_crew") and is_equal_approx(t.power_max(), s.power_max()) and t.capacity() == s.capacity(), "staff and totals survive loading")
+	t.advance(24.0)
+	var old: Dictionary = plain(fresh())
+	old.erase("staff")
+	old.erase("staff_jobs")
+	old.stats.erase("covered")
+	old.upgrades = {"helper": true, "circuit": true}
+	old.helper_job = {"kind": "fix", "label": "Fiber", "total": 4.0, "left": 2.0, "ref": 77}
+	t = Sim.new(1)
+	check(t.from_save(old) and t.staff.has("helper") and not t.upgrades.has("helper") and t.staff_jobs.size() == 1, "old helper becomes an employee")
+	t.advance(24.0 * 5)
+	check(t.stats.covered >= 0, "old statistics get their new entries")
+
+func _save_tests() -> void:
+	clean_up()
+	# Every kind of moment survives saving and loading, and the game goes on from there.
+	var s := busy_lab()
+	s.incidents.clear()
+	s.jobs.clear()
+	s.staff_jobs.clear()
+	s.gig_offers = [{"uid": s.uid(), "name": "Test", "hours": 6, "expires": 9999.0, "pay": 30.0}]
+	s.take_gig(s.gig_offers[0].uid)
+	s.advance(2.0)
+	s.incidents.clear()
+	s.start_incident("crash", s.furniture[0].slots[0])
+	s.start_incident("bad_update", "personal_sites")
+	s.start_incident("isp")
+	s.diy_fix(s.incidents[1].uid)
+	s.advance(0.5)
+	check(s.staff_jobs.size() == 1 and s.jobs.size() == 2, "helper and player both at work")
+	check(s.save_file(SAVE), "saving reports success")
+	var t := Sim.new(1)
+	check(t.load_file(SAVE) and t.load_note == "", "busy lab loads")
+	check(plain(t) == plain(s), "busy lab round trip is exact")
+	t.advance(60.0)
+	check(t.jobs.is_empty() and t.stats.gigs_done == s.stats.gigs_done + 1, "work goes on after loading")
+	for u in t.devices.keys(): t.unmount(u)
+	check(t.devices.is_empty() and t.furniture.all(func(f): return f.slots.all(func(n): return n == 0)), "a loaded lab can be taken apart")
+
+	# Damaged saves never crash, are never lost, and the backup is used.
+	s.save_file(SAVE)
+	var good := FileAccess.get_file_as_string(SAVE)
+	var whole: Dictionary = JSON.parse_string(good)
+	var broken := {"empty": "", "cut short": good.left(good.length() / 2), "not json": "hello", "a list": "[1, 2]", "only a version": "{\"version\": 1}"}
+	for change in [["devices", 5], ["furniture", [{"uid": 1}]], ["money", "lots"], ["room", 99], ["stats", []], ["incidents", [{}]], ["inventory", {"toaster": 1}], ["version", 999],
+			["story", {"state": {"pending": 4}}], ["story", {"buffs": [{}]}], ["saved_at", []]]:
+		var copy := whole.duplicate(true)
+		copy[change[0]] = change[1]
+		broken["bad " + change[0]] = JSON.stringify(copy)
+	for what in broken:
+		clean_up()
+		write_save(broken[what])
+		t = Sim.new(1)
+		check(not t.load_file(SAVE) and t.load_note != "", "damaged save is refused: " + what)
+		var kept := test_files()
+		check(kept.size() == 1 and "damaged" in kept[0] and FileAccess.get_file_as_string("user://" + kept[0]) == broken[what], "damaged save is kept: " + what)
+		check(t.money == 60.0 and t.devices.is_empty() and t.furniture.is_empty(), "damaged save changes nothing: " + what)
+	clean_up()
+	s.save_file(SAVE)
+	s.save_file(SAVE)
+	write_save(good.left(100))
+	t = Sim.new(1)
+	check(t.load_file(SAVE) and t.load_note != "" and plain(t) == plain(s), "the backup replaces a damaged save")
+	check(t.save_file(SAVE) and Sim.new(1).load_file(SAVE), "saving works again afterwards")
+	clean_up()
+	s.save_file(SAVE)
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE), ProjectSettings.globalize_path(SAVE + ".bak"))
+	check(Sim.save_exists(SAVE) and Sim.new(1).load_file(SAVE), "a crash between the two renames loses nothing")
+	clean_up()
+	# Saves from before a new statistic was added still work.
+	var old := whole.duplicate(true)
+	old.stats.erase("gigs_done")
+	old.path_xp.erase("ai")
+	t = Sim.new(1)
+	check(t.from_save(old) and t.stats.gigs_done == 0 and t.path_level("ai") == 1, "missing statistics get a starting value")
+
+func _edge_tests() -> void:
+	# Buying, selling, breaking and storing never makes money.
+	var s := fresh()
+	setup_laptop(s)
+	s.money = 10000.0
+	for type in Content.hardware().keys() + Content.furniture().keys():
+		var before := s.money
+		if s.buy(type): s.sell(type)
+		check(s.money <= before, "no profit from trading: " + type)
+	var i := s.start_incident("crash", s.furniture[0].slots[0])
+	var cash := s.money
+	var today := s.today
+	var said := []
+	s.message.connect(func(text, _kind): said.append(text))
+	s.store_furniture(s.furniture[0].uid)
+	check(is_equal_approx(s.money, cash - i.cost) and is_equal_approx(s.today, today - i.cost), "packing broken hardware bills the repair and shows in the finances")
+	check(not said.any(func(t): return "by itself" in t), "a billed repair is not called free")
+
+	# Broken hardware keeps its share of the power.
+	s = fresh()
+	s.upgrades.monitoring = true
+	s.inventory.merge({"gpu_tower": 1, "tower": 2}, true)
+	s.mount("gpu_tower", s.furniture[0].uid, 0)
+	s.mount("tower", s.furniture[0].uid, 1)
+	s.start_incident("crash", s.furniture[0].slots[0])
+	check(not s.mount("tower", s.furniture[0].uid, 2), "a broken device does not free up power")
+
+	# Expired offers go away at once, and the interface hears about it.
+	s = fresh()
+	s.gig_offers[0].expires = s.hours + 1.0
+	var heard := [0]
+	s.economy_changed.connect(func(): heard[0] += 1)
+	s.advance(1.5)
+	check(s.gig_offers.is_empty() and heard[0] > 0, "expired gig is removed")
+
+	# A tenant who got nothing does not leave happy.
+	s = fresh()
+	var lap := setup_laptop(s)
+	s.lease_offers = [Content.leases()[0].duplicate(true).merged({"uid": 900, "expires": 999.0, "days_total": 2})]
+	s.sign_lease(900)
+	s.unmount(lap)
+	s.advance(50.0)
+	check(s.leases.is_empty() and s.stats.leases_done == 0, "an empty lab earns no happy tenants")
+
+	# The reason for lost income is named.
+	s = fresh()
+	check(s.slowdown() == "", "nothing to explain in an empty lab")
+	lap = setup_laptop(s)
+	s.add_unit("personal_sites")
+	s.add_unit("personal_sites")
+	check(s.slowdown() == "", "healthy lab has no excuse")
+	i = s.start_incident("isp")
+	check("internet" in s.slowdown(), "names the internet outage")
+	s.end_incident(i.uid, true)
+	i = s.start_incident("bad_update", "personal_sites")
+	check("Personal Websites" in s.slowdown() and "down" in s.slowdown(Content.services().personal_sites), "names the broken service")
+	s.end_incident(i.uid, true)
+	i = s.start_incident("flicker")
+	check("power" in s.slowdown(), "names the power cut")
+	s.end_incident(i.uid, true)
+	s.unmount(lap)
+	check("cores" in s.slowdown(), "names missing cores")
+	s.inventory.tower = 2
+	s.mount("tower", s.furniture[0].uid, 0)
+	s.mount("tower", s.furniture[0].uid, 1)
+	s.internet = 1
+	s.units.personal_sites = 27
+	check("hot" in s.slowdown(Content.services().personal_sites), "names the heat")
+
+	# Shop hints match what placing would do.
+	s = fresh()
+	check(s.place_problem("mini_pc") == "" and s.place_problem("shelf") == "", "room for a mini PC and a shelf")
+	check(s.place_problem("server_1u") != "", "a rack server needs a rack")
+	s.inventory.shelf = 20
+	for x in 5: for y in 4: s.place_furniture("shelf", x, y, 0)
+	check(s.place_problem("shelf") == "No free floor space", "a full room says so")
+
+	# A broke player can always earn again.
+	s = fresh()
+	s.sell("laptop")
+	s.sell("usb_drive")
+	s.money = 0.0
+	for h in 24 * 12:
+		s.advance(1.0)
+		if s.jobs.is_empty() and not s.gig_offers.is_empty(): s.take_gig(s.gig_offers[0].uid)
+	check(s.money > 90.0, "gigs alone buy a new laptop within 12 days")

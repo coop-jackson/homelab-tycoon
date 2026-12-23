@@ -1,5 +1,5 @@
 // Procedural surface patterns in world space, so rooms need no image files.
-// kind: 0 plain, 1 planks, 2 concrete, 3 brick, 4 wallpaper stripes, 5 rug, 6 tiles
+// kind: 0 plain, 1 planks, 2 concrete, 3 brick, 4 wallpaper stripes, 5 rug, 6 tiles, 7 wood grain, 8 woven cloth
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
@@ -49,6 +49,17 @@ vec3 surface_pattern(int kind, vec3 wp, vec3 wn, vec3 a, vec3 b) {
 		vec2 e = abs(fract(uv / 0.5) - 0.5);
 		float joint = step(max(e.x, e.y), 0.485);
 		return mix(b, a * (0.94 + 0.1 * hash21(floor(uv / 0.5))), joint);
+	}
+	if (kind == 7) {
+		// Grain follows the longest visible direction well enough at diorama scale.
+		vec2 g = abs(wn.y) > 0.5 ? wp.xz : (abs(wn.x) > 0.5 ? wp.zy : wp.xy);
+		float n = vnoise(vec2(g.x * 2.5, g.y * 38.0)) * 0.6 + vnoise(vec2(g.x * 9.0, g.y * 90.0)) * 0.4;
+		return a * (0.88 + 0.2 * n);
+	}
+	if (kind == 8) {
+		vec2 g = (abs(wn.y) > 0.5 ? wp.xz : vec2(wp.x + wp.z, wp.y)) * 95.0;
+		float n = 0.5 + 0.25 * sin(g.x) + 0.25 * sin(g.y);
+		return a * (0.93 + 0.1 * n) * (0.95 + 0.08 * vnoise(g * 0.05));
 	}
 	return a;
 }

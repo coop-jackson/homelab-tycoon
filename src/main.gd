@@ -8,6 +8,8 @@ const Menu := preload("res://src/ui/menu.gd")
 const Thumbs := preload("res://src/ui/thumbs.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
+const Designs := preload("res://src/ui/designs.gd")
+const Audio := preload("res://src/audio.gd")
 
 const SETTINGS := "user://settings.json"
 const HOURS_PER_SECOND := [0.0, 0.8, 1.6, 3.2]
@@ -17,11 +19,13 @@ var world: World
 var hud: Hud
 var menu: Menu
 var thumbs: Thumbs
-var settings := {"style": "cozy"}
+var audio: Audio
+var settings := {"style": "cozy", "design": "cards", "quality": "high", "volume_music": 0.7, "volume_effects": 0.8, "volume_ambience": 0.7}
 var speed := 1
 var playing := false
 var persist := true          ## tests turn this off so they never touch the player's save
 var _last_day := 1
+var _mood_shown := ""
 var _away_checked := false
 
 func _ready() -> void:
@@ -30,6 +34,10 @@ func _ready() -> void:
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 		if data is Dictionary:
 			settings.merge(data, true)
+	audio = Audio.new()
+	add_child(audio)
+	for channel in Audio.BUSES:
+		audio.set_volume(channel, float(settings["volume_" + channel]))
 	thumbs = Thumbs.new()
 	add_child(thumbs)
 	menu = Menu.new()
@@ -37,8 +45,12 @@ func _ready() -> void:
 	menu.new_pressed.connect(new_game)
 	menu.quit_pressed.connect(quit)
 	menu.style_picked.connect(set_style)
+	menu.design_picked.connect(set_design)
+	menu.quality_picked.connect(set_quality)
+	menu.volume_changed.connect(set_volume)
+	menu.settings = settings
 	add_child(menu)
-	menu.has_save = persist and FileAccess.file_exists("user://save.json")
+	_restore_window()
 	start_session(Sim.new(), true)
 	show_title()
 
@@ -48,7 +60,10 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 		world.queue_free()
 		hud.queue_free()
 	sim = p_sim
-	if not (load_save and persist and sim.load_file()):
+	var loaded := load_save and persist and sim.load_file()
+	menu.has_save = loaded
+	menu.note = sim.load_note
+	if not loaded:
 		sim.new_game()
 	_last_day = sim.day()
 	world = World.new()
@@ -59,25 +74,73 @@ func start_session(p_sim: Sim, load_save: bool) -> void:
 	add_child(hud)
 	move_child(hud, 1)
 	hud.setup(sim, world, thumbs)
+	speed = 1
 	hud.speed_requested.connect(set_speed)
 	hud.menu_requested.connect(show_menu)
+	audio.attach(sim, hud)
+	world.cat_petted.connect(func(_at): audio.play("purr"))
 	set_style(settings.style)
 	if sim.story.state.pending != "":
 		hud.card.ask(sim.story.state.pending)
 
+## The interface design only affects the interface, so the room is not rebuilt.
+func set_design(id: String) -> void:
+	settings.design = id
+	UiKit.design = id
+	var style := Styles.by_id(mood())
+	hud.apply_style(style)
+	menu.build(UiKit.new(style))
+	if playing: world.side_shift = hud.view_shift()
+	_store_settings()
+
+## The mood on screen. "auto" follows the weather of the current day.
+func mood() -> String:
+	return Styles.weather(sim.day()) if settings.style == "auto" else str(settings.style)
+
+func set_quality(id: String) -> void:
+	settings.quality = id
+	set_style(settings.style)
+
 func set_style(id: String) -> void:
 	settings.style = id
-	var style := Styles.by_id(id)
-	world.apply_style(id)
+	UiKit.design = settings.design
+	_mood_shown = mood()
+	var style := Styles.by_id(_mood_shown)
+	world.quality = settings.quality
+	world.apply_style(_mood_shown)
+	audio.raining = style.get("rain", false)
 	thumbs.apply_style(style)
 	hud.apply_style(style)
 	menu.style_id = id
 	menu.build(UiKit.new(style))
 	_store_settings()
 
+## A short fade hides the moment the room is rebuilt in a new light.
+func _change_weather() -> void:
+	_mood_shown = mood()
+	var cover := ColorRect.new()
+	cover.color = Color(Styles.by_id(_mood_shown).bg_bottom, 0.0)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cover)
+	var t := create_tween()
+	t.tween_property(cover, "color:a", 1.0, 0.45)
+	t.tween_callback(func(): set_style(settings.style))
+	t.tween_interval(0.1)
+	t.tween_property(cover, "color:a", 0.0, 0.7)
+	t.tween_callback(cover.queue_free)
+
+func set_volume(channel: String, value: float, done: bool) -> void:
+	settings["volume_" + channel] = value
+	audio.set_volume(channel, value)
+	if done:
+		_store_settings()
+		if channel == "effects":
+			audio.play("cash")      # so you can hear what you picked
+
 func save() -> void:
-	if persist:
-		sim.save_file()
+	if persist and not sim.save_file():
+		hud.toast("Could not write the save file. Is the disk full?", "bad")
 
 func _store_settings() -> void:
 	if not persist:
@@ -92,31 +155,37 @@ func set_speed(value: int) -> void:
 
 func show_title() -> void:
 	playing = false
+	world.controls = false
 	menu.is_title = true
-	menu.build(UiKit.new(Styles.by_id(settings.style)))
+	menu.build(UiKit.new(Styles.by_id(mood())))
 	menu.visible = true
 	hud.visible = false
 	world.side_shift = -2.2
 
 func show_menu() -> void:
 	playing = false
+	world.controls = false
 	world.cancel_placement()
 	save()
 	menu.is_title = false
 	menu.has_save = true
-	menu.build(UiKit.new(Styles.by_id(settings.style)))
+	menu.note = ""
+	menu.build(UiKit.new(Styles.by_id(mood())))
 	menu.visible = true
+	audio.play("ui_open")
 
 func resume() -> void:
 	menu.visible = false
 	hud.visible = true
-	world.side_shift = 1.0 if hud.tab_open() else 0.0
+	world.side_shift = hud.view_shift()
+	world.controls = true
 	playing = true
 	if not _away_checked:
 		_away_checked = true
 		var earned := sim.earn_while_away(sim.away_seconds)
 		if earned > 0.0 and not hud.card.is_open():
 			hud.card.note("clock", "Welcome back", "Your lab kept running at half pace while you were away and earned $%s." % Sim.commas(earned))
+			audio.play("cash")
 
 func new_game() -> void:
 	_away_checked = true
@@ -126,6 +195,11 @@ func new_game() -> void:
 func quit() -> void:
 	if not menu.is_title or playing:
 		save()
+	if not settings.get("fullscreen", false): _remember_window()
+	_store_settings()
+	# A short pause lets the sound fade instead of cutting off.
+	audio.silence()
+	await get_tree().create_timer(0.1).timeout
 	get_tree().quit()
 
 func _notification(what: int) -> void:
@@ -139,6 +213,7 @@ func _process(delta: float) -> void:
 		if sim.day() != _last_day:
 			_last_day = sim.day()
 			save()
+			if mood() != _mood_shown and world.mode == "": _change_weather()
 	elif menu.visible and menu.is_title:
 		world.yaw_target += delta * 0.06
 
@@ -147,13 +222,54 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_F1, KEY_F2, KEY_F3, KEY_F4:
-			set_style(Styles.LIST[event.keycode - KEY_F1].id)
+			set_style(Styles.MOODS[event.keycode - KEY_F1].id)
+		KEY_F5, KEY_F6, KEY_F7, KEY_F8:
+			set_design(Designs.LIST[event.keycode - KEY_F5].id)
+		KEY_F11:
+			set_fullscreen(not settings.get("fullscreen", false))
+		KEY_ESCAPE:
+			if not playing:
+				if menu.visible and menu.in_settings: menu.show_settings(false)
+				elif menu.visible and not menu.is_title: resume()
+			elif hud.card.is_open(): pass
+			elif world.mode != "": world.cancel_placement()
+			elif hud.tab_open(): hud.close_tab()
+			else: show_menu()
 		KEY_SPACE when playing:
 			set_speed(0 if speed > 0 else 1)
 		KEY_1, KEY_2, KEY_3 when playing:
 			set_speed(event.keycode - KEY_0)
-		KEY_ESCAPE:
-			if playing and hud.card.is_open(): pass
-			elif playing and hud.tab_open(): hud.close_tab()
-			elif playing: show_menu()
-			elif menu.visible and not menu.is_title: resume()
+		_ when playing and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+			hud.shortcut(event.keycode)
+
+
+# --- Window ---------------------------------------------------------------------------------------
+
+func set_fullscreen(on: bool) -> void:
+	if on: _remember_window()
+	settings.fullscreen = on
+	get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED
+	if not on: _place_window()
+	_store_settings()
+
+func _restore_window() -> void:
+	if not persist or DisplayServer.get_name() == "headless":
+		return
+	_place_window()
+	if settings.get("fullscreen", false): get_window().mode = Window.MODE_FULLSCREEN
+
+## Puts the window back to its remembered size, but never larger than the screen.
+func _place_window() -> void:
+	var size: Variant = settings.get("window")
+	if not (size is Array and size.size() == 2):
+		return
+	var w := get_window()
+	var area := DisplayServer.screen_get_usable_rect(w.current_screen)
+	w.size = Vector2i(int(size[0]), int(size[1])).clamp(Vector2i(960, 540), area.size.max(Vector2i(960, 540)))
+	w.position = area.position + (area.size - w.size) / 2
+	if settings.get("maximized", false): w.mode = Window.MODE_MAXIMIZED
+
+func _remember_window() -> void:
+	var w := get_window()
+	settings.maximized = w.mode == Window.MODE_MAXIMIZED
+	if w.mode == Window.MODE_WINDOWED: settings.window = [w.size.x, w.size.y]

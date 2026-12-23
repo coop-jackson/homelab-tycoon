@@ -7,8 +7,12 @@ if not exist "%GODOT%" (
   pause
   exit /b 1
 )
-if not exist ".godot\imported" (
-  echo First start: preparing files. This takes a moment.
+rem Pictures, fonts and sounds are prepared once for every new version.
+set "VER=unknown"
+for /f "tokens=2 delims==" %%v in ('findstr /b "config/version" project.godot') do set "VER=%%~v"
+if not exist ".godot\ready-%VER%.txt" (
+  echo Preparing version %VER%. This takes a moment.
   "%GODOT%" --headless --path . --import
+  echo done> ".godot\ready-%VER%.txt"
 )
 start "" "%GODOT%" --path .

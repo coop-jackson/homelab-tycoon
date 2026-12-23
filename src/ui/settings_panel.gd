@@ -1,0 +1,46 @@
+extends VBoxContainer
+## Sound and picture settings. The menu shows this in place of its buttons.
+
+const UiKit := preload("res://src/ui/ui_kit.gd")
+
+signal volume_changed(channel: String, value: float, done: bool)   ## done: the slider was let go
+signal quality_picked(id: String)
+signal back_pressed
+
+const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum and rain"]]
+const QUALITY := [["low", "Fast"], ["medium", "Balanced"], ["high", "Beautiful"]]
+
+func setup(k: UiKit, settings: Dictionary) -> void:
+	add_theme_constant_override("separation", 10)
+	add_child(k.label("Sound", 1, "text", true))
+	for ch in CHANNELS:
+		var id: String = ch[0]
+		var head := k.row(8)
+		add_child(head)
+		head.add_child(k.label(ch[1], -1))
+		head.add_child(k.gap())
+		var number := k.label("", -1, "muted")
+		head.add_child(number)
+		var s := k.slider(float(settings["volume_" + id]))
+		s.name = id
+		add_child(s)
+		var show_number := func(v: float) -> void: number.text = "%d%%" % roundi(v * 100.0) if v > 0.0 else "Off"
+		show_number.call(s.value)
+		s.value_changed.connect(func(v: float):
+			show_number.call(v)
+			volume_changed.emit(id, v, false))
+		s.drag_ended.connect(func(_moved: bool): volume_changed.emit(id, s.value, true))
+	add_child(k.label("Picture", 1, "text", true))
+	var picks := k.row(8)
+	add_child(picks)
+	for q in QUALITY:
+		var b := k.button(q[1], func(): quality_picked.emit(q[0]), "accent" if settings.quality == q[0] else "normal")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picks.add_child(b)
+	add_child(k.label("Pick Fast if the game stutters. F11 switches full screen.", -3, "muted", false, true))
+	var space := Control.new()
+	space.custom_minimum_size.y = 4
+	add_child(space)
+	var back := k.button("Back", func(): back_pressed.emit(), "accent")
+	back.custom_minimum_size.y = 46
+	add_child(back)

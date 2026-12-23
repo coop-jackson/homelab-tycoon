@@ -5,6 +5,7 @@
   {"id": "crowd",        "name": "Small Crowd",         "text": "Serve 50 customers at once.",               "stat": "customers",        "goal": 50,     "reward": 50},
   {"id": "community",    "name": "Community Pillar",    "text": "Serve 500 customers at once.",              "stat": "customers",        "goal": 500,    "reward": 500},
   {"id": "landlord",     "name": "Digital Landlord",    "text": "Complete 3 leases.",                        "stat": "leases_done",      "goal": 3,      "reward": 80},
+  {"id": "good_human",   "name": "Good Human",          "text": "Pet the cat 10 times.",                     "stat": "pets",             "goal": 10,     "reward": 25},
   {"id": "handy",        "name": "Have You Tried Turning It Off?", "text": "Fix 5 problems.",                "stat": "incidents_fixed",  "goal": 5,      "reward": 60},
   {"id": "firefighter",  "name": "On-Call Hero",        "text": "Fix 30 problems.",                          "stat": "incidents_fixed",  "goal": 30,     "reward": 600},
   {"id": "uptime_10",    "name": "Ten Quiet Days",      "text": "Go 10 days in a row without an outage.",    "stat": "quiet_days",       "goal": 10,     "reward": 150},

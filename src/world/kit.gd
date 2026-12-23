@@ -18,6 +18,8 @@ func color(key: String) -> Color:
 
 ## kind is a pattern number from pattern.gdshaderinc.
 func surface(a: String, b := "", kind := 0, rough := -1.0, metal := 0.0) -> Material:
+	if kind == 0 and style.id.begins_with("cozy"):
+		kind = {"wood": 7, "wood2": 7, "fabric": 8, "fabric2": 8}.get(a, 0)
 	var key := "%s|%s|%d|%.2f|%.2f" % [a, b, kind, rough, metal]
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
@@ -28,6 +30,7 @@ func surface(a: String, b := "", kind := 0, rough := -1.0, metal := 0.0) -> Mate
 		if style.shading != "toon":
 			m.set_shader_parameter("roughness", rough if rough >= 0.0 else style.roughness)
 			m.set_shader_parameter("metallic", metal)
+			m.set_shader_parameter("clay", style.get("clay", 0.0))
 		_materials[key] = m
 	return _materials[key]
 
@@ -53,6 +56,7 @@ func screen(mode: int, bg := "screen_bg", ink := "screen_ink", energy := -1.0) -
 		m.set_shader_parameter("mode", mode)
 		m.set_shader_parameter("bg", color(bg))
 		m.set_shader_parameter("ink", color(ink))
+		m.set_shader_parameter("far", color("far" if style.colors.has("far") else "leaf"))
 		m.set_shader_parameter("energy", energy if energy > 0.0 else (1.0 + style.led * 0.12))
 		_materials[id] = m
 	return _materials[id]
