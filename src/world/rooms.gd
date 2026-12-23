@@ -4,13 +4,12 @@ extends RefCounted
 const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
 const Styled := preload("res://src/world/rooms_styled.gd")
+const Surfaces := preload("res://src/core/surfaces.gd")
 const WALL_H := 2.6
 const T := 0.14
 
-static func build(k: Kit, room: Dictionary) -> Dictionary:
-	var root := Node3D.new()
-	var w := float(room.size[0])
-	var d := float(room.size[1])
+## The walls and the floor a room comes with: two colors and a pattern from pattern.gdshaderinc.
+static func look_of(k: Kit, room: String) -> Dictionary:
 	var look: Dictionary = {
 		"bedroom": {"wall": ["wall", "wall2", 4], "floor": ["floor", "floor2", 1]},
 		"garage": {"wall": ["concrete", "concrete2", 0], "floor": ["concrete", "concrete2", 2]},
@@ -18,15 +17,33 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		"office": {"wall": ["paper", "wall", 4], "floor": ["accent2", "concrete", 20], "height": 2.8},
 		"warehouse": {"wall": ["fabric2", "wall2", 21], "floor": ["concrete", "concrete2", 2], "height": 3.7},
 		"datacenter": {"wall": ["dark", "darker", 8], "floor": ["plastic", "metal", 22], "height": 3.2},
-	}[room.id]
-	look.merge(Styled.of(k, room.id), true)      # The room design may change walls and floor.
+	}[room]
+	look.merge(Styled.of(k, room), true)     # The room design may change walls and floor.
+	return look
+
+## Makes a material show a look from data/surfaces.json. "" is what the room came with. Used for the skin of the room and
+## for the cards in the shop.
+static func dress(m: ShaderMaterial, k: Kit, room: String, part: String, id: String) -> void:
+	var info := Surfaces.info(id)
+	if info.is_empty():
+		var plain: Array = look_of(k, room)[part]
+		info = {"colors": plain.slice(0, 2), "kind": plain[2]}
+	for i in 4: m.set_shader_parameter("color_" + "abcd"[i], k.color(info.colors[mini(i, info.colors.size() - 1)]))
+	m.set_shader_parameter("kind", int(info.kind))
+	m.set_shader_parameter("roughness", info.get("rough", k.style.roughness))
+	m.set_shader_parameter("metallic", info.get("metal", 0.0))
+	m.set_shader_parameter("clay", k.style.get("clay", 0.0))
+
+static func build(k: Kit, room: Dictionary) -> Dictionary:
+	var root := Node3D.new()
+	var w := float(room.size[0])
+	var d := float(room.size[1])
+	var look := look_of(k, room.id)
 	var high: float = look.get("height", WALL_H)
-	var floor_mat := k.surface(look.floor[0], look.floor[1], look.floor[2])
 	k.box(root, Vector3(w + T * 2, 0.3, d + T * 2), Vector3(w / 2, -0.32, d / 2), k.surface("trim"), 0.02)
-	k.box(root, Vector3(w, 0.02, d), Vector3(w / 2, -0.02, d / 2), floor_mat, 0.0)
+	k.box(root, Vector3(w, 0.02, d), Vector3(w / 2, -0.02, d / 2), k.skin.floor, 0.0)
 
 	var walls := []
-	var wall_mat := k.surface(look.wall[0], look.wall[1], look.wall[2])
 	var specs := [
 		{"id": "z0", "normal": Vector3(0, 0, 1), "pos": Vector3(w / 2, 0, 0), "rot": 0.0, "len": w},
 		{"id": "x0", "normal": Vector3(1, 0, 0), "pos": Vector3(0, 0, d / 2), "rot": PI / 2, "len": d},
@@ -40,7 +57,7 @@ static func build(k: Kit, room: Dictionary) -> Dictionary:
 		wall.rotation.y = s.rot
 		wall.name = "Wall_" + s.id
 		root.add_child(wall)
-		k.box(wall, Vector3(s.len + T * 2, high, T), Vector3(0, 0, -T / 2), wall_mat, 0.0)
+		k.box(wall, Vector3(s.len + T * 2, high, T), Vector3(0, 0, -T / 2), k.skin.wall, 0.0)
 		k.box(wall, Vector3(s.len + T * 2, 0.05, T + 0.02), Vector3(0, high, -T / 2), k.surface("trim"), 0.01)
 		if k.style.get("snow", false):
 			# A little snow stays on top of the walls.
@@ -260,7 +277,7 @@ static func _decor_den(k: Kit, root: Node3D, back: Node3D, side: Node3D) -> void
 	# The moon: a full circle with a wall-colored one in front.
 	var moon := k.cyl(back, 0.2, 0.02, Vector3(0.12, 1.95, 0.02), k.led("fairy", 0))
 	moon.rotation.x = PI / 2
-	var bite := k.cyl(back, 0.18, 0.02, Vector3(0.21, 2.0, 0.034), k.surface("wall"))
+	var bite := k.cyl(back, 0.18, 0.02, Vector3(0.21, 2.0, 0.034), k.skin.wall)
 	bite.rotation.x = PI / 2
 	# World map.
 	k.box(side, Vector3(1.5, 0.86, 0.03), Vector3(0.75, 1.15, 0.015), k.surface("wood2"), 0.01)

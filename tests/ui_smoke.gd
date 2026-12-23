@@ -301,6 +301,7 @@ func _run() -> void:
 	check(people.you.plan.get("of", 0) != bag.uid, "putting it away ends the visit")
 	await _art(sim)
 	await _feel(sim)
+	await _surfaces(sim)
 	sim.money = savings
 	for big in [1.15, 0.9, 1.0]:
 		main.set_interface_size(big)
@@ -454,6 +455,50 @@ func live(seconds: float) -> bool:
 			var on_floor: bool = people.is_open(Vector2i(floori(p.position.x), floori(p.position.z)))
 			if p.visible and p._hop.is_empty() and not p.plan.has("seat") and p._exit.is_empty() and not on_floor: fine = false
 	return fine
+
+## Walls and floors: hold one up, buy it, go back, and close the shop while something is held up.
+func _surfaces(sim: Sim) -> void:
+	var w: Node = main.world
+	var wall: ShaderMaterial = w.kit.skin.wall
+	var cat: Node = w._cat
+	var before := [w.yaw_target, w.dist_target, w.people.you.get_instance_id(), w._nodes.size(), w._room_root.get_instance_id()]
+	var plain: int = wall.get_shader_parameter("kind")
+	sim.money = 1000.0
+	await create_timer(0.4).timeout
+	if not main.hud.tab_open(): await press("Shop")
+	if main.hud._drawer.shop_filter != "decor": await press("Decor")
+	await press("Walls")
+	var drawer: Node = main.hud._drawer
+	var price: Button = drawer.marks["buy:midnight"]
+	drawer.scroll.ensure_control_visible(price)
+	await frames(3)
+	var over := InputEventMouseMotion.new()
+	over.position = price.get_global_rect().get_center() - Vector2(0, 90)
+	over.global_position = over.position
+	root.push_input(over, true)
+	await create_timer(0.4).timeout
+	await frames(2)
+	check(wall.get_shader_parameter("kind") == 30 and sim.painter.used("wall") == "", "a wallpaper is held up against the wall")
+	over.position = Vector2(700, 60)
+	over.global_position = over.position
+	root.push_input(over, true)
+	await create_timer(0.7).timeout
+	await frames(2)
+	check(wall.get_shader_parameter("kind") == plain, "and goes away with the mouse")
+	await press("$45")
+	check(sim.painter.used("wall") == "midnight" and sim.money == 955.0 and wall.get_shader_parameter("kind") == 30, "one click buys it and puts it up")
+	await press("Floors")
+	await press("$60")
+	check(sim.painter.used("floor") == "oak" and w.kit.skin.floor.get_shader_parameter("kind") == 50, "a floor, too")
+	await press("Use")
+	check(sim.painter.used("floor") == "", "the first floor is still there")
+	w.try_on("floor", "lawn")
+	main.hud.close_tab()
+	await create_timer(0.8).timeout
+	await frames(2)
+	check(w.kit.skin.floor.get_shader_parameter("kind") < 30, "nothing stays when the shop closes")
+	check(before == [w.yaw_target, w.dist_target, w.people.you.get_instance_id(), w._nodes.size(), w._room_root.get_instance_id()] and w._cat == cat, "camera, people and furniture stay as they are")
+	main.hud._drawer.decor_filter = "furniture"
 
 ## Pictures: buy, hang, select, move, look at, put away. And the gallery.
 func _art(sim: Sim) -> void:

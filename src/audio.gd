@@ -246,8 +246,8 @@ func _look() -> Dictionary:
 		levels += sim.path_level(path)
 	return {
 		"day": sim.day(), "room": sim.room, "owned": owned, "levels": levels, "down": sim.lab_down(), "hum": _hum_for(sim.heat()),
-		"extras": sim.upgrades.size(), "internet": sim.internet, "devices": sim.devices.size(),
-		"spots": sim.furniture.map(func(f): return [f.uid, f.x, f.y, f.rot]),
+		"extras": sim.upgrades.size() + sim.surfaces.size(), "internet": sim.internet, "devices": sim.devices.size(),
+		"spots": sim.furniture.map(func(f): return [f.uid, f.x, f.y, f.rot]) + [str(sim.painted)],
 		"signed": sim.stats.leases_signed, "gigs": sim.stats.gigs_done,
 	}
 

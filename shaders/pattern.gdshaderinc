@@ -1,7 +1,7 @@
 // Procedural surface patterns in world space, so rooms need no image files.
 // kind: 0 plain, 1 planks, 2 concrete, 3 brick, 4 wallpaper stripes, 5 rug, 6 tiles, 7 wood grain, 8 woven cloth,
 // 9 upright boards, 10 checkered tiles, 11 wallpaper with dots,
-// 20 carpet tiles, 21 corrugated metal, 22 raised floor
+// 20 carpet tiles, 21 corrugated metal, 22 raised floor. 30 and above are in wallpaper.gdshaderinc
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
@@ -11,6 +11,11 @@ float vnoise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y);
+}
+// Dents and fingerprints, for things made of clay.
+vec3 dents(vec3 at) {
+	vec3 q = at * 11.0, f = at * 60.0;
+	return vec3(vnoise(q.yz + 3.0), vnoise(q.zx + 7.0), vnoise(q.xy)) - 0.5 + (vec3(vnoise(f.yz), vnoise(f.zx), vnoise(f.xy)) - 0.5) * 0.35;
 }
 vec3 surface_pattern(int kind, vec3 wp, vec3 wn, vec3 a, vec3 b) {
 	vec2 uv = abs(wn.y) > 0.5 ? wp.xz : vec2(wp.x + wp.z, wp.y);

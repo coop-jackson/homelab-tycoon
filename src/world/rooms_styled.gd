@@ -182,7 +182,7 @@ static func _dartboard(k: Kit, wall: Node3D, pos: Vector3) -> void:
 ## A lit circle with a wall-colored one in front.
 static func _moon(k: Kit, wall: Node3D, pos: Vector3, r: float) -> void:
 	_plate(k, wall, pos, r, 0.02, k.led("fairy", 0))
-	_plate(k, wall, pos + Vector3(r * 0.45, r * 0.25, 0.012), r * 0.9, 0.02, k.surface("dark"))
+	_plate(k, wall, pos + Vector3(r * 0.45, r * 0.25, 0.012), r * 0.9, 0.02, k.skin.wall)
 
 static func _bike(k: Kit, wall: Node3D, pos: Vector3) -> void:
 	var b := Node3D.new()

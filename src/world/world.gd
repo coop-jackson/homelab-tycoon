@@ -51,6 +51,8 @@ var _walls := []
 var _room_id := ""
 var _nodes := {}          ## uid -> {node, sig, place, spin}
 var _art_nodes := {}      ## uid -> {node, place}, for the pictures on the walls
+var _skin_shown := {}     ## what is on the walls and on the floor right now
+var _trying := {}         ## {part, id, until}: a look from the shop that is only held up against the wall, see try_on()
 var _wall_space := {}     ## what else is on each wall, see wall_space.gd. Read when somebody wants to hang something
 var _wall_high := 2.6
 var _cat: Cat
@@ -214,6 +216,7 @@ func refresh() -> void:
 		var moved := _room_id != ""
 		_build_room(room)
 		if moved: room_entered.emit(room)
+	_paint()
 	if _own_shown != str(sim.own_power):
 		_own_shown = str(sim.own_power)
 		PowerModels.show(kit, outside, sim.own_power, sim.room)
@@ -285,6 +288,24 @@ func _hang_pictures(alive: Dictionary, quiet: bool) -> void:
 			_art_nodes[uid].node.queue_free()
 			_art_nodes.erase(uid)
 
+## Wallpaper and floor. Only their materials change, so everything else stays as it is.
+func _paint() -> void:
+	for part in kit.skin:
+		var id: String = _trying.id if _trying.get("part", "") == part else sim.painter.used(part)
+		if _skin_shown.get(part, "?") == id: continue
+		_skin_shown[part] = id
+		Rooms.dress(kit.skin[part], kit, _room_id, part, id)
+
+## Shows a wallpaper or a floor for a moment. It goes away by itself when nobody asks for it again, so nothing can get stuck.
+func try_on(part: String, id: String) -> void:
+	_trying = {"part": part, "id": id, "until": Time.get_ticks_msec() + 500}
+	_paint()
+
+func stop_trying() -> void:
+	if _trying.is_empty(): return
+	_trying = {}
+	_paint()
+
 func _wall(id: String) -> Dictionary:
 	for w in _walls:
 		if w.id == id: return w
@@ -328,6 +349,7 @@ func _build_room(room: Dictionary) -> void:
 	_walls = built.walls
 	_wall_high = built.height
 	_wall_space = {}
+	_skin_shown = {}
 	_art_nodes = {}        # They went with the old walls.
 	view.add_child(_room_root)
 	_cat = Cat.new()
@@ -404,6 +426,7 @@ func _process(delta: float) -> void:
 	if sim == null or kit == null:
 		return
 	_check_held()
+	if not _trying.is_empty() and Time.get_ticks_msec() > _trying.until: stop_trying()
 	daylight.step(fposmod(sim.hours, 24.0), tempo, delta)
 	if _sites_shown != sim.sites.size():
 		_sites_shown = sim.sites.size()

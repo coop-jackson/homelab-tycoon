@@ -1,0 +1,36 @@
+{
+  "walls": {
+    "sage":     {"name": "Quiet Sage",       "price": 40,      "tier": 1, "comfort": 2, "kind": 30, "colors": ["#a9b897"], "blurb": "Three coats and one very green cat."},
+    "terra":    {"name": "Warm Clay",        "price": 40,      "tier": 1, "comfort": 2, "kind": 30, "colors": ["#cf8560"], "blurb": "The color of a pot that never leaks."},
+    "midnight": {"name": "After Midnight",   "price": 45,      "tier": 1, "comfort": 2, "kind": 30, "colors": ["#2f4260"], "blurb": "LEDs look their best on it."},
+    "halves":   {"name": "Half and Half",    "price": 60,      "tier": 1, "comfort": 3, "kind": 31, "colors": ["#f3e4cc", "#4f8a83", "#e2b264"], "blurb": "The tape came off in one piece. Nobody will ever know how rare that is."},
+    "stripes":  {"name": "Awning Stripes",   "price": 70,      "tier": 1, "comfort": 3, "kind": 32, "colors": ["#f6ead6", "#dd8f79", "#c96f5b"], "blurb": "Makes every room look a little taller and a little like ice cream."},
+    "checks":   {"name": "Picnic Checks",    "price": 85,      "tier": 1, "comfort": 3, "kind": 33, "colors": ["#fbf3e2", "#7fa06f"], "blurb": "Ants not included."},
+    "stars":    {"name": "Star Chart",       "price": 130,     "tier": 1, "comfort": 4, "kind": 34, "colors": ["#28365c", "#54509a", "#f6d68c"], "metal": 0.25, "rough": 0.5, "blurb": "Somewhere on it is the constellation of the Loose Cable."},
+    "waves":    {"name": "Little Waves",     "price": 160,     "tier": 1, "comfort": 4, "kind": 35, "colors": ["#dcecea", "#5b9dab", "#3f7690"], "blurb": "The only waves in the house without a password."},
+    "fern":     {"name": "Fern Room",        "price": 240,     "tier": 2, "comfort": 4, "kind": 36, "colors": ["#f4ecda", "#5f8f63", "#2f6350", "#dd7c5b"], "blurb": "Grows without light, water or a ticket."},
+    "confetti": {"name": "Confetti Stone",   "price": 420,     "tier": 2, "comfort": 4, "kind": 37, "colors": ["#f6ede0", "#e58b6c", "#6fa8a0", "#e9bd5f"], "rough": 0.5, "blurb": "Left over from a very good party."},
+    "bricks":   {"name": "Painted Brick",    "price": 690,     "tier": 2, "comfort": 4, "kind": 38, "colors": ["#efe8dc", "#cfc4b4", "#b5674c"], "blurb": "Painted white by someone who ran out of paint."},
+    "slats":    {"name": "Walnut Slats",     "price": 1500,    "tier": 3, "comfort": 5, "kind": 39, "colors": ["#a87047", "#7b4b2e", "#2c2523"], "rough": 0.6, "blurb": "Swallows the noise of forty fans. Almost."},
+    "scales":   {"name": "Mermaid Tiles",    "price": 2200,    "tier": 3, "comfort": 5, "kind": 40, "colors": ["#3f9a96", "#2a7185", "#7cc3a4", "#e6efe6"], "rough": 0.22, "blurb": "Easy to clean, hard to stop looking at."},
+    "circuit":  {"name": "Motherboard",      "price": 12000,   "tier": 4, "comfort": 5, "kind": 41, "colors": ["#1f5a48", "#4fa37c", "#ecc46a", "#1e2526"], "metal": 0.35, "rough": 0.4, "blurb": "Every trace leads somewhere. The one behind the shelf leads to the snacks."},
+    "fans":     {"name": "Golden Fans",      "price": 26000,   "tier": 4, "comfort": 5, "kind": 42, "colors": ["#215654", "#163843", "#e8bf6a"], "metal": 0.2, "rough": 0.35, "blurb": "Silent, dust free, and not one of them moves any air."},
+    "panels":   {"name": "Night Shift",      "price": 160000,  "tier": 5, "comfort": 6, "kind": 43, "colors": ["#39424e", "#2b323d", "#7fe3ff"], "metal": 0.3, "rough": 0.4, "blurb": "Looks like the future did, back when it was expensive."},
+    "marble":   {"name": "Golden Veins",     "price": 1200000, "tier": 6, "comfort": 6, "kind": 44, "colors": ["#f3efe8", "#a9a6a8", "#dba23e"], "metal": 0.3, "rough": 0.18, "blurb": "It took a mountain, a ship and eleven people with gloves."}
+  },
+  "floors": {
+    "oak":      {"name": "Pale Oak",         "price": 60,      "tier": 1, "comfort": 2, "kind": 50, "colors": ["#e8d3ae", "#d0b389"], "rough": 0.6, "blurb": "One of the boards creaks. It is always another one."},
+    "cork":     {"name": "Cork",             "price": 90,      "tier": 1, "comfort": 3, "kind": 52, "colors": ["#cf9c66", "#a26f42", "#ecc794"], "blurb": "Dropped screws land softly and are never seen again."},
+    "checker":  {"name": "Checkerboard",     "price": 120,     "tier": 1, "comfort": 3, "kind": 51, "colors": ["#f0e8da", "#3a3d45"], "rough": 0.35, "blurb": "The cat only walks diagonally now."},
+    "carpet":   {"name": "Berry Carpet",     "price": 150,     "tier": 1, "comfort": 4, "kind": 53, "colors": ["#8a4a62", "#b56f84"], "rough": 1.0, "blurb": "Freshly vacuumed. Dusty is very proud."},
+    "lawn":     {"name": "Indoor Lawn",      "price": 480,     "tier": 2, "comfort": 4, "kind": 54, "colors": ["#5c8a3e", "#94bb58", "#fffaf0", "#f0b93c"], "rough": 1.0, "blurb": "Technically everyone in here has touched grass."},
+    "herring":  {"name": "Herringbone",      "price": 780,     "tier": 2, "comfort": 4, "kind": 55, "colors": ["#bd7f4c", "#8b5632"], "rough": 0.5, "blurb": "Laid by hand, one argument at a time."},
+    "hexagons": {"name": "Honeycomb",        "price": 1300,    "tier": 3, "comfort": 4, "kind": 56, "colors": ["#f1ece1", "#e6b84f", "#4f7f86", "#b9b2a6"], "rough": 0.35, "blurb": "Bees were asked. Bees were flattered."},
+    "concrete": {"name": "Polished Concrete", "price": 1800,   "tier": 3, "comfort": 4, "kind": 58, "colors": ["#b8b3ab", "#94908a"], "rough": 0.25, "blurb": "The garage had this for free, but never this shiny."},
+    "terrazzo": {"name": "Terrazzo",         "price": 9500,    "tier": 4, "comfort": 5, "kind": 37, "colors": ["#e9e4da", "#5d6f7c", "#c98a6b", "#a9b9a6"], "rough": 0.25, "blurb": "Every stone was somebody's favorite."},
+    "courtyard": {"name": "Courtyard Tiles", "price": 32000,   "tier": 4, "comfort": 5, "kind": 57, "colors": ["#f3ead9", "#2f5f80", "#d98b54", "#e8bd62"], "rough": 0.5, "blurb": "Painted in a village with more sun than bandwidth."},
+    "aisle":    {"name": "Cold Aisle",       "price": 110000,  "tier": 5, "comfort": 5, "kind": 59, "colors": ["#4a525c", "#5d6670", "#6fd6ff"], "metal": 0.25, "rough": 0.4, "blurb": "Cold feet, happy servers."},
+    "dance":    {"name": "Dance Floor",      "price": 240000,  "tier": 5, "comfort": 6, "kind": 60, "colors": ["#23202e", "#e0699b", "#6a7fe0", "#efb35a"], "rough": 0.2, "blurb": "For the moment the last ticket is closed."},
+    "parquet":  {"name": "Golden Parquet",   "price": 1800000, "tier": 6, "comfort": 6, "kind": 61, "colors": ["#e6ae58", "#b87634", "#ffdc86"], "metal": 0.15, "rough": 0.3, "blurb": "Shoes off. Yes, the robot too."}
+  }
+}
