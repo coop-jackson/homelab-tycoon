@@ -10,7 +10,8 @@ static func table(file: String) -> Variant:
 	return _cache[file]
 
 static func hardware() -> Dictionary: return table("hardware")
-static func furniture() -> Dictionary: return table("furniture")
+static func decor() -> Dictionary: return table("decor")["items"]
+static func comfort() -> Dictionary: return table("decor")["comfort"]
 static func rooms() -> Array: return table("rooms")
 static func services() -> Dictionary: return table("services")["services"]
 static func paths() -> Dictionary: return table("services")["paths"]
@@ -25,6 +26,18 @@ static func specialties() -> Dictionary: return table("specialties")
 static func events() -> Dictionary: return table("events")
 static func rivals() -> Array: return table("rivals")
 static func goals() -> Array: return table("goals")
+
+## Everything that stands on the floor. Decor is furniture without room for hardware.
+static func furniture() -> Dictionary:
+	if not _cache.has("all_furniture"):
+		var all: Dictionary = table("furniture").duplicate()
+		for type in decor():
+			all[type] = decor()[type].merged({"slots": 0, "accepts": []})
+		_cache["all_furniture"] = all
+	return _cache["all_furniture"]
+
+static func is_decor(type: String) -> bool:
+	return decor().has(type)
 
 ## Hardware and furniture share one inventory, so look the item up in both.
 static func item(type: String) -> Dictionary:
