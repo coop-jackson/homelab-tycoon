@@ -34,6 +34,8 @@ func _init(style: Dictionary) -> void:
 	theme.set_stylebox("scroll", "VScrollBar", track)
 
 func c(key: String) -> Color:
+	if not s.has(key) and key in ["accent_text", "meter"]:
+		key = "accent"     # Optional colors of a style.
 	return Color(s[key]) if s.has(key) else Color(key)
 
 func box(bg := "panel", radius := -1, pad := 14, border := true) -> StyleBoxFlat:
