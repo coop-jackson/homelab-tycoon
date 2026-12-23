@@ -1,0 +1,132 @@
+{
+  "colors": {
+    "skin": [
+      {"id": "porcelain", "name": "Porcelain", "color": "#f8dccb"},
+      {"id": "peach", "name": "Peach", "color": "#f0c4a0"},
+      {"id": "honey", "name": "Honey", "color": "#dfac7a"},
+      {"id": "tan", "name": "Tan", "color": "#c78f60"},
+      {"id": "caramel", "name": "Caramel", "color": "#a96f47"},
+      {"id": "chestnut", "name": "Chestnut", "color": "#875333"},
+      {"id": "umber", "name": "Umber", "color": "#663d28"},
+      {"id": "espresso", "name": "Espresso", "color": "#482c20"}
+    ],
+    "hair": [
+      {"id": "black", "name": "Black", "color": "#2b262b"},
+      {"id": "dark_brown", "name": "Dark brown", "color": "#4d3329"},
+      {"id": "chestnut", "name": "Chestnut", "color": "#7f4c2e"},
+      {"id": "copper", "name": "Copper", "color": "#bd5e30"},
+      {"id": "blonde", "name": "Blonde", "color": "#e3b765"},
+      {"id": "platinum", "name": "Platinum", "color": "#f0e4d0"},
+      {"id": "silver", "name": "Silver", "color": "#a3a4aa"},
+      {"id": "mint", "name": "Mint", "color": "#5fbfa4", "fun": true},
+      {"id": "blue", "name": "Blue", "color": "#4a78c8", "fun": true},
+      {"id": "violet", "name": "Violet", "color": "#8561bd", "fun": true},
+      {"id": "pink", "name": "Pink", "color": "#ea83a8", "fun": true}
+    ],
+    "cloth": [
+      {"id": "cream", "name": "Cream", "color": "#f1e7d5"},
+      {"id": "charcoal", "name": "Charcoal", "color": "#444754"},
+      {"id": "denim", "name": "Denim", "color": "#4d709e"},
+      {"id": "teal", "name": "Teal", "color": "#3d918a"},
+      {"id": "leaf", "name": "Leaf", "color": "#6a9a56"},
+      {"id": "mustard", "name": "Mustard", "color": "#e5b142"},
+      {"id": "orange", "name": "Orange", "color": "#df7347"},
+      {"id": "berry", "name": "Berry", "color": "#ad4258"},
+      {"id": "pink", "name": "Pink", "color": "#f0a8a8"},
+      {"id": "lilac", "name": "Lilac", "color": "#9f8bd0"},
+      {"id": "cocoa", "name": "Cocoa", "color": "#825f45"}
+    ]
+  },
+
+  "rows": [
+    {"name": "Skin", "color": "skin"},
+    {"name": "Hair", "shape": "hair", "color": "hair_color"},
+    {"name": "Hat", "shape": "hat", "color": "hat_color"},
+    {"name": "Glasses", "shape": "glasses"},
+    {"name": "Beard", "shape": "beard"},
+    {"name": "Top", "shape": "top", "color": "top_color"},
+    {"name": "Bottoms", "shape": "bottom", "color": "bottom_color"},
+    {"name": "Shoes", "color": "shoes"},
+    {"name": "Extra", "shape": "extra", "color": "extra_color"}
+  ],
+
+  "shapes": {
+    "hair": [
+      {"id": "short", "name": "Short"},
+      {"id": "side_part", "name": "Side part"},
+      {"id": "messy", "name": "Messy"},
+      {"id": "bob", "name": "Bob"},
+      {"id": "long", "name": "Long"},
+      {"id": "ponytail", "name": "Ponytail"},
+      {"id": "bun", "name": "Bun"},
+      {"id": "space_buns", "name": "Space buns"},
+      {"id": "curly", "name": "Curly"},
+      {"id": "afro", "name": "Afro"},
+      {"id": "shaved", "name": "Shaved"},
+      {"id": "bald", "name": "Bald"},
+      {"id": "hijab", "name": "Hijab", "color": "hat_color"}
+    ],
+    "hat": [
+      {"id": "none", "name": "None"},
+      {"id": "beanie", "name": "Beanie"},
+      {"id": "cap", "name": "Cap"},
+      {"id": "bucket", "name": "Bucket hat"}
+    ],
+    "glasses": [
+      {"id": "none", "name": "None"},
+      {"id": "round", "name": "Round"},
+      {"id": "square", "name": "Square"}
+    ],
+    "beard": [
+      {"id": "none", "name": "None"},
+      {"id": "stubble", "name": "Stubble"},
+      {"id": "beard", "name": "Full beard"},
+      {"id": "moustache", "name": "Moustache"}
+    ],
+    "top": [
+      {"id": "tshirt", "name": "T-shirt"},
+      {"id": "hoodie", "name": "Hoodie"},
+      {"id": "shirt", "name": "Button shirt"},
+      {"id": "dungarees", "name": "Dungarees"},
+      {"id": "jumper", "name": "Striped jumper"}
+    ],
+    "bottom": [
+      {"id": "trousers", "name": "Trousers"},
+      {"id": "shorts", "name": "Shorts"},
+      {"id": "skirt", "name": "Skirt"}
+    ],
+    "extra": [
+      {"id": "none", "name": "None"},
+      {"id": "headphones", "name": "Headphones"},
+      {"id": "scarf", "name": "Scarf"},
+      {"id": "tool_belt", "name": "Tool belt"},
+      {"id": "backpack", "name": "Backpack"}
+    ]
+  },
+
+  "default": {"skin": "honey", "hair": "messy", "hair_color": "dark_brown", "hat": "none", "hat_color": "mustard", "glasses": "round", "beard": "none",
+    "top": "hoodie", "top_color": "teal", "bottom": "trousers", "bottom_color": "charcoal", "shoes": "orange", "extra": "none", "extra_color": "mustard"},
+
+  "outfits": [
+    {"top_color": "teal", "bottom_color": "charcoal", "shoes": "orange", "hat_color": "mustard", "extra_color": "mustard"},
+    {"top_color": "mustard", "bottom_color": "denim", "shoes": "cream", "hat_color": "berry", "extra_color": "berry"},
+    {"top_color": "orange", "bottom_color": "denim", "shoes": "cocoa", "hat_color": "teal", "extra_color": "cream"},
+    {"top_color": "cream", "bottom_color": "leaf", "shoes": "cocoa", "hat_color": "orange", "extra_color": "orange"},
+    {"top_color": "berry", "bottom_color": "charcoal", "shoes": "cream", "hat_color": "charcoal", "extra_color": "pink"},
+    {"top_color": "pink", "bottom_color": "cocoa", "shoes": "cream", "hat_color": "berry", "extra_color": "teal"},
+    {"top_color": "lilac", "bottom_color": "charcoal", "shoes": "mustard", "hat_color": "mustard", "extra_color": "cream"},
+    {"top_color": "leaf", "bottom_color": "cocoa", "shoes": "mustard", "hat_color": "cream", "extra_color": "mustard"},
+    {"top_color": "denim", "bottom_color": "cream", "shoes": "orange", "hat_color": "orange", "extra_color": "orange"},
+    {"top_color": "charcoal", "bottom_color": "teal", "shoes": "pink", "hat_color": "pink", "extra_color": "pink"},
+    {"top_color": "cream", "bottom_color": "denim", "shoes": "berry", "hat_color": "denim", "extra_color": "berry"},
+    {"top_color": "orange", "bottom_color": "charcoal", "shoes": "teal", "hat_color": "charcoal", "extra_color": "teal"}
+  ],
+
+  "crew": {
+    "helper":     {"hat": "cap", "top": "tshirt", "bottom": "shorts", "extra": "none"},
+    "technician": {"top": "dungarees", "extra": "tool_belt"},
+    "sales":      {"hat": "none", "top": "shirt", "bottom": "trousers", "extra": "none", "glasses": "square"},
+    "facilities": {"hat": "bucket", "top": "jumper", "extra": "scarf"},
+    "night_crew": {"hat": "beanie", "top": "hoodie", "extra": "headphones"}
+  }
+}
