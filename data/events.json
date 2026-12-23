@@ -16,7 +16,7 @@
   "old_server": {"title": "Free to a good home", "icon": "package", "text": "A local office is throwing out an old workstation. It works, probably. It also smells of coffee.",
     "when": {"min_day": 6, "max_tier": 2}, "choices": [
       {"text": "Pick it up", "effects": {"job": {"label": "Collect the workstation", "hours": 5}, "item": "tower"}, "result": "It is in your inventory. It does smell of coffee."},
-      {"text": "Sell it for parts", "effects": {"money": 90, "job": {"label": "Strip it for parts", "hours": 7}}, "result": "$90 for a pile of screws and memory."},
+      {"text": "Sell it for parts", "effects": {"money": 260, "job": {"label": "Strip it for parts", "hours": 6}}, "result": "$260 for a pile of screws and memory."},
       {"text": "Pass", "effects": {}, "result": "Someone else's coffee machine now."}]},
   "gpu_deal": {"title": "Suspiciously cheap GPU", "icon": "gpu", "text": "A stranger online sells a GPU rig for half price. \"Barely used for mining, bro.\"",
     "when": {"min_day": 12, "min_money": 700, "max_tier": 3}, "choices": [

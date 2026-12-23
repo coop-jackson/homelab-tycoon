@@ -4,12 +4,13 @@ extends RefCounted
 
 const Content := preload("res://src/core/content.gd")
 
-const FIRST_DAY := 4.5
+const FIRST_DAY := 6.0
 const GAP_DAYS := [4.0, 8.0]          ## time between events
 const WAIT_HOURS := 24.0              ## unanswered events pick their last choice
 
 var sim: WeakRef                      ## weak, so the sim and its story can be freed
 var state := {"next": FIRST_DAY * 24.0, "seen": {}, "pending": "", "asked": 0.0, "chain": []}
+var patient := false                  ## the game sets this: the card on screen waits as long as the player needs
 var buffs := []                       ## {kind, path, mult, amount, hours, name}
 
 func _init(owner: RefCounted) -> void:
@@ -27,7 +28,7 @@ func step(h: float) -> void:
 			s.message.emit("%s has worn off." % b.name, "info")
 			s.economy_changed.emit()
 	if state.pending != "":
-		if s.hours - state.asked >= WAIT_HOURS:
+		if not patient and s.hours - state.asked >= WAIT_HOURS:
 			choose(definition(state.pending).choices.size() - 1)
 		return
 	for c in state.chain:
@@ -46,7 +47,7 @@ func definition(id: String) -> Dictionary:
 
 func _schedule() -> void:
 	var s: Variant = sim.get_ref()
-	state.next = s.hours + s.rng.randf_range(GAP_DAYS[0], GAP_DAYS[1]) * 24.0
+	state.next = s.hours + s.rng.randf_range(GAP_DAYS[0], GAP_DAYS[1]) * 24.0 * s.tempo
 
 func _ask(id: String) -> void:
 	var s: Variant = sim.get_ref()

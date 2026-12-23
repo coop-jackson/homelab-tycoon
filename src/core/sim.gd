@@ -21,7 +21,11 @@ const PATH_LEVELS := [0.0, 200.0, 2000.0, 14000.0, 80000.0, 800000.0, 8000000.0,
 const PATH_BONUS := 0.06
 const MAX_JOBS := 4
 const STILL_HAPPENS := 0.12               ## share of problems that slip past a precaution
-const GRACE_DAYS := 3.0
+const GRACE_DAYS := 5.0
+const SELF_START_HOURS := 12.0            ## a problem nobody answers: after this long your character starts on it alone
+const DESK_HOURS := 6.0                   ## how often employees look through offers and customers
+const RETURN_HOURS := 24.0                ## customers of a service that was shut down come back within this time
+const GIG_CHANCE := 0.25                  ## every six hours. Few gigs that pay well beat many small ones to click
 
 var rng := RandomNumberGenerator.new()
 
@@ -46,19 +50,27 @@ var gig_offers := []                      ## {uid, name, hours, pay, expires}
 var jobs := []                            ## your queue: {kind, label, total, left, ref, pay}
 var specialties := {}                     ## "hosting:2" -> 0 or 1, the option picked at that level
 var staff := {}                           ## id -> true
+var staff_paused := {}                    ## id -> true for people who should not sign or launch anything by themselves
+var sites := {}                           ## id -> true, offices in other cities
 var staff_jobs := []                      ## repairs by employees: job fields + {who}
 var incidents := []                       ## {uid, type, target, text, name, hours, cost, age}
 var achieved := {}
 var goal_index := 0
-var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_signed": 0, "incidents_fixed": 0, "covered": 0, "quiet_days": 0.0, "pets": 0, "rivals_passed": 0}
+var goals_met := {}                       ## text of goals that were done before they came up -> true
+var tips := {}                            ## explanations the character already gave in this world, see guide.gd
+var stats := {"total_earned": 0.0, "gigs_done": 0, "leases_done": 0, "leases_signed": 0, "incidents_fixed": 0, "covered": 0, "quiet_days": 0.0, "pets": 0, "rivals_passed": 0, "best_plan": 0}
 var history := []                         ## net income per finished day
 var today := 0.0
 var next_uid := 1
 var away_seconds := 0.0                   ## real time since the loaded save was written
 var story := Story.new(self)
+var tempo := 1.0                          ## above 1 while time runs fast: story events then leave more days in between
+var last_sale := {}                       ## {type, count, paid}, for undo_sale()
 
 var _step_left := 0.0
 var _offer_clock := 0.0
+var _desk_clock := 0.0
+var _gone := {}                           ## service id -> [customers, hour], when its last unit was shut down
 var _sums := {}                           ## see sums()
 var _needs := {}                          ## see need()
 
@@ -119,6 +131,10 @@ func _step(h: float) -> void:
 	if _offer_clock >= 6.0:
 		_offer_clock = 0.0
 		_refresh_offers(false)
+	_desk_clock += h
+	if _desk_clock >= DESK_HOURS:
+		_desk_clock = 0.0
+		_desk_work()
 	if day() != was_day:
 		history.append(today)
 		if history.size() > 60:
@@ -215,6 +231,8 @@ func perk(key: String) -> float:
 		total += Content.upgrades()[id].get(key, 0.0) * upgrade_level(id)
 	for id in staff:
 		total += Content.staff()[id].get(key, 0.0)
+	for id in sites:
+		total += Content.sites()[id].get(key, 0.0)
 	return total
 
 ## Broken devices draw nothing, but their share still counts when something new is placed.
@@ -244,7 +262,7 @@ func protected(kind: String) -> bool:
 
 ## What the lab can offer right now.
 func capacity() -> Dictionary:
-	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "mbps": float(net_plan().mbps) * story.factor("network")}
+	var c := {"cores": 0.0, "tb": 0.0, "gpu": 0.0, "mbps": float(net_plan().mbps) * (1.0 + perk("network")) * story.factor("network")}
 	if not lab_down():
 		var all := sums()
 		for k in ["cores", "tb", "gpu"]:
@@ -480,9 +498,19 @@ func add_unit(id: String) -> bool:
 		return false
 	units[id] = units.get(id, 0) + 1
 	if not customers.has(id):
-		customers[id] = 1.0
+		var back: Array = _gone.get(id, [1.0, -INF])
+		customers[id] = maxf(1.0, back[0] * (1.0 - (hours - back[1]) / RETURN_HOURS))
 	economy_changed.emit()
 	return true
+
+## How many more units would find customers right now and still fit.
+func wanted_units(id: String) -> int:
+	var s := need(id)
+	var most := ceili((market(id) * 0.98 - units.get(id, 0) * s.cap) / s.cap)
+	var free := spare()
+	for k in free:
+		if s[k] > 0.0: most = mini(most, floori((free[k] + 0.001) / s[k]))
+	return maxi(0, most)
 
 ## Launches up to count units, as many as fit.
 func add_units(id: String, count: int) -> void:
@@ -495,8 +523,14 @@ func remove_unit(id: String, count := 1) -> void:
 		return
 	units[id] = maxi(0, units[id] - count)
 	if units[id] == 0:
+		_gone[id] = [customers.get(id, 1.0), hours]
 		units.erase(id)
 		customers.erase(id)
+		# What broke in it is gone too, but so are the customers: no free repairs.
+		for i in incidents.duplicate():
+			if Content.incidents()[i.type].effect == "service" and str(i.target) == id:
+				_gone.erase(id)
+				end_incident(i.uid, false, "gone, the service was shut down")
 	economy_changed.emit()
 
 func _step_customers(h: float) -> void:
@@ -542,14 +576,14 @@ func _refresh_offers(first: bool) -> void:
 		o.expires = hours + rng.randf_range(30.0, 72.0)
 		lease_offers.append(o)
 		changed = true
-	if first or (gig_offers.size() < 2 and rng.randf() < 0.3):
+	if first or (gig_offers.size() < 2 and rng.randf() < GIG_CHANCE):
 		var fitting := Content.gigs().filter(func(t): return t.tiers[0] <= room_data().tier and t.tiers[1] >= room_data().tier)
 		var known := gig_offers.map(func(o): return o.name) + jobs.map(func(j): return j.label)
 		var other := fitting.filter(func(t): return not known.has(t.name))
 		if not other.is_empty(): fitting = other     # Not the same request twice.
 		var g: Dictionary = fitting[0 if first else rng.randi() % fitting.size()]
 		var grow := 1.0 + reputation / 70.0 + room * 0.8
-		gig_offers.append({"uid": uid(), "name": g.name, "hours": g.hours, "expires": hours + 60.0,
+		gig_offers.append({"uid": uid(), "name": g.name, "hours": g.hours, "expires": hours + 72.0,
 			"pay": roundf(rng.randf_range(g.pay[0], g.pay[1]) * grow)})
 		changed = true
 	if changed:
@@ -618,6 +652,10 @@ func take_gig(gig_uid: int) -> bool:
 	return false
 
 func _step_jobs(h: float) -> void:
+	for i in incidents:
+		if i.age >= SELF_START_HOURS and not on_it(i.uid):
+			diy_fix(i.uid)
+			break
 	if not jobs.is_empty():
 		var j: Dictionary = jobs[0]
 		j.left -= h
@@ -650,6 +688,43 @@ func _step_staff(h: float) -> void:
 
 func staff_on(incident_uid: int) -> bool:
 	return staff_jobs.any(func(j): return j.ref == incident_uid)
+
+## Is someone working on this problem, or has it on the list?
+func on_it(incident_uid: int) -> bool:
+	return staff_on(incident_uid) or jobs.any(func(j): return j.kind == "fix" and j.ref == incident_uid)
+
+## True while a problem waits for an answer. The first moment does not count, because employees start by themselves.
+func needs_you() -> bool:
+	return incidents.any(func(i): return i.age >= STEP_HOURS * 2.0 and not on_it(i.uid))
+
+## People at a desk: the front desk signs tenants that fit, sales launches what customers ask for.
+func _desk_work() -> void:
+	if _desk_open("signs"):
+		var list := lease_offers.duplicate()
+		list.sort_custom(func(a, b): return a.pay > b.pay)
+		var signed := 0
+		for o in list:
+			if fits(o) and sign_lease(o.uid): signed += 1
+		if signed > 0:
+			message.emit("The front desk signed %s." % ("a new tenant" if signed == 1 else "%d new tenants" % signed), "good")
+	if _desk_open("launches"):
+		var order := Content.services().keys().filter(func(id): return service_unlocked(id))
+		order.sort_custom(func(a, b): return Content.services()[a].cap * Content.services()[a].price > Content.services()[b].cap * Content.services()[b].price)
+		var launched := 0
+		for id in order:
+			var more := wanted_units(id)
+			add_units(id, more)
+			launched += more
+		if launched > 0:
+			message.emit("Sales launched %s." % ("one more unit" if launched == 1 else "%d more units" % launched), "good")
+
+func _desk_open(what: String) -> bool:
+	return staff.keys().any(func(id): return Content.staff()[id].has(what) and not staff_paused.has(id))
+
+func set_paused(id: String, on: bool) -> void:
+	if on: staff_paused[id] = true
+	else: staff_paused.erase(id)
+	economy_changed.emit()
 
 func _finish_job(j: Dictionary) -> void:
 	if j.kind == "gig":
@@ -827,11 +902,24 @@ func buy(type: String, count := 1) -> bool:
 	economy_changed.emit()
 	return true
 
-func sell(type: String, count := 1) -> void:
-	for n in mini(count, inventory.get(type, 0)):
-		_take(type)
-		money += Content.item(type).price * 0.5
+## Sells from the inventory and returns the money. undo_sale() takes the last one back.
+func sell(type: String, count := 1) -> float:
+	count = mini(count, inventory.get(type, 0))
+	if count <= 0:
+		return 0.0
+	var paid: float = Content.item(type).price * 0.5 * count
+	for n in count: _take(type)
+	money += paid
+	last_sale = {"type": type, "count": count, "paid": paid}
 	economy_changed.emit()
+	return paid
+
+func undo_sale() -> bool:
+	if last_sale.is_empty() or not _spend(last_sale.paid):
+		return false
+	give_item(last_sale.type, last_sale.count)
+	last_sale = {}
+	return true
 
 func _take(type: String) -> void:
 	inventory[type] -= 1
@@ -1071,22 +1159,45 @@ func hire(id: String) -> bool:
 
 func dismiss(id: String) -> void:
 	staff.erase(id)
+	staff_paused.erase(id)
 	staff_jobs = staff_jobs.filter(func(j): return j.who != id)
 	economy_changed.emit()
 
+## A line that was set up once stays in the wall, so going back to it is free.
+func plan_price(index: int) -> float:
+	return 0.0 if index <= maxi(internet, int(stats.best_plan)) else float(Content.internet()[index].setup)
+
 func set_internet(index: int) -> bool:
 	var plan: Dictionary = Content.internet()[index]
-	if index == internet or plan.tier > room_data().tier:
-		return false
-	if index > internet and not _spend(plan.setup):
+	if index == internet or plan.tier > room_data().tier or not _spend(plan_price(index)):
 		return false
 	internet = index
+	stats.best_plan = maxi(int(stats.best_plan), index)
 	message.emit("Switched to %s." % plan.name, "good")
 	economy_changed.emit()
 	return true
 
 func next_room() -> Dictionary:
 	return Content.rooms()[room + 1] if room + 1 < Content.rooms().size() else {}
+
+## What the lab as it is now would earn per day in the next room, where rent and power cost more.
+func net_after_move() -> float:
+	var n := next_room()
+	var now := income()
+	var power: float = now.costs.power / room_data().power_price * n.power_price
+	return now.gross - power - now.costs.internet - now.costs.staff - n.rent
+
+## Offices in other cities. Every one costs more than the last.
+func site_price() -> float:
+	return Content.SITE_PRICE * pow(Content.SITE_GROWTH, sites.size())
+
+func open_site(id: String) -> bool:
+	if sites.has(id) or room_data().tier < 6 or not _spend(site_price()):
+		return false
+	sites[id] = true
+	message.emit("%s is open for business." % Content.sites()[id].name, "good")
+	economy_changed.emit()
+	return true
 
 func move_room() -> bool:
 	var n := next_room()
@@ -1124,6 +1235,13 @@ func stat(key: String) -> float:
 			for id in units: n += units[id]
 			return n
 		"staff": return staff.size()
+		"sites": return sites.size()
+		"internet": return internet
+		"kinds": return units.size()
+		"paths_2": return ["hosting", "storage", "ai", "leasing"].filter(func(p): return path_level(p) >= 2).size()
+		"precautions":
+			return ["monitoring", "backups", "patching", "soundproof"].filter(func(id): return upgrades.has(id)).size() \
+				+ ["ups_small", "firewall", "ups_rack"].filter(func(t): return sums().types.has(t)).size()
 		"cores": return sums().own_cores
 		"gpus": return sums().own_gpu
 		"storage_tb": return sums().own_tb
@@ -1147,6 +1265,19 @@ func current_goal() -> Dictionary:
 	g.reward = snappedf(g.reward * grow, 250000.0)
 	g.text = g.text.replace("{goal}", commas(g.goal))
 	return g
+
+## Done now, done before it came up, or done in one of the other ways the goal accepts ("also").
+func goal_done(g: Dictionary, net: float) -> bool:
+	if goals_met.has(g.text) or (net if g.stat == "net_day" else stat(g.stat)) >= g.goal:
+		return true
+	return g.has("also") and g.also.keys().any(func(k): return stat(k) >= g.also[k])
+
+## [how far, how much is needed] for the goal on screen. Goals about a room count the money for it.
+func goal_progress() -> Array:
+	var g := current_goal()
+	if g.stat == "room" and not next_room().is_empty():
+		return [clampf(money, 0.0, next_room().price), float(next_room().price)]
+	return [clampf(income().net if g.stat == "net_day" else stat(g.stat), 0.0, g.goal), float(g.goal)]
 
 ## What a rival lab earns per day by now. They grow slowly, so standing still means falling behind.
 func rival_income(rival: Dictionary) -> float:
@@ -1178,8 +1309,14 @@ func _check_progress(net: float) -> void:
 			achieved[a.id] = day()
 			money += a.reward
 			achievement_unlocked.emit(a)
-	var g := current_goal()
-	if (net if g.stat == "net_day" else stat(g.stat)) >= g.goal:
+	# Goals that are done early count when they come up, so the list never asks for something twice.
+	for g in Content.goals().slice(goal_index + 1, goal_index + 9):
+		if not g.has("repeat") and not goals_met.has(g.text) and goal_done(g, net): goals_met[g.text] = true
+	for n in 9:
+		var g := current_goal()
+		if not goal_done(g, net):
+			break
+		goals_met.erase(g.text)
 		goal_index += 1
 		money += g.reward
 		goal_completed.emit(g)
@@ -1188,7 +1325,7 @@ func _check_progress(net: float) -> void:
 # --- Saving ---------------------------------------------------------------------------------------
 
 const SAVED := ["world", "money", "hours", "reputation", "room", "internet", "upgrades", "inventory", "furniture", "units",
-	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "specialties", "incidents", "achieved",
+	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
 
@@ -1246,7 +1383,7 @@ func save_ok(data: Dictionary) -> bool:
 			return false
 		if Content.incidents()[i.type].effect == "device" and not known.has(int(i.target)):
 			return false
-	for table in [["units", Content.services()], ["customers", Content.services()], ["upgrades", Content.upgrades()], ["staff", Content.staff()]]:
+	for table in [["units", Content.services()], ["customers", Content.services()], ["upgrades", Content.upgrades()], ["staff", Content.staff()], ["sites", Content.sites()]]:
 		for id in data.get(table[0], {}):
 			if not table[1].has(id):
 				return false
@@ -1297,6 +1434,7 @@ func from_save(data: Dictionary) -> bool:
 	for table in [inventory, units]:
 		for k in table:
 			table[k] = int(table[k])
+	stats.best_plan = maxi(int(stats.best_plan), internet)
 	_needs = {}
 	_forget()
 	layout_changed.emit()
@@ -1356,7 +1494,7 @@ func _rename(from: String, to: String) -> Error:
 # --- Time away ------------------------------------------------------------------------------------
 
 const AWAY_SECONDS_PER_DAY := 600.0      ## real seconds away that count as one game day
-const AWAY_MAX_DAYS := 6.0
+const AWAY_MAX_DAYS := 12.0
 const AWAY_SHARE := 0.5
 
 ## Pays part of the usual income for the time the game was closed. Returns the amount.

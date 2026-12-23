@@ -82,6 +82,7 @@ func play(id: String, seed_value: int) -> void:
 	s.new_game()
 	me = PEOPLE[id].duplicate()
 	if apm > 0.0: me.apm = apm
+	if "patient" in s.story: s.story.patient = true
 	clock = 0.0
 	speed = 1
 	busy = 4.0
@@ -94,7 +95,7 @@ func play(id: String, seed_value: int) -> void:
 	owned_types = {"laptop": true, "usb_drive": true}
 	dead = 0.0
 	flood = 0.0
-	tally = {"actions": 0, "trouble": 0.0, "dark": 0.0, "broke": 0.0, "debt": 0.0, "time": 0.0, "slow": 0.0, "blocked": 0.0, "problems": 0, "self": 0}
+	tally = {"actions": 0, "trouble": 0.0, "dark": 0.0, "broke": 0.0, "debt": 0.0, "time": 0.0, "slow": 0.0, "blocked": 0.0, "problems": 0, "summer": 0.0, "hot": 0.0}
 	phase_stats = PHASES.map(func(_p): return {"time": 0.0, "dead": 0.0, "dead_max": 0.0, "flood": 0.0, "flood_max": 0.0, "actions": 0, "trouble": 0.0, "broke": 0.0, "rich": 0.0, "problems": 0, "kinds": {}})
 	slowed = 0.0
 	goals = []
@@ -136,6 +137,7 @@ func tick() -> void:
 	# The game waits while a card is open. Later versions go on when nobody has touched anything for a while.
 	if not card or (not present() and "patient" in s.story):
 		var rate: float = HOURS_PER_SECOND[speed]
+		if "tempo" in s: s.set("tempo", [1.0, 1.0, 1.4, 2.0][speed])
 		if slow and speed > 1 and s.has_method("needs_you") and s.call("needs_you"):
 			rate = HOURS_PER_SECOND[1]
 			tally.slow += TICK
@@ -150,6 +152,9 @@ func tick() -> void:
 		tally.broke += TICK
 		p.broke += TICK
 	if s.money < -1.0: tally.debt += TICK
+	if s.day() >= 16 and s.day() <= 30:
+		tally.summer += TICK
+		if s.throttle() < 1.0: tally.hot += TICK
 	# Cash that nobody finds the time to spend: more than twelve days of income, and enough for the next room or not.
 	var room := s.next_room()
 	if s.day() > 5 and s.money > maxf(200.0, s.average_day() * 12.0) and (room.is_empty() or s.money < room.price * 0.6): p.rich += TICK
@@ -226,6 +231,9 @@ func wants() -> Array:
 			break
 	if s.jobs.is_empty() and not s.gig_offers.is_empty() and worth_a_gig():
 		out.append({"what": "gig", "do": gig})
+	# Promised more than there is, for good: close something.
+	if s.incidents.is_empty() and "Not enough" in s.slowdown() and not s.units.is_empty():
+		out.append({"what": "shut down something", "do": func(): s.remove_unit(s.units.keys()[0], 2)})
 	var launch := best_launch()
 	if launch != "":
 		out.append({"what": "launch " + launch, "cost": 1.0, "do": open_service.bind(launch)})
@@ -400,7 +408,7 @@ func next_purchase() -> Dictionary:
 		if not toys.is_empty():
 			var t: String = toys[s.rng.randi() % toys.size()]
 			return {"what": "buy a nice " + t, "cost": 2.0, "do": func(): if s.buy(t): put(t)}
-	var extra := little_extras(cash * 0.12)
+	var extra := little_extras(cash * (0.6 if s.current_goal().stat in ["precautions", "staff"] else 0.12))
 	if not extra.is_empty() and s.rng.randf() < 0.5: return extra
 	if not open.is_empty():
 		# Sensible people take the best deal, but not one that is too small to bother with.
@@ -431,7 +439,7 @@ func little_extras(cash: float) -> Dictionary:
 
 ## In a full lab the old hardware has to make way.
 func replace_old(cash: float) -> Dictionary:
-	if s.power_used(true) < s.power_max() * 0.75 and has_floor("full_rack") or short().is_empty():
+	if s.room < 2 or s.power_used(true) < s.power_max() * 0.75 and has_floor("full_rack") or short().is_empty():
 		return {}
 	var worst := {}
 	var least := INF
@@ -443,7 +451,7 @@ func replace_old(cash: float) -> Dictionary:
 		for d in f.slots:
 			if d == 0 or had.has(d): continue
 			had[d] = true
-			value += Content.hardware()[s.devices[d].type].price
+			value += Content.hardware()[s.devices[d].type].price * (100.0 if Content.hardware()[s.devices[d].type].gpu > 0 and s.room < 4 else 1.0)
 			watts += Content.hardware()[s.devices[d].type].watts
 		if value / maxf(watts, 1.0) < least:
 			least = value / maxf(watts, 1.0)
@@ -486,8 +494,8 @@ func report(id: String, seed_value: int) -> void:
 		str(["hosting", "storage", "ai", "leasing"].map(s.path_level))])
 	print("  reached at minute: " + ", ".join(times))
 	print("  goals done at minute: " + ", ".join(goals))
-	print("  problems %.1f per 10 min, trouble %.0f%% of the time, dark %.0f%%, short of cash %.0f%%, in debt %.0f%%, slowed down %.0f%%, waiting for an answer %.0f%%" % [tally.problems / minutes * 10.0,
-		share(tally.trouble), share(tally.dark), share(tally.broke), share(tally.debt), share(tally.slow), share(tally.blocked)])
+	print("  problems %.1f per 10 min, trouble %.0f%% of the time, dark %.0f%%, short of cash %.0f%%, in debt %.0f%%, slowed down %.0f%%, waiting for an answer %.0f%%, too hot for %.0f%% of the first summer" % [tally.problems / minutes * 10.0,
+		share(tally.trouble), share(tally.dark), share(tally.broke), share(tally.debt), share(tally.slow), share(tally.blocked), 100.0 * tally.hot / maxf(1.0, tally.summer)])
 	for n in PHASES.size():
 		var p: Dictionary = phase_stats[n]
 		if p.time < 60.0: continue

@@ -63,14 +63,22 @@
     {"level": 6, "who": "A robotics giant", "need": "a hall full of GPUs",    "cores": 192,  "tb": 120,  "mbps": 700, "gpu": 48, "pay": 25000, "days": [14, 28]}
   ],
   "gigs": [
-    {"name": "Clean up a neighbor's PC",       "hours": 6,  "pay": [28, 40], "tiers": [1, 3]},
-    {"name": "Set up a family Wi-Fi",          "hours": 5,  "pay": [24, 36], "tiers": [1, 3]},
-    {"name": "Recover a lost photo folder",    "hours": 9,  "pay": [42, 60], "tiers": [1, 3]},
-    {"name": "Build a gaming PC for a friend", "hours": 10, "pay": [48, 70], "tiers": [1, 3]},
-    {"name": "Fix the café's receipt printer", "hours": 7,  "pay": [34, 50], "tiers": [1, 3]},
-    {"name": "Give a talk about cables",       "hours": 8,  "pay": [800, 1200],    "tiers": [4, 5]},
-    {"name": "Plan a school's server room",    "hours": 12, "pay": [1300, 1900],   "tiers": [4, 5]},
-    {"name": "Untangle a rival's network",     "hours": 10, "pay": [4000, 6000],   "tiers": [5, 6]},
-    {"name": "Advise a city on its data",      "hours": 14, "pay": [14000, 20000], "tiers": [6, 6]}
+    {"name": "Clean up a neighbor's PC",       "hours": 6,  "pay": [36, 50],   "tiers": [1, 2]},
+    {"name": "Set up a family Wi-Fi",          "hours": 5,  "pay": [32, 46],   "tiers": [1, 2]},
+    {"name": "Recover a lost photo folder",    "hours": 9,  "pay": [58, 80],   "tiers": [1, 2]},
+    {"name": "Build a gaming PC for a friend", "hours": 11, "pay": [70, 100],  "tiers": [1, 2]},
+    {"name": "Fix the café's receipt printer", "hours": 7,  "pay": [46, 66],   "tiers": [1, 2]},
+    {"name": "Wire up the bakery",             "hours": 9,  "pay": [120, 170], "tiers": [2, 2]},
+    {"name": "Rescue an accountant's files",   "hours": 12, "pay": [170, 240], "tiers": [2, 2]},
+    {"name": "Move a clinic to new servers",   "hours": 12, "pay": [420, 600], "tiers": [3, 3]},
+    {"name": "Teach a class about passwords",  "hours": 7,  "pay": [260, 360], "tiers": [3, 3]},
+    {"name": "Find the noise in a studio",     "hours": 9,  "pay": [330, 460], "tiers": [3, 3]},
+    {"name": "Give a talk about cables",       "hours": 8,  "pay": [800, 1200],    "tiers": [4, 4]},
+    {"name": "Plan a school's server room",    "hours": 12, "pay": [1300, 1900],   "tiers": [4, 4]},
+    {"name": "Judge a robot contest",          "hours": 9,  "pay": [1000, 1500],   "tiers": [4, 4]},
+    {"name": "Untangle a rival's network",     "hours": 10, "pay": [4000, 6000],   "tiers": [5, 5]},
+    {"name": "Explain the cloud on television", "hours": 7, "pay": [3200, 4600],   "tiers": [5, 5]},
+    {"name": "Advise a city on its data",      "hours": 14, "pay": [14000, 20000], "tiers": [6, 6]},
+    {"name": "Open a museum of old servers",   "hours": 10, "pay": [10000, 15000], "tiers": [6, 6]}
   ]
 }
