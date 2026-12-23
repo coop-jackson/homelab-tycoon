@@ -8,6 +8,7 @@ uniform vec3 white : source_color = vec3(0.9);
 uniform float night = 0.0;
 uniform vec4 room = vec4(0.0, 0.0, 5.0, 4.0);
 uniform vec2 reach = vec2(14.0, 34.0);
+uniform vec4 things[240];
 varying float strength;
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
@@ -25,6 +26,9 @@ void vertex() {
 		size = INSTANCE_CUSTOM.y;
 		strength = smoothstep(0.0, 0.1, t) * smoothstep(1.0, 0.9, t);
 	}
+	// COLOR.r is the number of the chimney or tower it comes from. When that hides, so does the smoke.
+	int id = int(COLOR.r * 255.0 + 0.5);
+	if (id > 0) strength *= smoothstep(0.6, 1.0, things[id].w);
 	float away = distance(at.xz, (room.xy + room.zw) * 0.5);
 	strength *= 1.0 - smoothstep(reach.x, reach.y * 1.1, away);
 	vec3 right = INV_VIEW_MATRIX[0].xyz;

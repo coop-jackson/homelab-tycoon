@@ -78,7 +78,7 @@ class Mover:
 	var look := 0              ## which body; -1 for trains
 	var only := ""             ## always this kind
 	var dog := -1
-	var tail: Mover            ## who drives in front
+	var ahead := -1            ## the number of the one in front; not the thing itself, a circle would never be freed
 	var braking := false
 	var halted := false
 
@@ -131,22 +131,17 @@ func sort(kind: String, mesh: Mesh, mat: Material, count: int, shadow := true) -
 func add_cars(lanes: Array, count: int, colors: Array[Color], only := "") -> void:
 	_colors = colors
 	for way: Way in lanes:
-		var first: Mover = null
-		var last: Mover = null
+		var first := fleet.size()
 		for i in count:
 			var m := Mover.new()
 			m.way = way
 			m.s = way.total * (i + _rng.randf_range(0.15, 0.85)) / count
 			m.luck = _rng.randf()
 			m.only = only
+			if count > 1: m.ahead = first + (i + 1) % count
 			fleet.append(m)
-			if last: last.tail = m
-			else: first = m
-			last = m
-		if last and last != first: last.tail = first
 
 func add_train(way: Way, cars_kinds: Array) -> void:
-	var front: Mover = null
 	for i in cars_kinds.size():
 		var m := Mover.new()
 		m.way = way
@@ -156,7 +151,6 @@ func add_train(way: Way, cars_kinds: Array) -> void:
 		m.wait = 0.0
 		m.s = way.total * 0.62 - i * 4.45
 		m.look = -1
-		m.tail = front
 		fleet.append(m)
 
 func add_people(ways: Array, count: int, meshes: Array, mat: Material, umbrella: Mesh, dog: Mesh, dogs: int) -> void:
@@ -174,12 +168,14 @@ func add_people(ways: Array, count: int, meshes: Array, mat: Material, umbrella:
 		m.luck = (i * 0.618) - floorf(i * 0.618)
 		m.size = 0.72 if i % 6 == 5 else _rng.randf_range(0.94, 1.04)
 		m.want = _rng.randf_range(data.speeds.person[0], data.speeds.person[1])
-		m.side = _rng.randf_range(-0.22, 0.22)
+		m.side = _rng.randf_range(-0.07, 0.07)
 		m.phase = _rng.randf() * TAU
 		m.kind = "person"
 		m.tone = _colors[(i * 3) % _colors.size()] if not _colors.is_empty() else Color.WHITE
 		# The first in line gets the dog, so that it can be seen often.
 		if i < dogs: m.dog = i
+		# Everybody on one way walks in a row, every n-th in the list is on the same one.
+		if count > 1: m.ahead = i + ways.size() if i + ways.size() < total else i % ways.size()
 		walkers.append(m)
 
 func add_beams(mesh: Mesh, mat: Material) -> void:
@@ -241,8 +237,9 @@ func _drive(m: Mover, delta: float) -> void:
 		if m.s > 0.0: _put(m)
 		return
 	var free := INF
-	if m.tail and m.tail.kind != "" and m.kind != "":
-		free = fposmod(m.tail.s - m.s, m.way.total) - (HALF[m.tail.kind] + HALF[m.kind]) * scale_all - 0.55 * scale_all
+	var next: Mover = fleet[m.ahead] if m.ahead >= 0 else null
+	if next and next.kind != "" and m.kind != "":
+		free = fposmod(next.s - m.s, m.way.total) - (HALF[next.kind] + HALF[m.kind]) * scale_all - 0.55 * scale_all
 	if not m.way.stops.is_empty():
 		for stop: Array in m.way.stops:
 			var ahead: float = stop[0] - m.s - (HALF.get(m.kind, 1.0) as float) * scale_all
@@ -291,6 +288,9 @@ func _walk(m: Mover, delta: float) -> void:
 		goal = 0.0
 	elif _rng.randf() < delta * 0.018:
 		m.wait = _rng.randf_range(1.5, 5.0)
+	# Nobody walks through somebody else.
+	var next: Mover = walkers[m.ahead] if m.ahead >= 0 else null
+	if next and next.kind != "" and fposmod(next.s - m.s, m.way.total) < 0.85: goal = minf(goal, next.v * 0.9)
 	m.v = move_toward(m.v, goal, delta * 1.6)
 	m.s += m.v * delta
 	m.phase += m.v * delta * TAU / (0.62 * m.size)

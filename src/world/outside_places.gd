@@ -83,8 +83,8 @@ func _street(line: PackedVector2Array, left := 1.6, right := 1.6, opt := {}) -> 
 			walks.append(Traffic.Way.new(line, s * (edge + broad * (0.32 if back == (s < 0.0) else 0.7)), y + 0.08, back))
 	p.data = Vector2.ZERO
 	p.kind = Paint.PLAIN
-	lanes.append(Traffic.Way.new(line, 0.8, y + 0.012, false))
-	lanes.append(Traffic.Way.new(line, -0.8, y + 0.012, true))
+	lanes.append(Traffic.Way.new(line, 0.74, y + 0.012, false))
+	lanes.append(Traffic.Way.new(line, -0.78, y + 0.012, true))
 	# Lamps, one side after the other.
 	var step: float = opt.get("lamps", 8.0)
 	if step <= 0.0: return
@@ -166,7 +166,7 @@ func _bedroom() -> void:
 	_ground(m.grass)
 	var line := Paint.round_line([Vector2(-50, -6.5), Vector2(13.4, -6.5), Vector2(13.4, 52)], 5.0)
 	_street(line, 2.8, 1.6, {"shift": 3.0})
-	bikes = [Traffic.Way.new(line, 1.42, p.level + 0.015, false)]
+	bikes = [Traffic.Way.new(line, 1.46, p.level + 0.015, false)]
 	lanes[0].halt = lanes[0].near(2.0, -5.5)
 	# Our house: the room is cut out of its eastern side.
 	var spots := m.house(-3.5, 1.9, 0.0, {"w": 6.1, "d": 6.4, "h": 2.7, "roof": 1.9, "wall": m.c("wall"), "top": m.roofs[0], "doors": [2], "blind": [1], "smoke": true, "door": m.c("accent2"), "shutters": m.c("accent2").darkened(0.08)})
@@ -275,7 +275,7 @@ func _garage() -> void:
 	_ground(m.grass)
 	var line := Paint.round_line([Vector2(-10.4, 52), Vector2(-10.4, -10.6), Vector2(58, -10.6)], 5.0)
 	_street(line, 2.8, 1.6, {"shift": 2.0})
-	bikes = [Traffic.Way.new(line, 1.42, p.level + 0.015, false)]
+	bikes = [Traffic.Way.new(line, 1.46, p.level + 0.015, false)]
 	# Driveway from the garage door to the street.
 	_paved(-7.75, 1.05, -0.2, 4.35, m.stone, 1.1)
 	_paved(-8.8, 1.05, -7.6, 4.35, m.stone.darkened(0.04), 0.0, 0.083)
@@ -395,9 +395,9 @@ func _basement() -> void:
 	p.kind = Paint.PLAIN
 	for s in [[1.0, 1.6], [-1.0, 2.8]]:
 		for back in [false, true]: walks.append(Traffic.Way.new(line, s[0] * (s[1] + (0.32 if back == (s[0] < 0.0) else 0.72)), p.level + 0.08, back))
-	lanes = [Traffic.Way.new(line, 0.8, p.level + 0.012, false), Traffic.Way.new(line, -0.8, p.level + 0.012, true)]
+	lanes = [Traffic.Way.new(line, 0.74, p.level + 0.012, false), Traffic.Way.new(line, -0.78, p.level + 0.012, true)]
 	lanes[0].halt = lanes[0].near(11.6, -3.8)
-	bikes = [Traffic.Way.new(line, 1.42, p.level + 0.015, false)]
+	bikes = [Traffic.Way.new(line, 1.46, p.level + 0.015, false)]
 	for l in [[-9.0, -2.86, PI, 0], [-1.8, -7.54, 0.0, 0], [4.4, -2.86, PI, 1], [11.4, -7.54, 0.0, 2], [14.66, 3.6, PI / 2, 5], [19.34, 9.0, -PI / 2, 8], [14.66, 14.0, PI / 2, 8]]:
 		on.call(l[3])
 		m.street_lamp(l[0], l[1], l[2], p.level + 0.08)
@@ -507,8 +507,8 @@ func _office() -> void:
 	var gx := [-34.0, -21.0, -8.0, 15.0, 28.0, 41.0]
 	var gz := [-34.0, -21.0, -8.0, 11.0, 24.0, 37.0]
 	for i in 6:
-		_avenue(Vector2(-70, gz[i]), Vector2(80, gz[i]), gx, 0)
-		_avenue(Vector2(gx[i], -70), Vector2(gx[i], 80), gz, 1)
+		_avenue(Vector2(-58, gz[i]), Vector2(68, gz[i]), gx, 0)
+		_avenue(Vector2(gx[i], -58), Vector2(gx[i], 66), gz, 1)
 	var tones := [m.c("paper"), m.c("wall"), m.c("concrete"), m.c("accent2").lerp(m.stone, 0.45), m.c("brick").lerp(m.stone, 0.35), m.c("fabric").lerp(m.stone, 0.45), m.c("wall2"), m.c("metal").lerp(m.stone, 0.3)]
 	var edges_x := [-60.0, -47.0] + gx + [54.0, 67.0]
 	var edges_z := [-60.0, -47.0] + gz + [50.0, 63.0]
@@ -550,6 +550,8 @@ func _avenue(a: Vector2, b: Vector2, crossings: Array, group: int) -> void:
 	p.kind = Paint.ROAD
 	p.ribbon(line, -0.95, 0.95, p.level + (0.02 if group == 0 else 0.026), m.road)
 	p.kind = Paint.PLAIN
+	# Nobody would see the cars in the haze far away.
+	if minf(absf(a.x - w / 2.0) if group else 99.0, absf(a.y - d / 2.0) if not group else 99.0) > 30.0: return
 	if o.quality == "low" and group == 1: return
 	for back in [false, true]:
 		var way := Traffic.Way.new(line, -0.42 if back else 0.42, p.level + 0.03, back)
@@ -869,7 +871,17 @@ func _datacenter() -> void:
 	p.thing = own
 	p.foot = p.things[own - 1].at
 	for i in 6:
+		p.thing = own
 		m.roof_unit(5.8 + i * 1.75, -5.6, p.level + 3.35, 1.35)
+	p.end()
+	# Its floor, for the times when it is out of the way: pumps and pipes.
+	p.pad(4.5, -7.5, 17.9, -0.7, p.level + 0.12, m.c("metal2").lerp(m.stone, 0.5), 0.1)
+	p.stand(0, 0, 0.0, p.level + 0.1)
+	for i in 5:
+		p.brick(Vector3(6.0 + i * 2.4, 0, -5.2), Vector3(1.3, 0.42, 0.9), m.c("accent2").lerp(m.stone, 0.4), 0.05)
+		p.drum(Vector3(6.4 + i * 2.4, 0.4, -5.2), 0.2, 0.2, 0.14, m.dark)
+		p.beam(Vector3(6.0 + i * 2.4, 0.12, -4.7), Vector3(6.0 + i * 2.4, 0.12, -2.2), 0.12, m.c("fabric") if i % 2 else m.c("accent"))
+	for z in [-2.2, -1.7]: p.beam(Vector3(4.9, 0.12, z), Vector3(17.5, 0.12, z), 0.14, m.c("fabric") if z < -2.0 else m.c("accent"))
 	p.end()
 	# Substation in the west: transformers behind a fence, and the line that feeds them.
 	_paved(-10.6, -4.6, -2.6, 4.2, m.stone.lerp(m.c("wood"), 0.1), 0.0)

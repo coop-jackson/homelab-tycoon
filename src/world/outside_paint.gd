@@ -31,7 +31,7 @@ var far_from := 21.0                  ## things farther away throw no shadow
 var rng := RandomNumberGenerator.new()
 var rig := []                         ## [pivot y, z, amount, offset] for the hip and the knee, only for people
 var pools := []                       ## light on the ground: [position, radius, color]
-var smokes := []                      ## [position, size, rise, drift]
+var smokes := []                      ## [position, size, rise, drift, thing]
 var _parts := {}
 static var _shapes := {}
 

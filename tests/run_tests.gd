@@ -4,6 +4,7 @@ extends SceneTree
 const Sim := preload("res://src/core/sim.gd")
 const Content := preload("res://src/core/content.gd")
 const Looks := preload("res://src/core/looks.gd")
+const OutsideCheck := preload("res://tests/outside_check.gd")
 var failed := 0
 var passed := 0
 
@@ -183,6 +184,7 @@ func _init() -> void:
 	_late_game_tests()
 	_edge_tests()
 	_comfort_tests()
+	_outside_tests()
 
 	# Ranking.
 	s = fresh()
@@ -855,3 +857,41 @@ func _comfort_tests() -> void:
 	check(not big_lab(4).open_site("osaka"), "sites wait for the data center")
 	for id in Content.sites():
 		check(["power_cost", "demand", "income_bonus", "lease_pay", "network"].any(func(k): return Content.sites()[id].has(k)), "site has an effect: " + id)
+
+## Every room has its surroundings, and they never stand between the camera and the room.
+func _outside_tests() -> void:
+	for room in Content.rooms():
+		var eye := OutsideCheck.Eye.new()
+		var o := OutsideCheck.make(eye, room)
+		check(o.traffic.fleet.size() >= 8 and o._things.size() > 10, "there is life outside: " + room.id)
+		check(o.roof_spots().size() >= 6, "the roof has room for panels: " + room.id)
+		var size := Rect2(0, 0, room.size[0], room.size[1])
+		var free := true
+		for spot: Transform3D in o.roof_spots() + [o.yard_spot()]:
+			if size.grow(0.3).has_point(Vector2(spot.origin.x, spot.origin.z)): free = false
+		check(free, "panels and turbines stay out of the room: " + room.id)
+		var worst := OutsideCheck.covered(o, eye, room)
+		check(worst[0] == 0, "nothing outside covers the room: %s %s" % [room.id, worst])
+		# Cars keep their distance, also after a while.
+		var closest := INF
+		for i in 1500:
+			o.traffic.step(0.05)
+			if i % 50: continue
+			for m in o.traffic.fleet:
+				if m.ahead < 0 or m.kind == "" or m.only != "": continue
+				var next: RefCounted = o.traffic.fleet[m.ahead]
+				if next.kind == "": continue
+				closest = minf(closest, fposmod(next.s - m.s, m.way.total) - (o.traffic.HALF[m.kind] + o.traffic.HALF[next.kind]) * o.traffic.scale_all)
+		check(closest > 0.0, "cars do not drive into each other: %s (%.2f)" % [room.id, closest])
+		o.free()
+		eye.camera.free()
+		eye.free()
+	for quality in ["medium", "low"]:
+		for look in ["den+rain", "toybox+snow"]:
+			var eye := OutsideCheck.Eye.new()
+			var o := OutsideCheck.make(eye, Content.rooms()[0], look, "winter", quality)
+			check(o.find_children("*", "MeshInstance3D", false, false).size() > 2, "a simpler world builds as well: %s %s" % [quality, look])
+			check((quality == "low") == o.traffic.walkers.is_empty(), "people only stay at home on low quality: " + quality)
+			o.free()
+			eye.camera.free()
+			eye.free()

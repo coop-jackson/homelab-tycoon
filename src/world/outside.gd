@@ -199,9 +199,9 @@ func _add_smoke() -> void:
 	var each := 7 if quality == "high" else 4
 	var list := []
 	for s in paint.smokes:
-		if s[2] <= 0.0: list.append([s[0], Color(paint.rng.randf(), s[1], 0.0, s[3])])
+		if s[2] <= 0.0: list.append([s[0], Color(paint.rng.randf(), s[1], 0.0, s[3]), 0])
 		else:
-			for i in each: list.append([s[0], Color((i + 0.3 * paint.rng.randf()) / each, s[1], s[2], s[3])])
+			for i in each: list.append([s[0], Color((i + 0.3 * paint.rng.randf()) / each, s[1], s[2], s[3]), s[4]])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -212,7 +212,7 @@ func _add_smoke() -> void:
 	for i in list.size():
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, list[i][0]))
 		mm.set_instance_custom_data(i, list[i][1])
-		mm.set_instance_color(i, Color(1, 1, 1, 0.5 if list[i][1].b > 0.0 else 0.42))
+		mm.set_instance_color(i, Color(list[i][2] / 255.0, 0, 0, 0.5 if list[i][1].b > 0.0 else 0.42))
 	_add_many(mm, _puff)
 
 func _add_many(mm: MultiMesh, mat: Material) -> MultiMeshInstance3D:
@@ -316,6 +316,7 @@ func _apply(by: float) -> void:
 	for i in range(1, _things.size() + 1): soft[i].w = smoothstep(0.0, 1.0, soft[i].w)
 	_solid.set_shader_parameter("things", soft)
 	_moving.set_shader_parameter("things", soft)
+	_puff.set_shader_parameter("things", soft)
 	traffic.things = soft
 	_follow(roof, _roof_thing, soft)
 	_follow(yard, _yard_thing, soft)
@@ -350,6 +351,10 @@ func in_the_way(eye: Vector3, at: Vector3, half: Vector2, top: float) -> bool:
 	var rb := absf(n.x) * hb.x + absf(n.y) * hb.y
 	var rr := absf(n.x) * hr.x + absf(n.y) * hr.y
 	return maxf(off + ra, off_b + rb) > -rr and minf(off - ra, off_b - rb) < rr
+
+## 1 where the ground of the basement is up, 0 where it is cut away.
+func block_at(x: float, z: float) -> float:
+	return _blocks[(0 if x < 0.0 else (2 if x > size.x else 1)) + 3 * (0 if z < 0.0 else (2 if z > size.y else 1))]
 
 ## How much of a thing is shown right now, for tests.
 func shown(thing: int) -> float:

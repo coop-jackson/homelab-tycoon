@@ -6,7 +6,7 @@
   "bedroom": {"cars": 5, "people": 7, "dogs": 2, "bikes": 1, "birds": 5, "mix": {"car": 5, "mini": 3, "van": 1.4, "bus": 0.8}},
   "garage": {"cars": 5, "people": 7, "dogs": 2, "bikes": 1, "birds": 5, "mix": {"car": 5, "mini": 3, "van": 1.8, "lorry": 0.5, "bus": 0.6}},
   "basement": {"cars": 5, "people": 9, "dogs": 2, "bikes": 1, "birds": 4, "mix": {"car": 5, "mini": 3, "van": 1.2, "bus": 1}},
-  "office": {"cars": 9, "people": 0, "dogs": 0, "bikes": 0, "birds": 7, "mix": {"car": 5, "mini": 3, "van": 1.5, "bus": 1.6, "lorry": 0.5}},
+  "office": {"cars": 8, "people": 0, "dogs": 0, "bikes": 0, "birds": 7, "mix": {"car": 5, "mini": 3, "van": 1.5, "bus": 1.6, "lorry": 0.5}},
   "warehouse": {"cars": 6, "people": 5, "dogs": 1, "bikes": 1, "birds": 5, "mix": {"car": 3, "mini": 1, "van": 2, "lorry": 4}},
   "datacenter": {"cars": 9, "people": 4, "dogs": 1, "bikes": 1, "birds": 7, "mix": {"car": 5, "mini": 3, "van": 1.5, "lorry": 2.4, "bus": 0.8}}
  },

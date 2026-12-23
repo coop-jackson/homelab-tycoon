@@ -212,7 +212,7 @@ func house(x: float, z: float, turn: float, o: Dictionary) -> Array[Transform3D]
 		var cx: float = long * 0.28
 		p.brick(Vector3(cx, h + roof * 0.35, -wide * 0.16), Vector3(0.46, roof * 0.65 + 0.55, 0.46), soft(c("brick")), 0.03)
 		p.brick(Vector3(cx, h + roof + 0.52, -wide * 0.16), Vector3(0.56, 0.1, 0.56), stone, 0.03)
-		if o.get("smoke", false): p.smokes.append([on_roof * Vector3(cx, h + roof + 0.65, -wide * 0.16), 0.55, 2.4, 0.8])
+		if o.get("smoke", false): p.smokes.append([on_roof * Vector3(cx, h + roof + 0.65, -wide * 0.16), 0.55, 2.4, 0.8, p.thing])
 	var doors: Array = o.get("doors", [0])
 	var floors: int = o.get("floors", 1)
 	for side in 4:
@@ -389,7 +389,7 @@ func bench(x: float, z: float, turn: float, y := NAN) -> void:
 	p.end()
 
 func bin(x: float, z: float, turn: float, color: Color) -> void:
-	p.stand(x, z, turn)
+	p.begin(x, z, Vector2(0.5, 0.55), 0.8, turn)
 	p.brick(Vector3(0, 0.05, 0), Vector3(0.44, 0.68, 0.46), color, 0.05)
 	p.brick(Vector3(0, 0.71, 0.02), Vector3(0.48, 0.09, 0.53), color.darkened(0.15), 0.03)
 	for s in [-1, 1]: p.drum(Vector3(s * 0.2 - 0.03, 0.09, -0.21), 0.08, 0.08, 0.06, dark, Vector3(0, 0, -PI / 2), 8)
@@ -630,14 +630,14 @@ func cooling_tower(x: float, z: float, high := 6.0, y := NAN) -> void:
 	var k := high / 6.0
 	p.lathe([Vector2(2.75, 0) * k, Vector2(2.35, 1.4) * k, Vector2(1.85, 3.4) * k, Vector2(1.72, 4.4) * k, Vector2(1.95, 6.0) * k, Vector2(1.8, 5.95) * k, Vector2(1.6, 4.8) * k], stone.lightened(0.12))
 	p.drum(Vector3(0, high * 0.955, 0), 1.93 * k, 1.95 * k, 0.16, c("accent"), Vector3.ZERO, 24)
-	for i in 3: p.smokes.append([p.place * Vector3((i - 1) * 0.6 * k, high * 0.98, 0.3 * (i % 2)), 3.4 * k, 5.0, 2.6])
+	for i in 3: p.smokes.append([p.place * Vector3((i - 1) * 0.6 * k, high * 0.98, 0.3 * (i % 2)), 3.4 * k, 5.0, 2.6, p.thing])
 	p.end()
 
 func smokestack(x: float, z: float, high: float, y := NAN) -> void:
 	p.begin(x, z, Vector2(1.0, 1.0), high, 0.0, y)
 	var part := high / 5.0
 	for i in 5: p.drum(Vector3(0, i * part, 0), 0.52 - i * 0.05, 0.47 - i * 0.05, part, soft(c("brick"), 0.15) if i % 2 == 0 or i < 2 else trim.darkened(0.1), Vector3.ZERO, 14)
-	p.smokes.append([p.place * Vector3(0, high + 0.1, 0), 1.3, 3.6, 2.0])
+	p.smokes.append([p.place * Vector3(0, high + 0.1, 0), 1.3, 3.6, 2.0, p.thing])
 	p.end()
 
 func silo(x: float, z: float, high: float, color: Color) -> void:
