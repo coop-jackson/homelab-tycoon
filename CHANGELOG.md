@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.7.0)
+## 0.6.1 (2026-12-23)
 
 - Less noise late in the game: what your team repairs alone is one quiet card with progress bars, without alarm or messages.
 
