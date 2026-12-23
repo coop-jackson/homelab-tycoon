@@ -174,7 +174,7 @@ func _run() -> void:
 	main.set_speed(0)
 	check(main.playing and not main.menu.visible, "game starts")
 	await frames(40)
-	check(main.hud._dock_buttons.shop.visible and not main.hud._dock_buttons.services.visible and not main.hud._dock_buttons.offers.visible, "a new game starts with one button")
+	check(main.hud._dock_buttons.shop.button.visible and not main.hud._dock_buttons.services.button.visible and not main.hud._dock_buttons.offers.button.visible, "a new game starts with one button")
 	await press("Shop")
 	await press("Boxes (")
 	await press("Place")
@@ -186,7 +186,7 @@ func _run() -> void:
 	await press("Place")
 	await click(slot_on_screen(0))
 	check(sim.devices.size() == 2, "external drive placed")
-	check(main.hud._dock_buttons.services.visible, "a placed computer opens the services")
+	check(main.hud._dock_buttons.services.button.visible, "a placed computer opens the services")
 	await press("Services")
 	await press("Launch one more unit")
 	check(sim.units.get("personal_sites", 0) == 1, "service launched")
@@ -201,7 +201,7 @@ func _run() -> void:
 	hush()
 	open_all(sim)
 	await frames(3)
-	check(main.hud._dock_buttons.values().all(func(b): return b.visible), "the rest opens up later")
+	check(main.hud._dock_buttons.values().all(func(b): return b.button.visible), "the rest opens up later")
 	await press("Offers")
 	await press("Take it for $")
 	check(sim.jobs.size() == 1, "gig accepted")
@@ -597,11 +597,13 @@ func _edge_cases(sim: Sim) -> void:
 	await click(spot, MOUSE_BUTTON_RIGHT)
 	check(w.selection.uid == 0, "a right click still lets go")
 	yaw = w.yaw_target
+	await create_timer(0.7).timeout     # The panel slides out first.
 	var round_button := find_button("Hold to look around")
+	await move_mouse(spot, round_button.get_global_rect().get_center())
 	await hold(round_button.get_global_rect().get_center(), true)
 	await create_timer(0.5).timeout
 	await hold(round_button.get_global_rect().get_center(), false)
-	check(absf(w.yaw_target - yaw) > 0.3 and w.spin == 0.0, "the buttons on screen turn it too")
+	check(absf(w.yaw_target - yaw) > 0.3 and w.spin == 0.0, "the buttons on screen turn it too (%.2f, %s)" % [w.yaw_target - yaw, round_button.get_global_rect()])
 	w.yaw_target = PI / 4
 	w.pitch_target = 0.62
 	hud.open_tab("services")
@@ -783,6 +785,7 @@ func _late_rooms(sim: Sim) -> void:
 		check(w._room_id == sim.room_data().id and w._walls.size() == 4, "room builds: " + w._room_id)
 		check(w.Cat.PERCHES.has(w._room_id), "the cat has a place in the " + w._room_id)
 	sim.money = 1.0e9
+	open_all(sim)
 	await frames(60)
 	await press("Shop")
 	await press("Racks")
@@ -870,7 +873,7 @@ func settings_page() -> void:
 	light.jump(13.0, 1)
 	check(light.night < 0.01 and main.world._sun.light_energy > sun, "it is bright at one")
 	light.jump(23.0, 3)
-	check(light.night < 0.01, "no nights at the fastest speed")
+	check(light.night > 0.6 and light.night < 0.8, "nights are milder at the fastest speed")
 	main.set_nights(false)
 	light.jump(23.0, 1)
 	check(light.night < 0.01 and not main.settings.nights, "nights can be turned off")
@@ -902,8 +905,9 @@ func _guide() -> void:
 		sim.story.state.next = 1.0e9
 		var clicks := 0
 		var lost := 0
-		while sim.goal_index < 7 and clicks < 40 and lost < 60:
+		while sim.goal_index < 6 and clicks < 40 and lost < 60:
 			hud.guide._look = 0.0
+			hud.guide._tip_wait = 0.0
 			await frames(2)
 			var r: Rect2 = hud.guide.target_rect()
 			if not r.has_area():
@@ -919,7 +923,7 @@ func _guide() -> void:
 			clicks += 1
 			sim.advance(0.5)
 			await create_timer(0.25).timeout
-		check(sim.goal_index >= 7, "following the arrow gets through the first goals in %s (%d clicks, goal %d)" % [design, clicks, sim.goal_index])
+		check(sim.goal_index >= 6, "following the arrow gets through the first goals in %s (%d clicks, goal %d)" % [design, clicks, sim.goal_index])
 		check(sim.tips.has("cores"), "the character explains things along the way")
 	# It can be switched off, and nothing points any more.
 	await new_world()

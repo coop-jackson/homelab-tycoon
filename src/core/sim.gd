@@ -84,6 +84,7 @@ var _needs := {}                          ## see need()
 
 func _init(seed_value := 0) -> void:
 	layout_changed.connect(_forget)
+	layout_changed.connect(_open_steps)
 	if seed_value != 0:
 		rng.seed = seed_value
 	else:

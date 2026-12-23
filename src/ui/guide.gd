@@ -65,7 +65,7 @@ func next() -> Variant:
 		"place": return _place(id)
 		"launch":
 			if not sim.service_unlocked(id) or sim.missing(sim.need(id)) != "": return null
-			return _in_tab("services", step)
+			return _in_tab("services", step, Content.services()[id].path)
 		"gig":
 			return _in_tab("offers", step) if sim.jobs.is_empty() and not sim.gig_offers.is_empty() else null
 		"buy": return _buy(id)
