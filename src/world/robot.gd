@@ -17,7 +17,6 @@ var _going_home := false
 var _left := 2.5
 var _legs := 0                      ## rooms to clean before it goes home
 var _wait := 0.0
-var _turn_only := false
 
 func live(p_world: Node, base: Transform3D) -> void:
 	world = p_world
@@ -35,7 +34,12 @@ func top() -> Vector3:
 
 ## Stands still for a moment, so the cat can climb on.
 func hold(seconds: float) -> void:
-	_wait = maxf(_wait, seconds)
+	_wait = seconds
+
+## Forgets where it was going, and thinks for a moment.
+func stop(seconds: float) -> void:
+	_path.clear()
+	_wait = seconds
 
 func _step_out() -> Vector3:
 	return home * Vector3(0, -home.origin.y, 1.05)
@@ -45,7 +49,7 @@ func _process(delta: float) -> void:
 		return
 	if guest and not is_instance_valid(guest): guest = null
 	scared = maxf(0.0, scared - delta)
-	if out and not world.people.is_open(tile()):
+	if out and not world.people.is_open(tile()) and not (_going_home and _path.size() == 1):
 		_carried_home()
 		return
 	_wait -= delta

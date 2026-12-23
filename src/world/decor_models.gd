@@ -412,7 +412,7 @@ static func _robot(k: Kit, s: Sculpt) -> void:
 static func _telescope(k: Kit, s: Sculpt) -> void:
 	var wood := k.color("wood2")
 	var brass := Color("#d9a441", 0.45)
-	var hub := Vector3(0, 0.86, -0.04)
+	var hub := Vector3(0, 1.0, -0.04)
 	for i in 3:
 		var a := i * TAU / 3.0 + PI / 3.0
 		var foot := Vector3(sin(a) * 0.37, 0.015, cos(a) * 0.37 - 0.04)

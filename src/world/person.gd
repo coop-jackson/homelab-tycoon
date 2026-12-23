@@ -13,8 +13,10 @@ const GREET_SECONDS := 2.4
 ## What to do without work: how many seconds it takes and how often it is picked.
 const IDEAS := {
 	"type": [14.0, 30.0, 3.0], "look": [4.0, 7.0, 3.0], "wipe": [6.0, 9.0, 1.6], "stretch": [2.8, 3.2, 0.8], "coffee": [9.0, 15.0, 1.5], "window": [7.0, 12.0, 1.2],
-	"pet": [5.0, 8.0, 1.6], "sit": [14.0, 28.0, 1.4], "tablet": [8.0, 14.0, 1.1], "groove": [4.0, 7.0, 0.5], "idle": [2.0, 5.0, 0.8]}
-const TOOLS := {"fix": "wrench", "wipe": "cloth", "coffee": "mug", "tablet": "tablet", "relax": "tablet"}
+	"pet": [5.0, 8.0, 1.6], "sit": [14.0, 28.0, 1.4], "tablet": [8.0, 14.0, 1.1], "groove": [4.0, 7.0, 0.5], "idle": [2.0, 5.0, 0.8],
+	"enjoy": [8.0, 14.0, 1.0]}       ## something with the decor, see decor_use.gd
+const TOOLS := {"fix": "wrench", "wipe": "cloth", "coffee": "mug", "tablet": "tablet", "relax": "tablet",
+	"drink": "soda", "water": "can", "feed": "food", "read": "book", "draw": "marker", "rally": "paddle", "juggle": "paddle"}
 
 var sim: Sim
 var people: Node                  ## people.gd
@@ -38,6 +40,8 @@ var _greet := 0.0
 var _hop := {}                    ## a quick jump out of the way
 var _ask := 0.0
 var _last := ""                   ## the last idea
+var last_fun := 0                 ## the last piece of decor it enjoyed
+var _done := false                ## the one-time part of an act has happened
 var _own := randf() * 10.0        ## so that two people never move in step
 
 func setup(p_sim: Sim, p_people: Node, p_job := "", p_number := 0) -> void:
@@ -167,6 +171,7 @@ func _wish(id: String) -> float:
 	var hour := fmod(sim.hours, 24.0)
 	if id in ["sit", "coffee"] and (hour > 21.0 or hour < 7.0): often *= 1.8
 	if id == "groove" and not sim.incidents.is_empty(): often = 0.0
+	if id == "enjoy": often = people.uses.appeal()
 	return often
 
 ## Begins a plan: go there, then act. Without a place it happens right here.
@@ -203,6 +208,8 @@ func _seconds(id: String) -> float:
 func _begin() -> void:
 	act = plan.act
 	_t = 0.0
+	_done = false
+	people.uses.began(self)
 	if act == "admire": people.say(self, "new", 0.7)
 	elif act == "pet":
 		people.pet_cat()
@@ -328,6 +335,25 @@ func _pose(delta: float) -> void:
 				_pose_cheer()
 				speed = 18.0
 			"shrug": _pose_shrug()
+			"play":
+				_pose_play()
+				speed = 18.0
+			"stargaze": _pose_stargaze()
+			"water": _pose_water()
+			"feed": _pose_feed()
+			"drink": _pose_drink(life)
+			"read": _pose_read(life)
+			"draw":
+				_pose_draw()
+				speed = 13.0
+			"rally":
+				_pose_rally()
+				speed = 20.0
+			"juggle":
+				_pose_juggle()
+				speed = 16.0
+			"explain": _pose_explain(life)
+			"toss": _pose_toss()
 			_: _glance(life)
 	var busy: bool = arrived and (plan.has("seat") or act in ["fix", "pet"])     # Too busy to turn around.
 	if _greet > 0.0 and _hop.is_empty():
@@ -339,7 +365,7 @@ func _pose(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, plan.face, 1.0 - exp(-delta * 7.0))
 	_climb(steps, delta)
 	var in_dark := want == "dark" and act != "fix"
-	hold("torch" if in_dark else (TOOLS.get(act, "") if arrived else ""))
+	hold("torch" if in_dark else (_tool() if arrived else ""))
 	settle(delta, speed)
 
 func _pose_walk() -> void:
@@ -506,6 +532,12 @@ func _pose_sit(life: float, reading: bool) -> void:
 		feet[i] = Vector3(side * 0.07, maxf(high - 0.165, 0.0), 0.17 + 0.045 * sin(life * 2.2 + i * PI))
 		toes[i] = 0.15
 		hands[i] = Vector3(side * 0.18, 0.0, 0.05)
+		if high < 0.4:
+			# Low and soft: leans back, feet on the floor, one of them taps along.
+			feet[i] = Vector3(side * 0.085, 0.0, 0.27)
+			toes[i] = -0.18 * maxf(0.0, sin(life * 5.0)) * (1 - i)
+			hands[i] = Vector3(side * 0.2, 0.03, 0.09)
+			turn.x = -0.16
 	if reading: _both_hands(Vector3(0, 0.2, 0.2))
 
 func _pose_tablet(life: float) -> void:
@@ -552,6 +584,143 @@ func _pose_shrug() -> void:
 	elbows = Vector3(0.7, -0.8, -0.2)
 	hands[0] = hands[0].lerp(Vector3(0.29, 0.2, 0.13), up)
 	hands[1] = Vector3(-0.13, 0.17, 0.2).lerp(Vector3(-0.27, 0.19, 0.15), up)
+
+# --- Poses for decor -------------------------------------------------------------------------------
+
+func _tool() -> String:
+	if act == "drink" and _t < 1.6: return ""
+	if act == "relax" and plan.has("of"): return "book" if _own > 5.0 else "tablet"
+	return TOOLS.get(act, "")
+
+## Left hand on the stick, right hand on the buttons, whole body in the game.
+func _pose_play() -> void:
+	if fmod(_t, 10.0) > 9.0:
+		_pose_cheer()
+		return
+	var at := to_local(plan.point)
+	var dodge := 0.65 * sin(_t * 2.3) + 0.35 * sin(_t * 4.1)
+	hips = Vector3(0.02 * dodge, STAND - 0.015, 0.02)
+	turn = Vector3(0.1, 0.06 * dodge, 0.08 * dodge)
+	gaze = Vector3(0.05, -0.04 * dodge, -0.06 * dodge)
+	reach(0, at + Vector3(0.16 + 0.018 * dodge, 0.05, -0.04))
+	reach(1, at + Vector3(-0.1 + 0.035 * sin(_t * 1.9), 0.04 + 0.02 * absf(sin(_t * 13.0)), -0.05))
+
+func _pose_stargaze() -> void:
+	var look := smoothstep(0.2, 1.0, _t) * smoothstep(8.6, 8.2, fmod(_t, 9.4))      # Now and then a look with the bare eye.
+	turn = Vector3(lerpf(-0.06, 0.36, look), 0, 0.03 * sin(_t * 0.7))
+	hips.z = -0.03 * look
+	gaze = Vector3(lerpf(-0.35, -0.18, look), 0.12 * sin(_t * 0.4) * (1.0 - look), 0.1 * look)
+	var at := to_local(plan.point)
+	reach(0, at + Vector3(0.075, 0.03, 0.03))
+	hands[1] = Vector3(-0.14, 0.05, 0.12)
+	elbows = Vector3(0.8, -0.4, -0.4)
+
+func _pose_water() -> void:
+	var at := to_local(plan.point)
+	var pour := smoothstep(0.6, 1.1, _t)
+	turn = Vector3(0.12, 0.1 * sin(_t * 1.3), 0)
+	gaze = Vector3(0.28, 0.08 * sin(_t * 1.3), 0.05)
+	reach(1, Vector3(-0.07 + 0.05 * sin(_t * 1.3), clampf(at.y + 0.12, 0.55, 0.85), minf(at.z - 0.16, 0.26)))
+	grip_turn = Vector3(0.62 * pour, 0, 0)
+	hands[0] = Vector3(0.155, 0.06, 0.05)
+	elbows = Vector3(0.9, -0.2, -0.4)
+
+func _pose_feed() -> void:
+	var at := to_local(plan.point)
+	_tiptoe(0.6)
+	turn.x = 0.1
+	gaze = Vector3(0.2, 0.1 * sin(_t * 0.9), 0.06)
+	var shake := 0.016 * sin(_t * 17.0) if fmod(_t, 2.4) < 1.3 else 0.0
+	reach(1, Vector3(-0.05, minf(at.y + 0.1, 0.99), minf(at.z - 0.05, 0.27)) + Vector3(0, shake, shake))
+	grip_turn = Vector3(2.0, 0, 0)
+	hands[0] = Vector3(0.12, 0.12, 0.17)
+
+## First the door or the buttons, then the drink.
+func _pose_drink(life: float) -> void:
+	if _t > 1.7:
+		_pose_coffee(life)
+		return
+	var at := to_local(plan.point)
+	turn.x = 0.16
+	gaze.x = 0.12
+	reach(1, Vector3(at.x, at.y, minf(at.z, 0.34)) + Vector3(0, 0.012 * sin(_t * 9.0), 0))
+
+func _pose_read(life: float) -> void:
+	hips.x = 0.016 * sin(life * 0.6)
+	gaze.y = 0.1 * sin(_t * 0.8)
+	_both_hands(Vector3(0, 0.235, 0.2))
+	hands[0] = Vector3(0.06, 0.2, 0.2)
+	if fmod(_t, 5.0) > 4.4: hands[0] = Vector3(-0.02, 0.29, 0.19)       # turns the page
+	hands[1] = Vector3(-0.1, 0.2, 0.2)
+
+func _pose_draw() -> void:
+	var think := smoothstep(5.0, 5.4, fmod(_t, 7.5))
+	var at := to_local(plan.point) + Vector3(0.12 * sin(_t * 1.1), 0.05 * sin(_t * 2.9) + 0.05 * sin(_t * 0.7), -0.09)
+	turn = Vector3(0.14 * (1.0 - think), 0.1, 0)
+	gaze = Vector3(lerpf(0.05, -0.05, think), 0.06 * sin(_t * 1.1), 0.12 * think)
+	if think > 0.5: hands[1] = Vector3(-0.03, 0.385, 0.18)
+	else: reach(1, at)
+	hands[0] = Vector3(0.155, 0.06, 0.05)
+	elbows = Vector3(0.8, -0.3, -0.4)
+
+func _pose_rally() -> void:
+	var table: Node = people.uses.model(plan.of)
+	var hit := Vector2.ZERO
+	if table and table.rally: hit = table.swing(plan.side)
+	# The ball comes to a new place every time. Shuffle there, then swing.
+	hips = Vector3(clampf(hit.y * plan.side + 0.22, -0.02, 0.4) * 0.45 - 0.05, STAND - 0.035 + 0.012 * absf(sin(_t * 6.0)), 0)
+	turn = Vector3(0.18, 0.3 - 0.55 * hit.x, 0)
+	gaze = Vector3(0.12, 0.0, 0)
+	for i in 2: feet[i] = Vector3((0.1 - 0.2 * i) + hips.x * 0.8, 0.02 * maxf(0.0, sin(_t * 6.0 + i * PI)), 0.02 - 0.05 * i)
+	hands[1] = Vector3(-0.25, 0.17, 0.02).lerp(Vector3(-0.1, 0.27, 0.24), hit.x)
+	hands[0] = Vector3(0.21, 0.2, 0.13)
+	elbows = Vector3(0.8, -0.6, -0.4)
+	grip_turn = Vector3(0.1, 0.35 - 0.6 * hit.x, 0)
+
+func _pose_juggle() -> void:
+	var tap := maxf(0.0, sin(_t * TAU / 0.55))
+	hips.x = 0.02 * sin(_t * 1.7)
+	turn.x = 0.05
+	gaze = Vector3(0.2 - 0.12 * tap, -0.12, 0)
+	hands[1] = Vector3(-0.09, 0.19 + 0.02 * tap, 0.22)
+	hands[0] = Vector3(0.17, 0.13, 0.08)
+	grip_turn = Vector3(1.45, 0, 0)
+	var table: Node = people.uses.model(plan.get("of", 0))
+	if table and _held == "paddle": table.juggle = grip.global_position + global_basis * Vector3(0, 0.03, 0.12)
+
+## Tells the duck everything. Around the middle it usually finds the mistake by itself.
+func _pose_explain(life: float) -> void:
+	var beat := sin(_t * 2.6)
+	hips.x = 0.018 * sin(life * 0.9)
+	if fmod(_t, 9.0) > 7.6:
+		_pose_cheer()
+		if not _done:
+			_done = true
+			var duck: Node = people.uses.model(plan.of)
+			if duck: duck.touch(1.0)
+		return
+	turn = Vector3(0.08, 0.1 * beat, 0)
+	gaze = Vector3(0.05 + 0.1 * maxf(0.0, sin(_t * 5.2)), 0.05 * beat, 0.07 * sin(_t * 1.3))
+	elbows = Vector3(0.8, -0.7, -0.2)
+	hands[0] = Vector3(0.17, 0.17 + 0.07 * maxf(0.0, beat), 0.17)
+	hands[1] = Vector3(-0.17, 0.17 + 0.07 * maxf(0.0, -beat), 0.17)
+	if fmod(_t, 9.0) < 1.4: hands[1] = Vector3(-0.04, 0.38, 0.17)
+
+func _pose_toss() -> void:
+	var throw := smoothstep(1.0, 1.25, _t)
+	hands[1] = Vector3(-0.15, 0.13, 0.02).lerp(Vector3(-0.1, 0.4, 0.24), throw)
+	turn.x = lerpf(-0.04, 0.12, throw)
+	gaze.x = 0.12
+	if _t > 1.2 and not _done:
+		_done = true
+		var pool: Node = people.uses.model(plan.of)
+		if pool: pool.toss(grip.global_position)
+	if _t > 1.9:
+		# Eyes on the water, hands together, thinking of uptime.
+		hands[0] = Vector3(0.03, 0.26, 0.17)
+		hands[1] = Vector3(-0.03, 0.26, 0.17)
+		gaze.x = 0.24
+		elbows = Vector3(0.6, -0.8, -0.2)
 
 ## Waves with the free hand, whatever else it is doing.
 func _pose_wave() -> void:

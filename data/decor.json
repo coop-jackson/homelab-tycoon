@@ -15,7 +15,7 @@
                       "blurb": "Half manuals, half dragons."},
     "robot_vacuum":  {"name": "Robot Vacuum", "size": [1, 1], "height": 0.55, "price": 140, "tier": 1, "comfort": 5, "watts": 5,
                       "blurb": "Dusty has a little house and a big job. The cat has opinions."},
-    "telescope":     {"name": "Telescope", "size": [1, 1], "height": 1.45, "price": 160, "tier": 1, "comfort": 6,
+    "telescope":     {"name": "Telescope", "size": [1, 1], "height": 1.6, "price": 160, "tier": 1, "comfort": 6,
                       "blurb": "For looking at stars, planets and other people's Wi-Fi lights."},
     "record_player": {"name": "Record Player", "size": [2, 1], "height": 1.0, "price": 190, "tier": 1, "comfort": 8, "watts": 12,
                       "blurb": "A sideboard full of records. No buffering since 1948."},
