@@ -71,6 +71,8 @@ func next() -> Variant:
 		"buy": return _buy(id)
 		"lease":
 			return _in_tab("offers", step) if sim.lease_offers.any(func(o): return sim.fits(o)) else null
+		"power":
+			return _in_tab("upgrades", step, "Power") if sim.money >= sim.energy.sources()[id].price else null
 		"plan":
 			return _in_tab("upgrades", step, "Internet") if sim.money >= sim.plan_price(int(id)) else null
 		"room":
@@ -215,5 +217,8 @@ func _matters(id: String) -> bool:
 		"demand": return sim.units.keys().any(func(s): return sim.units[s] * Content.services()[s].cap > sim.market(s) + 0.5)
 		"level": return Content.paths().keys().any(func(p): return sim.open_specialty(p) > 0)
 		"gpu": return sim.sums().own_gpu > 0.0
+		"prices": return ["hosting", "storage", "ai"].any(func(p): return sim.path_level(p) >= 2) and sim.open_specialty("hosting") == 0
+		"parts": return sim.fitted.is_empty() and sim.sums().types.get("mini_pc", 0) >= 3 and sim.money > 400.0
+		"clouds": return sim.own_power.has("panel") and sim.sky == "rain"
 		"front_desk": return sim.room >= 2 and not sim.staff.has("front_desk") and sim.lease_offers.size() >= 2
 	return false

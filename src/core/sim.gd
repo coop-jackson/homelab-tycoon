@@ -1356,7 +1356,7 @@ func stat(key: String) -> float:
 		"own_share": return energy.share() if energy.weather_power() + energy.steady_power() > 0.0 else 0.0
 		"power_share": return power_used() / maxf(1.0, power_max())
 		"parts": return fitted.size()
-		"stars": return critics.average() if reviews.size() >= 5 else 0.0
+		"stars": return critics.average() if reviews.size() >= Reviews.KEEP else 0.0
 		"rack_servers": return sums().rack_servers
 		"owned_mini_pc": return sums().types.get("mini_pc", 0)
 		"comfort": return sums().comfort

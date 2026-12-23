@@ -159,7 +159,7 @@ func set_roof(spots: Array[Transform3D], thing: int) -> void:
 	_roof_thing = thing
 
 func set_yard(x: float, z: float, y := NAN, turn := 0.0) -> void:
-	paint.begin(x, z, Vector2(1.3, 1.3), 2.4, turn, y)
+	paint.begin(x, z, Vector2(0.85, 0.85), 2.0, turn, y)
 	_yard_spot = paint.place
 	_yard_thing = paint.thing
 	paint.end()

@@ -137,6 +137,30 @@ screen is covered, then a slow look around, a card with everything that is new, 
 | `src/world/city_parts.gd`, `shaders/city.gdshader` | Houses, towers and trees for both. Every kind of shape is drawn in one go |
 | `src/world/stage.gd` | A 3D picture with its own light and weather |
 
+## Own power
+
+`src/core/energy.gd`, `data/power.json`. Every source has one number: its watts averaged over a year. That number raises the
+limit of the room and never changes, so a cloudy week cannot switch anything off. Sun and wind count for 35% without
+batteries and in full with enough of them. Season, weather and time of day only change how much of the bill is saved.
+What is left over is sold for a third of the price. Everything moves along to the next room.
+
+## Data sheets and parts
+
+`src/core/bench.gd`, `data/parts.json`. The data sheet is for reading. Parts change numbers, and they are bought once per
+model, so nobody opens forty servers by hand. They reward staying with one kind of machine.
+
+## Prices, loans and reviews
+
+Prices are set per line of business from level 2 on: low brings 40% more people for 20% less money, high the other way
+around. High is right when the lab is full, low when machines stand idle. Loans (`src/core/bank.gd`) are for people who
+want to move sooner: one at a time, sized by the income of the last days. Reviews (`src/core/reviews.gd`) say in plain
+words what the meters say in numbers.
+
+## Opening up step by step
+
+`data/steps.json` decides when a button or a meter appears. A new game shows money, cores, power and the shop. Nothing
+is ever taken away again.
+
 ## Staff
 
 People are hired once and paid daily. They live in `data/staff.json`.
@@ -259,5 +283,6 @@ Two things keep large labs fast. The rules keep totals over all hardware and cou
 | 0.4 | Seasons, nights, decor, photo album, guided first steps, more story chains, faster start | Done |
 | 0.5 | Room designs for all rooms | Done |
 | 0.6 | More clothes, some earned with awards, more activities, visitors, world map | Done |
-| 0.7 | Balance after real play, more late events | Next |
+| 0.7 | Calmer and simpler after real play, world outside, city map, own power, data sheets and parts, prices, loans | Done |
+| 0.8 | More late events, balance of the late game | Next |
 | 0.9 | Final balance, controller support, standalone Windows version | Planned |

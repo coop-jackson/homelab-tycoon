@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.7.0 (2026-12-23)
+
+Calmer
+- Far fewer problems, with quiet days after each one, and even more of them while time runs fast. "Things break" in the
+  settings goes from Rarely to Often, for every world on its own.
+- Fewer side gigs and lease offers, and they wait longer. Tenants only show up from the garage on.
+- At most two messages at a time.
+
+Simpler
+- Five big buttons instead of seven, and a new game starts with one. The others appear when they start to matter, and
+  your character says what they are for. So do the meters.
+- Side jobs and tenants share one page, Offers. One switch decides how many tenants you want: none, some or many.
+- Services show one line of business at a time. What you own but have not placed waits under Boxes in the shop.
+- Settings fit on one page.
+
+A world outside
+- Every room stands somewhere now: a house in a quiet street, a garage at the end of a cul-de-sac, a cellar under a park,
+  an office high above the city, a warehouse next to a railway, a data center between fields. With cars, buses, bikes,
+  people, dogs, a train, evening lights, rain, snow and falling leaves.
+- Drag with the right mouse button to spin and tilt the camera, hold Q or E, or use the round arrows on screen. What
+  would be in the way sinks into the ground.
+- The city map (M): buy the next place there and travel to it, in a taxi, a van or with a whole convoy. Then a look around
+  your new home and a list of everything that is new.
+- Day and night run at every speed, and the clock counts in whole hours.
+
+More to do
+- Your own power: solar panels, batteries, wind turbines, generators and more raise the power limit and lower the bill.
+  They follow sun, wind and season, and you can see all of it on the roof and in the yard.
+- A data sheet for every machine: processor, memory, drives, noise, year. Rest the mouse on a word to learn what it means.
+- 28 better parts, from more memory to extra GPUs. One purchase upgrades every machine of that kind.
+- Prices: low, fair or high for every line of business.
+- Customers write reviews, and they tell you what is wrong.
+- A bank with three sizes of loans.
+- An upgrade that launches new units by itself.
+
+
 ## 0.6.1 (2026-12-23)
 
 - Less noise late in the game: what your team repairs alone is one quiet card with progress bars, without alarm or messages.

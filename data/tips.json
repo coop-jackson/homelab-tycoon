@@ -5,11 +5,14 @@
   "customers":  "They like us! While everything works, more people hear about us.",
   "problem":    "Something broke. We can fix it for free, or pay and be done.",
   "network":    "Everything we sell shares one internet line. It is filling up.",
-  "power":      "All of this hangs on one outlet. Past 85% the breaker gets nervous.",
+  "power":      "All of this hangs on one outlet. Past 85% the breaker gets nervous. Panels on the roof would help. See Upgrades, Power.",
   "heat":       "Getting warm in here. If heat passes our cooling, everything slows down.",
   "full":       "No free spot left. A shelf or a mini rack makes room.",
   "demand":     "Everyone who wants this already has it. Time to offer something else.",
   "level":      "We leveled up! Now we get to pick what we are good at.",
   "gpu":        "A GPU! Artists and AI people pay well for one. It eats a lot of power.",
+  "prices":     "We can set our own prices now. High when we are full, low when we have room to spare.",
+  "parts":      "Click a computer to see what is inside. Better parts go into all of that kind at once.",
+  "clouds":     "Rainy day. The solar panels are taking a nap.",
   "front_desk": "So many offers to read. A front desk could sign tenants for us."
 }
