@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.8.0 (2026-12-23)
+
+Make it yours
+- 24 paintings to hang on any wall, wherever you like. Select one to move it or to put it away.
+- One of a kind: a gallery with paintings, chairs, stools, tables, lamps, vases, sculptures, planters and rugs that exist
+  only once. New ones every three days, or right away for a small fee. Some are rare, a few are masterpieces.
+- 15 new pieces of furniture: cactus, cable spool table, keycap stool, mushroom lamp, floppy disk table, moon lamp,
+  marble cat, donut tower, egg chair, bonsai, globe, grandfather clock (it shows the right time), cloud sofa, piano and a
+  golden server. And six rugs, which lie under everything else.
+- The decor shop shows large pictures.
+- People sit on the new chairs, play the piano and stop in front of paintings. The cat likes rugs.
+- Four new awards for collectors.
+
+Fewer words
+- Cards show a name, numbers and a button. Descriptions moved into the tooltips, headings lost their notes, and the city
+  map, the ride and the welcome have no instructions and remarks anymore. Reviews are stars, the text appears on hover.
+
+Late game
+- 17 new story events, some of them about loans, your own power and your reviews.
+- Better parts for late machines come in two or three stages.
+- Larger loans, and new prices for the warehouse, the data center and big power sources.
+
+Fixed
+- Things that need no power can be placed while the power limit is exceeded.
+
 ## 0.7.0 (2026-12-23)
 
 Calmer

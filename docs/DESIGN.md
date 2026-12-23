@@ -23,6 +23,9 @@ room, the next rack and a larger daily income.
 - **Five numbers run the lab:** cores, storage, network, power and heat, plus GPUs for one path.
 - **No dead ends.** Debt slows the player down but never ends the game. Gigs always bring in cash.
 - **Every problem has two answers:** pay now, or spend time.
+- **No filler.** A card shows a name, numbers and a button. It has a line of text only when that line helps to decide
+  (what it does, what is missing). Stories, jokes and explanations wait in the tooltip. No instructions on screen for
+  things that a mouse pointer over an object already shows.
 
 ## Resources
 
@@ -62,10 +65,21 @@ not send them away early, they stay at least half a minute.
 
 ## Decor and comfort
 
-Decor is furniture without room for hardware. Each piece brings comfort, repeats count half. Every 5 comfort
+Decor is furniture without room for hardware. Each piece brings comfort, repeats count half. Every 6 comfort
 make the player's own work and reputation growth 1% faster, up to 10%. It is never required. People and the cat
 use what they find: they sit, play, read, water plants, feed fish, and ride the robot vacuum.
 Items, numbers and texts are in `data/decor.json`.
+
+The shop has four shelves: furniture, paintings, rugs and "one of a kind".
+
+- **Paintings** are drawn by a shader: 20 motifs, 12 palettes, any number of variations. 24 of them have a fixed title.
+  They hang on any wall at any height. `wall_space.gd` reads the finished wall and keeps windows, shelves and pipes free.
+  Pictures hide together with their wall. Moving to another place puts them into the boxes.
+- **Rugs** lie under everything else and block nobody.
+- **One of a kind** is a gallery with four paintings and five pieces of furniture that never come back. It changes every
+  three days, or at once for a small fee. Most are plain, a quarter is rare, a few are masterpieces with gold in them.
+  Prices follow the room, so there is always something to want late in the game.
+- The name of a made thing holds everything about it ("art:10.390.5.l.2.1.3"), so a save only stores that name.
 
 ## Income paths
 
@@ -284,5 +298,5 @@ Two things keep large labs fast. The rules keep totals over all hardware and cou
 | 0.5 | Room designs for all rooms | Done |
 | 0.6 | More clothes, some earned with awards, more activities, visitors, world map | Done |
 | 0.7 | Calmer and simpler after real play, world outside, city map, own power, data sheets and parts, prices, loans | Done |
-| 0.8 | More late events, balance of the late game | Next |
-| 0.9 | Final balance, controller support, standalone Windows version | Planned |
+| 0.8 | Paintings, rugs, new furniture, gallery, fewer words, more late events, balance of the late game | Done |
+| 0.9 | Controller support, final balance | Next |

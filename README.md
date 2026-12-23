@@ -16,7 +16,7 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | W A S D | Pan |
 | Q, E (hold) | Spin the camera. The two round arrows on screen do the same |
 | Mouse wheel | Zoom |
-| R | Rotate furniture while placing |
+| R | Rotate furniture while placing. Paintings follow the mouse along the walls |
 | Enter | While placing hardware: put all of it into free spots |
 | F | Look at the selected object, or at the whole room |
 | X or Delete | Put the selected object in the inventory |
@@ -38,7 +38,8 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 
 - `Edit.bat` opens the project in Godot.
 - Prices, hardware, services, problems and achievements are plain text in `data/`.
-- Places on the city map, their addresses and what is said on moving day are in `data/city.json`.
+- Places on the city map, and how you travel there are in `data/city.json`.
+- Paintings (titles, colors, sizes) are in `data/art.json`, furniture and rugs in `data/decor.json`.
 - Clothes and colors for people are in `data/looks.json`, their lines in `data/chatter.json`.
 - `docs/CODE_GUIDE.md` explains what every folder and file does, and where to look for what.
 - `docs/DESIGN.md` holds the design and roadmap. `CHANGELOG.md` lists what changed.
