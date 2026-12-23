@@ -24,7 +24,9 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | 1, 2, 3 | Game speed |
 | F1 to F4 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon |
 | F5 to F8 | Interface: Floating Cards, Lab OS, Notebook, Slim Bar |
+| H | Hide or show the interface |
 | F11 | Full screen |
+| F12 | Save a picture to your Pictures folder |
 | Esc | Cancel placing, close panel, menu |
 
 The game saves every in-game day and when you quit. Each world is its own file in

@@ -107,5 +107,60 @@
   "quiet_night": {"title": "3 a.m.", "icon": "clock", "text": "Everything is green. The fans hum. You could sleep, or you could try that one idea.",
     "when": {"min_day": 8}, "choices": [
       {"text": "Try the idea", "effects": {"gamble": {"chance": 0.65, "win": {"buff": {"kind": "income", "path": "all", "mult": 1.15, "days": 5}}, "win_text": "It works. Everything pays 15% more for 5 days.", "lose": {"incident": "bad_update"}, "lose_text": "It was not a good idea."}}, "result": ""},
-      {"text": "Go to sleep", "effects": {"reputation": 2}, "result": "You dream of perfectly labelled cables."}]}
+      {"text": "Go to sleep", "effects": {"reputation": 2}, "result": "You dream of perfectly labelled cables."}]},
+  "coffee_crisis": {"title": "The coffee machine is broken", "icon": "triangle-alert", "text": "Productivity in the office has dropped to zero. Someone is drinking hot water and pretending.",
+    "when": {"min_tier": 4, "max_tier": 4}, "choices": [
+      {"text": "Buy a proper one for $90", "effects": {"money": -90, "buff": {"kind": "income", "path": "all", "mult": 1.1, "days": 6}}, "result": "Morale is through the roof. Everything pays 10% more for 6 days."},
+      {"text": "Fix it yourself", "effects": {"job": {"label": "Repair the coffee machine", "hours": 5}, "reputation": 2}, "result": "It works again. It also plays a small melody now."},
+      {"text": "Switch to tea", "effects": {"buff": {"kind": "income", "path": "all", "mult": 0.94, "days": 4}}, "result": "There is a petition. Income is down 6% for 4 days."}]},
+  "big_client_tour": {"title": "The tour", "icon": "users", "text": "A very important client wants to see where their data will live. They are wearing white shoes.",
+    "when": {"min_tier": 4, "min_reputation": 50}, "choices": [
+      {"text": "Clean everything first", "effects": {"job": {"label": "Deep clean for the tour", "hours": 10}, "reputation": 6, "buff": {"kind": "demand", "path": "hosting", "mult": 1.35, "days": 8}}, "result": "They took photos of your cable labels. Hosting demand is up 35% for 8 days."},
+      {"text": "Let them see it as it is", "effects": {"gamble": {"chance": 0.55, "win": {"reputation": 8}, "win_text": "\"Finally, an honest place,\" they say, and shake your hand.", "lose": {"reputation": -3}, "lose_text": "They stepped in something. It was the cat's fault."}}, "result": ""}]},
+  "poached": {"title": "Your people are popular", "icon": "handshake", "text": "A large company offers jobs to anyone who has ever touched one of your racks.",
+    "when": {"min_tier": 4}, "choices": [
+      {"text": "Give everyone a bonus: $160", "effects": {"money": -160, "reputation": 4}, "result": "They stay. Someone frames the offer letter as a joke."},
+      {"text": "Order pizza and talk", "effects": {"money": -20, "job": {"label": "An honest talk over pizza", "hours": 4}, "gamble": {"chance": 0.7, "win": {"reputation": 3}, "win_text": "It was never about the money. It was a little about the pizza.", "lose": {"buff": {"kind": "income", "path": "all", "mult": 0.92, "days": 6}}, "lose_text": "Two people leave anyway. Income is down 8% for 6 days."}}, "result": ""}]},
+  "movie_shoot": {"title": "Lights, camera, racks", "icon": "sparkles", "text": "A film crew wants your hall as the villain's lair. They promise not to touch anything. They always promise that.",
+    "when": {"min_tier": 5}, "choices": [
+      {"text": "Rent it out for $420", "effects": {"money": 420, "gamble": {"chance": 0.6, "win": {}, "win_text": "It goes well. The villain is very polite and asks about your cooling.", "lose": {"incident": "crash"}, "lose_text": "The villain leaned on a server. You keep the money, and the dent."}}, "result": ""},
+      {"text": "Only if you get a part", "effects": {"money": 200, "reputation": 6}, "result": "You play Technician Two. Your line is \"It's not DNS.\" It was DNS."},
+      {"text": "Decline", "effects": {}, "result": "They film in a parking garage instead."}]},
+  "forklift_rodeo": {"title": "Forklift championship", "icon": "package", "text": "The night shift has started a forklift league. There is a trophy. There is a scoreboard. There is a hole in the wall.",
+    "when": {"rooms": ["warehouse"]}, "choices": [
+      {"text": "Make it official and sponsor it: $80", "effects": {"money": -80, "reputation": 5}, "result": "The local news covers the final. You lose in the first round."},
+      {"text": "Shut it down", "effects": {"job": {"label": "Safety training", "hours": 5}}, "result": "Everyone learns about safety. The trophy vanishes."},
+      {"text": "Pretend not to know", "effects": {"gamble": {"chance": 0.5, "win": {"reputation": 2}, "win_text": "A champion is crowned. Nothing else is broken.", "lose": {"incident": "crash"}, "lose_text": "The final had a sudden and expensive ending."}}, "result": ""}]},
+  "solar_offer": {"title": "Sunny roof", "icon": "zap", "text": "A company wants to cover your roof with solar panels. They have a very shiny brochure.",
+    "when": {"min_tier": 5}, "choices": [
+      {"text": "Pay $300 for the panels", "effects": {"money": -300, "buff": {"kind": "power", "mult": 0.65, "days": 20}}, "result": "Power costs 35% less for 20 days, until autumn arrives."},
+      {"text": "Let them rent the roof", "effects": {"buff": {"kind": "cash", "amount": 12, "days": 15}}, "result": "A small rent arrives every day for 15 days."},
+      {"text": "Keep the roof for the pigeons", "effects": {"reputation": 1}, "result": "The pigeons do not say thank you."}]},
+  "undersea_cable": {"title": "A cable under the sea", "icon": "wifi", "text": "A group of companies is laying a new cable across the ocean. There is room for one more name on it.",
+    "when": {"min_tier": 5, "min_reputation": 60}, "choices": [
+      {"text": "Join for $500", "effects": {"money": -500, "buff": {"kind": "network", "mult": 1.5, "days": 25}, "reputation": 4}, "result": "Your network is 50% faster for 25 days. A shark is told to leave it alone."},
+      {"text": "Rent capacity later", "effects": {"buff": {"kind": "network", "mult": 1.15, "days": 10}, "money": -60}, "result": "Your network is 15% faster for 10 days."},
+      {"text": "You already have Wi-Fi", "effects": {}, "result": "The room goes quiet. Somebody writes that down."}]},
+  "government_letter": {"title": "A letter with a seal", "icon": "clipboard-list", "text": "A ministry wants to store its archives with you. The form has 214 pages. Page 9 asks for the form number.",
+    "when": {"min_tier": 5, "min_path": {"storage": 4}}, "choices": [
+      {"text": "Fill it in", "effects": {"job": {"label": "Fill in 214 pages", "hours": 16}, "buff": {"kind": "income", "path": "storage", "mult": 1.3, "days": 14}}, "result": "Approved, stamped, and stamped again. Storage pays 30% more for 14 days."},
+      {"text": "Hire someone for the paperwork: $180", "effects": {"money": -180, "buff": {"kind": "income", "path": "storage", "mult": 1.3, "days": 14}}, "result": "They enjoyed it. You try not to think about that. Storage pays 30% more for 14 days."},
+      {"text": "Recycle it", "effects": {"reputation": -2}, "result": "The next letter has a bigger seal."}]},
+  "model_escape": {"title": "The model said hello", "icon": "sparkles", "text": "One of the AI models on your hardware has started adding jokes to its reports. The customer is not sure how to feel. The jokes are good.",
+    "when": {"min_tier": 5, "min_path": {"ai": 4}}, "choices": [
+      {"text": "Help them turn it off", "effects": {"job": {"label": "Find the funny setting", "hours": 6}, "reputation": 5}, "result": "It was one checkbox. The last report ends with \"knock knock\"."},
+      {"text": "Suggest they keep it", "effects": {"gamble": {"chance": 0.6, "win": {"buff": {"kind": "demand", "path": "ai", "mult": 1.4, "days": 8}}, "win_text": "Suddenly everyone wants reports with jokes. AI demand is up 40% for 8 days.", "lose": {"reputation": -4}, "lose_text": "It told one to a lawyer."}}, "result": ""}]},
+  "old_friend_laptop": {"title": "An old friend", "icon": "cpu", "text": "In a box from the bedroom you find your first laptop. The lid is still cracked. It still turns on.",
+    "when": {"min_tier": 6, "once": true}, "choices": [
+      {"text": "Give it a rack of its own", "effects": {"item": "laptop", "reputation": 5, "buff": {"kind": "income", "path": "all", "mult": 1.15, "days": 10}}, "result": "It hosts one website, about birds. Everyone works a little harder. Everything pays 15% more for 10 days."},
+      {"text": "Give it to a kid with big plans", "effects": {"reputation": 12}, "result": "They ask how you started. You say: with this one."}]},
+  "rival_offer": {"title": "Sell everything?", "icon": "dollar-sign", "text": "A giant cloud company offers to buy your lab, your name and the cat. The number has a lot of zeros.",
+    "when": {"min_tier": 6, "min_reputation": 70}, "choices": [
+      {"text": "Laugh and post the letter online", "effects": {"reputation": 6, "buff": {"kind": "demand", "path": "all", "mult": 1.25, "days": 8}}, "result": "People love it. All demand is up 25% for 8 days."},
+      {"text": "Ask for one more zero", "effects": {"gamble": {"chance": 0.3, "win": {"money_scaled": 5}, "win_text": "They panic and pay you just to stop negotiating.", "lose_text": "They hang up. The cat was never for sale anyway."}}, "result": ""},
+      {"text": "Decline politely", "effects": {"reputation": 3}, "result": "You frame the letter and hang it next to the first dollar."}]},
+  "blackout_city": {"title": "The city goes dark", "icon": "zap", "text": "A storm has taken out half the grid. Your generators hum. The hospital down the road asks if you can spare some capacity.",
+    "when": {"min_tier": 6}, "choices": [
+      {"text": "Give them everything they need", "effects": {"job": {"label": "Help the hospital through the night", "hours": 12}, "reputation": 15}, "result": "Every screen stays on. In the morning there is a cake, and a very long card."},
+      {"text": "Help, and bill it later", "effects": {"money": 300, "reputation": 4, "job": {"label": "Help the hospital through the night", "hours": 12}}, "result": "They are grateful. The invoice is paid in small, quiet installments."}]}
 }

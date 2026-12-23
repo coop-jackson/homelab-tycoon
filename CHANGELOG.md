@@ -4,6 +4,8 @@
 
 - Office suite, warehouse and data center, each with its own interior.
 - New hardware for large sites, a staff team, five new problems, research upgrades, buying in bulk.
+- Twelve story events for the large rooms.
+- Hide the interface with H, save a picture with F12.
 - Specialties: pick one of two bonuses at levels 2, 4 and 6 of every income path.
 - New world screen: name your lab, choose the room design, light and interface. The choice is saved with the world.
 - Several saved worlds, with a list to load or remove them. The old save is kept as the first world.

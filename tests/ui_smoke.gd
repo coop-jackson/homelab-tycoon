@@ -202,7 +202,7 @@ func _run() -> void:
 	await frames(5)
 	check(main.hud._badges.has(lap), "broken device gets a badge")
 	check_sound("problem", "a problem is heard")
-	await press("Pay $")
+	await press("Pay $", main.hud._alerts)
 	check(sim.incidents.is_empty(), "paying from the alert card fixes it")
 	check_sound("fixed", "a repair is heard")
 	hush()
@@ -262,6 +262,11 @@ func _run() -> void:
 	for tab in ["shop", "inventory", "services", "leasing", "jobs", "upgrades", "awards", "finance", "inspect"]:
 		main.hud.open_tab(tab)
 		await frames(3)
+	main.hud.open_tab("upgrades")
+	await frames(3)
+	for part in ["Internet", "Staff", "Improve", "Rooms"]:
+		await press(part)
+		check(main.hud._drawer.upgrade_filter == part, "upgrades show " + part.to_lower())
 	main.hud.close_tab()
 	sim.story._ask("heat_wave")
 	await frames(3)
@@ -296,6 +301,7 @@ func _run() -> void:
 	main.sim.message.emit("From the new game", "bad")
 	await frames(3)
 	check_sound("error", "the new game is heard")
+	await _late_rooms(main.sim)
 	main.queue_free()
 	# The sound server needs a moment to let go of the files.
 	await create_timer(0.3).timeout
@@ -426,6 +432,11 @@ func _edge_cases(sim: Sim) -> void:
 	await key(KEY_ESCAPE)
 	check(w.mode == "" and not main.menu.visible, "escape while placing only cancels placing")
 	if main.menu.visible: await key(KEY_ESCAPE)
+
+	await key(KEY_H)
+	check(not hud.visible, "H hides the interface")
+	await key(KEY_ESCAPE)
+	check(hud.visible and not main.menu.visible, "escape brings it back")
 
 	# Changing the look from the pause menu keeps the world.
 	await key(KEY_ESCAPE)
@@ -608,6 +619,42 @@ func _edge_cases(sim: Sim) -> void:
 	grown = Performance.get_monitor(Performance.OBJECT_COUNT) - objects
 	check(absf(grown) < 200, "no objects pile up over new games (%d)" % grown)
 
+
+## Moves all the way to the data center and buys racks in bulk there.
+func _late_rooms(sim: Sim) -> void:
+	var w: Node = main.world
+	sim.money = 1.0e9
+	sim.story.state.next = 1.0e9
+	while not sim.next_room().is_empty():
+		sim.move_room()
+		await frames(3)
+		check(w._room_id == sim.room_data().id and w._walls.size() == 4, "room builds: " + w._room_id)
+		check(w.Cat.PERCHES.has(w._room_id), "the cat has a place in the " + w._room_id)
+	sim.money = 1.0e9
+	await frames(60)
+	await press("Shop")
+	await press("Racks")
+	await press("x5")
+	await press("5 for $700,000")
+	check(w.mode == "furniture" and sim.inventory.get("kit_compute", 0) == 5, "five ready-made racks bought at once")
+	for x in 3:
+		await click(on_screen(Vector3(6.5 + x, 0, 5.5)))
+	check(sim.stat("racks") == 3 and sim.devices.size() == 12, "ready-made racks land with everything in them")
+	await key(KEY_ESCAPE)
+	await click(on_screen(Vector3(7.5, 1.0, 5.9)))
+	check(w.selection.kind == "device", "a server inside the rack can be selected")
+	await press("Upgrades")
+	await press("Staff")
+	await press("Hire for $9,000")
+	check(sim.staff.has("technician") and find_button("Let go") != null, "hiring works from the panel")
+	main.hud.open_tab("finance")
+	await frames(5)
+	sim.staff_jobs.clear()
+	sim.start_incident("crash")
+	sim.advance(0.5)
+	main.hud.open_tab("jobs")
+	await frames(5)
+	check(sim.staff_jobs.size() == 1, "the technician starts on a problem")
 
 func new_world() -> void:
 	main.begin_new_world()
