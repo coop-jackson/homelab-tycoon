@@ -1,5 +1,6 @@
 extends RefCounted
-## The four art style drafts. Models are shared; a style changes color, light, shading and interface.
+## The first four art style drafts. The player chose "cozy"; MOODS below holds its variations.
+## Models are shared; a style changes color, light, shading and interface.
 ## Text colors in "ui" (text, muted, accent_text, good, bad) keep a contrast of 4.5 on both panel colors.
 
 const LIST := [
@@ -14,7 +15,7 @@ const LIST := [
 			"brick": "#b0705a", "mortar": "#8a5c4e", "wood": "#c08a55", "wood2": "#8f5f38", "metal": "#8c949c", "metal2": "#5d656e", "dark": "#33373f",
 			"darker": "#22252b", "plastic": "#e9e6df", "accent": "#e0734f", "accent2": "#3f8f8a", "fabric": "#4f7f8c", "fabric2": "#e8dcc6",
 			"leaf": "#5f9a52", "soil": "#5b4232", "cat": "#e39a4a", "paper": "#f3e9d2", "yellow": "#edb84a",
-			"led_ok": "#5dff9a", "led_busy": "#6fd0ff", "led_bad": "#ff4a3a", "screen_bg": "#12242a", "screen_ink": "#8dffc0", "sky": "#ffe3b0", "sky2": "#ff9f68", "rgb": "#ff8a5c"},
+			"led_ok": "#5dff9a", "led_busy": "#6fd0ff", "led_bad": "#ff4a3a", "screen_bg": "#12242a", "screen_ink": "#8dffc0", "sky": "#ffe3b0", "sky2": "#ff9f68", "far": "#a8705a", "fairy": "#ffd28a", "rgb": "#ff8a5c"},
 		"ui": {"panel": "#fbf6ec", "panel2": "#f0e6d3", "border": "#d9c7a6", "text": "#3b3330", "muted": "#71665c", "accent": "#bf5736", "accent_text": "#a74d2f", "on_accent": "#ffffff",
 			"meter": "#3f8f8a", "good": "#337445", "bad": "#b83b2b", "radius": 14, "border_w": 0, "shadow": 10, "font": "Nunito-SemiBold", "bold": "Nunito-ExtraBold", "size": 17}
 	},
@@ -65,8 +66,51 @@ const LIST := [
 	},
 ]
 
+## Moods of the cozy diorama. Each one lists only what differs from "cozy".
+const MOODS := [
+	{"id": "cozy", "name": "Golden Hour", "text": "Late sun through the window, dust in the air, lamp already on.",
+		"beam": 8.0, "beam_color": "#ffb866", "fog": 0.02, "motes": true, "fairy": true, "dof": 0.045, "vignette": 0.32, "gain": "#fffaf0", "saturation": 1.05,
+		"lamp_energy": 1.1, "sun_energy": 0.9},
+	{"id": "cozy_rain", "name": "Rainy Evening", "text": "Rain outside, warm lamps inside, and your LEDs doing their thing.",
+		"rain": true, "fairy": true, "dof": 0.045, "vignette": 0.42, "gain": "#f4f6ff", "saturation": 1.05, "window": 3, "glow": 0.9, "led": 4.0,
+		"bg_top": "#3d5266", "bg_bottom": "#1f2c3d", "base": "#26364a",
+		"sun": "#8fb0e0", "sun_energy": 0.32, "ambient": "#6f8fc0", "ambient_energy": 0.42, "lamp": "#ffa552", "lamp_energy": 2.7,
+		"colors": {"wall": "#d9c8b4", "wall2": "#cdb9a4", "trim": "#e6dccb", "sky": "#6d86a8", "sky2": "#2e3f5c", "far": "#1d2940", "fairy": "#ffc878", "screen_bg": "#0d1b24"},
+		"ui": {"panel": "#2a3646", "panel2": "#364658", "border": "#4a5d73", "text": "#f6ead8", "muted": "#b3bdc9", "accent": "#e8935a", "accent_text": "#f2ab78", "on_accent": "#2a1a10",
+			"meter": "#74b8b0", "good": "#8fd39b", "bad": "#ff9a85"}},
+	{"id": "cozy_morning", "name": "Fresh Morning", "text": "Pale wood, clean light and the first coffee.",
+		"beam": 5.0, "beam_color": "#fff0cc", "fog": 0.012, "motes": true, "dof": 0.04, "vignette": 0.14, "gain": "#ffffff", "saturation": 0.98,
+		"bg_top": "#d3e6df", "bg_bottom": "#a9cdc6", "base": "#a9c9c2",
+		"sun": "#fff6e6", "sun_energy": 1.05, "ambient": "#d3e2ee", "ambient_energy": 0.62, "lamp": "#ffe2b8", "lamp_energy": 0.5, "glow": 0.25,
+		"colors": {"wall": "#f0efe8", "wall2": "#e4ebe2", "trim": "#ffffff", "floor": "#dcb98d", "floor2": "#cda678", "wood": "#d9b385", "wood2": "#b98f62",
+			"fabric": "#8fb8a8", "fabric2": "#fbf4e8", "accent": "#ec8f78", "accent2": "#5fae9f", "yellow": "#f2c766", "brick": "#d9a08a", "mortar": "#c08a76", "concrete": "#cbc9c0", "concrete2": "#b8b6ad",
+			"sky": "#f4fbff", "sky2": "#a9daf0", "far": "#8dbb95"},
+		"ui": {"panel": "#ffffff", "panel2": "#eef4f0", "border": "#d5e2dc", "text": "#2f3d3a", "muted": "#5f706b", "accent": "#c4573f", "accent_text": "#a9462f", "on_accent": "#ffffff",
+			"meter": "#3f9183", "good": "#2c7a4b", "bad": "#b83b2b"}},
+	{"id": "cozy_clay", "name": "Clay Toybox", "text": "Everything looks shaped by hand, thumbprints included.",
+		"bevel": 3.2, "clay": 0.34, "roughness": 0.92, "dof": 0.06, "vignette": 0.2, "gain": "#fffaf6", "saturation": 1.08,
+		"bg_top": "#f0b9a0", "bg_bottom": "#dd9580", "base": "#d58d78",
+		"sun": "#fff0dc", "sun_energy": 1.3, "ambient": "#e6cfe0", "ambient_energy": 0.6, "lamp": "#ffc68a", "lamp_energy": 1.0, "glow": 0.3, "ssao": 3.0,
+		"colors": {"wall": "#8fc1b5", "wall2": "#85b8ac", "trim": "#fbeedd", "floor": "#e2a868", "floor2": "#d99a58", "wood": "#d98f55", "wood2": "#b86f42", "metal": "#a9b4c4", "metal2": "#7d8aa0",
+			"dark": "#4b4d68", "darker": "#383a54", "plastic": "#fff4e6", "fabric": "#e8735f", "fabric2": "#fff0dc", "accent": "#f0803f", "accent2": "#3f9fa0", "yellow": "#f6c244", "leaf": "#6fb35a",
+			"brick": "#d9806a", "mortar": "#c26d5a", "concrete": "#c9bfb8", "concrete2": "#b9aea7", "sky": "#ffeec2", "sky2": "#8fd0e6", "far": "#7fbf78"},
+		"ui": {"panel": "#fff6ec", "panel2": "#fbe3d0", "border": "#efc4a8", "text": "#4a3038", "muted": "#7d5c60", "accent": "#c0503a", "accent_text": "#a8432f", "on_accent": "#ffffff",
+			"meter": "#3f8f90", "good": "#35784a", "bad": "#b5342c", "radius": 20}},
+]
+
+static var _built := {}
+
 static func by_id(id: String) -> Dictionary:
+	if _built.is_empty():
+		for m in MOODS:
+			var s: Dictionary = LIST[0].duplicate(true)
+			for key in m:
+				if m[key] is Dictionary: s[key].merge(m[key], true)
+				else: s[key] = m[key]
+			_built[m.id] = s
+	if _built.has(id):
+		return _built[id]
 	for s in LIST:
 		if s.id == id:
 			return s
-	return LIST[0]
+	return _built["cozy"]
