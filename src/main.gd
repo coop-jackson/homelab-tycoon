@@ -105,7 +105,7 @@ func start_session(p_sim: Sim) -> void:
 	moving.attach()
 	_open_wardrobe(sim.achieved.keys())
 	sim.achievement_unlocked.connect(func(a): _open_wardrobe([a.id]))
-	world.cat_petted.connect(func(_at): audio.play("purr"))
+	world.cat_petted.connect(func(_at): audio.play(Pets.kind(sim.world.pet).sound))
 	world.touched.connect(audio.hover)
 	apply_look()
 	if sim.story.state.pending != "":

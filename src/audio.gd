@@ -19,17 +19,20 @@ var sim: Sim
 var hud: Node                ## src/ui/hud.gd
 
 var _mix: Dictionary
-var _sounds := {}            ## id -> AudioStream
+var _sounds := {}            ## id -> list of AudioStreams, one of them is played
+var _last := {}              ## id -> the one that was played last
 var _voices := []
 var _next_voice := 0
 var _ready_at := {}          ## id -> earliest time it may play again
 var _music := []             ## streams
 var _decks := []             ## two players, so one can fade out while the other fades in
-var _track := -1
+var _track := -1             ## place in _order
+var _order := []             ## all tracks, shuffled anew after every round
 var _track_left := 0.0
 var _hum: AudioStreamPlayer
 var _hum_level := 0.0
 var _rain: AudioStreamPlayer
+var _horn_left := 0.0        ## seconds until the next car horn
 var raining := false         ## set by main.gd from the current mood
 
 var _seen := {}              ## the lab as of the last look
@@ -44,6 +47,7 @@ var _daily_ready := 0
 
 func _ready() -> void:
 	_mix = Content.table("audio")
+	_horn_left = randf_range(_mix.horn_seconds[0], _mix.horn_seconds[1])
 	for channel in BUSES:
 		if AudioServer.get_bus_index(BUSES[channel]) < 0:
 			AudioServer.add_bus()
@@ -52,9 +56,8 @@ func _ready() -> void:
 		# Several effects at once must never crackle.
 		AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
 	for id in _mix.sounds:
-		var s := _load(id + ".wav")
-		if s:
-			_sounds[id] = s
+		var files: Array = _mix.sounds[id].get("files", [id]).map(func(f): return _load(f + ".wav")).filter(func(s): return s != null)
+		if not files.is_empty(): _sounds[id] = files
 	for i in VOICES:
 		_voices.append(_player("Effects"))
 	for file in _mix.music:
@@ -140,7 +143,10 @@ func play(id: String, extra_db := 0.0) -> void:
 		_next_voice = (_next_voice + 1) % VOICES
 	var p: AudioStreamPlayer = _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % VOICES
-	p.stream = _sounds[id]
+	var choice: Array = _sounds[id].filter(func(s): return s != _last.get(id)) if _sounds[id].size() > 1 else _sounds[id]
+	_last[id] = choice.pick_random()
+	p.stream = _last[id]
+	p.bus = m.get("bus", "Effects")
 	p.volume_db = m.db + extra_db
 	p.pitch_scale = 1.0 + randf_range(-m.pitch, m.pitch)
 	p.play()
@@ -153,7 +159,7 @@ func hover() -> void:
 ## Lets a long sound that is still playing fade away.
 func fade(id: String, seconds := 0.35) -> void:
 	for p in _voices:
-		if p.playing and p.stream == _sounds.get(id):
+		if p.playing and _sounds.get(id, []).has(p.stream):
 			var t := create_tween()
 			t.tween_property(p, "volume_db", -50.0, seconds)
 			t.tween_callback(p.stop)
@@ -179,6 +185,12 @@ func _process(delta: float) -> void:
 	_step_rain(delta)
 	if sim == null:
 		return
+	# About every ten minutes somebody outside is in a hurry.
+	if hud.is_visible_in_tree():
+		_horn_left -= delta
+		if _horn_left <= 0.0:
+			_horn_left = randf_range(_mix.horn_seconds[0], _mix.horn_seconds[1])
+			play("horn")
 	if _changed or not _events.is_empty() or sim.day() != _seen.day:
 		_changed = false
 		_react()
@@ -200,12 +212,20 @@ func _step_music(delta: float) -> void:
 	_track_left -= delta
 	if _track_left > 0.0:
 		return
-	_track = (_track + 1) % _music.size()
-	_track_left = _music[_track].get_length() * _mix.passes
+	_track += 1
+	if _track >= _order.size():
+		# A new round, which does not begin with the track that just played.
+		var before: Variant = _order[-1] if not _order.is_empty() else null
+		_order = range(_music.size())
+		_order.shuffle()
+		if _order.size() > 1 and _order[0] == before: _order.push_back(_order.pop_front())
+		_track = 0
+	var stream: AudioStream = _music[_order[_track]]
+	_track_left = stream.get_length() * _mix.passes
 	_decks.reverse()
 	var fresh: AudioStreamPlayer = _decks[0]
 	var old: AudioStreamPlayer = _decks[1]
-	fresh.stream = _music[_track]
+	fresh.stream = stream
 	fresh.volume_linear = 0.0
 	fresh.play()
 	# These curves keep the sum equally loud during the fade.

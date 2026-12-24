@@ -1,7 +1,8 @@
 {
 	"crossfade": 4.0,
 	"passes": 2,
-	"music": ["night_shift", "blinking_lights", "warm_racks"],
+	"music": ["night_shift", "blinking_lights", "warm_racks", "late_train", "green_lights", "sunday_patch", "north_window"],
+	"horn_seconds": [510, 690],
 	"ambience": {"file": "server_hum", "quiet_watts": 15, "loud_watts": 12000, "quiet_db": -20, "loud_db": 0},
 	"daily_cash": {"db": -9, "every": 12},
 	"sounds": {
@@ -20,7 +21,12 @@
 		"goal": {"db": -4.5, "pitch": 0.0, "gap": 0.6},
 		"level_up": {"db": -4.5, "pitch": 0.0, "gap": 0.6},
 		"story": {"db": -5, "pitch": 0.0, "gap": 1.0},
-		"purr": {"db": -3, "pitch": 0.04, "gap": 1.2},
+		"cat": {"files": ["cat_1", "cat_2", "cat_3"], "db": -8, "pitch": 0.05, "gap": 1.6},
+		"dog": {"files": ["dog_1", "dog_2", "dog_3"], "db": -8, "pitch": 0.05, "gap": 1.3},
+		"rabbit": {"files": ["rabbit_1", "rabbit_2", "rabbit_3"], "db": -8, "pitch": 0.05, "gap": 1.0},
+		"fox": {"files": ["fox_1", "fox_2", "fox_3"], "db": -10, "pitch": 0.05, "gap": 1.0},
+		"penguin": {"files": ["penguin_1", "penguin_2", "penguin_3"], "db": -10, "pitch": 0.05, "gap": 1.0},
+		"horn": {"files": ["horn_1", "horn_2", "horn_3"], "db": -17, "pitch": 0.02, "gap": 4.0, "bus": "Ambience"},
 		"error": {"db": -7, "pitch": 0.02, "gap": 0.25},
 		"room_move": {"db": -3, "pitch": 0.0, "gap": 1.0},
 		"ride": {"db": -7, "pitch": 0.0, "gap": 1.0},

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://uaetcrhmruaq"
-path="res://.godot/imported/purr.wav-31a47835179af41f67b3e1478e923dcf.sample"
+uid="uid://b2ff4jvy3ff4k"
+path="res://.godot/imported/fox_2.wav-691aa181f11c063e83ccd47233ff17c9.sample"
 
 [deps]
 
-source_file="res://assets/audio/purr.wav"
-dest_files=["res://.godot/imported/purr.wav-31a47835179af41f67b3e1478e923dcf.sample"]
+source_file="res://assets/audio/fox_2.wav"
+dest_files=["res://.godot/imported/fox_2.wav-691aa181f11c063e83ccd47233ff17c9.sample"]
 
 [params]
 

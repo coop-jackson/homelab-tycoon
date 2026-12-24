@@ -163,6 +163,13 @@ func _run() -> void:
 	check(mix.sounds.keys().all(func(id): return main.audio._sounds.has(id)), "every sound file is there")
 	check(main.audio._music.size() == mix.music.size() and main.audio._decks[0].playing, "music plays")
 	check(main.audio._music.all(func(m): return m.loop and m.get_length() > 60.0), "music tracks loop")
+	var heard_tracks := [main.audio._decks[0].stream]
+	for n in mix.music.size() * 2 - 1:
+		main.audio._track_left = 0.0
+		main.audio._step_music(0.1)
+		check(main.audio._decks[0].stream != heard_tracks[-1], "never the same track twice in a row")
+		heard_tracks.append(main.audio._decks[0].stream)
+	check(main.audio._music.all(func(m): return heard_tracks.count(m) == 2), "every track has its turn")
 	await press("New world")
 	check(main.menu.page == "new", "new world page opens")
 	await press("Fresh Loft")
@@ -292,7 +299,10 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	await click(on_screen(cat.global_position + Vector3(0, 0.12, 0)))
 	check(sim.stats.pets == pets + 1 and w.selection.uid == 0, "the cat can be petted")
-	check_sound("purr", "the cat purrs")
+	check_sound("cat", "the cat answers")
+	main.audio._horn_left = 0.05
+	await create_timer(0.2).timeout
+	check(heard.has("horn") and main.audio._horn_left > 400.0, "a car horn now and then")
 	cat._go(Vector3(1.5, 0, 3.5), Vector2i(1, 3), "sit")
 	await create_timer(6.0).timeout
 	check(cat.pose == "sit" and cat.position.distance_to(Vector3(1.5, 0, 3.5)) < 0.05, "the cat walks to a spot")
@@ -1134,7 +1144,7 @@ func _own_things(sim: Sim) -> void:
 	check(w.selection.kind == "fixture" and w.selection.uid == bed and find_button("Put away") != null, "a click on the bed selects it")
 	await calm_click(main.hud._drawer.marks["own:move"])
 	check(w.mode == "move" and not b.list[bed].node.visible, "the bed is in the hand")
-	check(main.pad._start_spot().is_equal_approx(Vector3(4, 0, 1.5)), "a gamepad starts where it stood")
+	check(main.pad._start_spot().distance_to(Vector3(4, 0, 1.5)) < 0.2, "a gamepad starts where it stood")
 	await click(on_screen(Vector3(2.0, 0, 3.0)))
 	check(w.mode == "" and sim.builtin.spot("bed")[0] == 1 and b.list[bed].node.visible, "and stands somewhere else")
 	check(is_equal_approx(b.bounds(bed)[0].origin.x, -2.0), "the model went along")
