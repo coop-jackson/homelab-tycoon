@@ -11,6 +11,7 @@ const Reviews := preload("res://src/core/reviews.gd")
 const Makers := preload("res://src/core/makers.gd")
 const Looks := preload("res://src/core/looks.gd")
 const Surfaces := preload("res://src/core/surfaces.gd")
+const Colors := preload("res://src/core/colors.gd")
 
 signal layout_changed          ## furniture, devices, room or online state changed
 signal economy_changed         ## services, leases, upgrades or offers changed
@@ -101,6 +102,8 @@ var energy := Energy.new(self)
 var bench := Bench.new(self)
 var bank := Bank.new(self)
 var critics := Reviews.new(self)
+var colors := Colors.new(self)
+var packed_looks := {}                    ## colors of furniture that waits in a box: type -> [[paint, strip], ...], see colors.gd
 var painter := Surfaces.new(self)
 var tempo := 1.0                          ## above 1 while time runs fast: story events and problems then leave more days in between
 var last_sale := {}                       ## {type, count, paid}, for undo_sale()
@@ -1112,6 +1115,7 @@ func place_furniture(type: String, x: int, y: int, rot: int) -> bool:
 	# A ready-made rack turns into a normal rack with devices in it.
 	var item: Dictionary = Content.furniture()[type]
 	var f := _add_furniture(item.get("becomes", type), x, y, rot)
+	if not item.has("becomes"): colors.unpack(f)
 	var slot := 0
 	for part in item.get("contains", []):
 		_install(part, f, slot)
@@ -1128,6 +1132,10 @@ func _add_furniture(type: String, x: int, y: int, rot: int) -> Dictionary:
 	furniture.append(f)
 	_forget()
 	return f
+
+## How many of a kind stand in the room.
+func owned_placed(type: String) -> int:
+	return furniture.filter(func(f): return f.type == type).size()
 
 func find_furniture(furniture_uid: int) -> Dictionary:
 	for f in furniture:
@@ -1153,6 +1161,7 @@ func store_furniture(furniture_uid: int) -> void:
 	for d in f.slots.duplicate():
 		if d != 0 and devices.has(d):
 			_remove_device(d)
+	colors.pack(f)
 	furniture.erase(f)
 	_forget()
 	_give(f.type)
@@ -1555,7 +1564,7 @@ func _check_progress(net: float) -> void:
 
 # --- Saving ---------------------------------------------------------------------------------------
 
-const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "surfaces", "painted", "gallery", "gallery_day", "units",
+const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "surfaces", "painted", "packed_looks", "gallery", "gallery_day", "units",
 	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "opened", "own_power", "fitted", "loan", "pricing", "reviews", "review_clock", "tenant_search", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
@@ -1673,6 +1682,7 @@ func from_save(data: Dictionary) -> bool:
 		for k in table:
 			table[k] = int(table[k])
 	painter.clean()
+	colors.clean()
 	stats.best_plan = maxi(int(stats.best_plan), internet)
 	tenant_search = int(tenant_search)
 	_needs = {}

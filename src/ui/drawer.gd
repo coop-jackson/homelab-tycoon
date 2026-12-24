@@ -8,6 +8,7 @@ const Looks := preload("res://src/core/looks.gd")
 const SpecSheet := preload("res://src/ui/spec_sheet.gd")
 const PowerPage := preload("res://src/ui/power_page.gd")
 const DecorPage := preload("res://src/ui/decor_page.gd")
+const Swatches := preload("res://src/ui/swatches.gd")
 
 const PATH_ICONS := {"hosting": "globe", "storage": "database", "ai": "sparkles", "leasing": "key-round"}
 const PATH_NEED := {"cores": "cpu", "tb": "hard-drive", "gpu": "gpu", "mbps": "wifi"}
@@ -957,6 +958,11 @@ func _tab_inspect() -> void:
 		body.add_child(_thumb(f.type, 150))
 		if info.has("does"): body.add_child(k.label(info.does, -1, "text", false, true))
 		body.add_child(_stat_chips(f.type))
+		var acts := k.row()
+		body.add_child(acts)
+		acts.add_child(k.button("Move", func(): hud.world.start_move(f.uid), "accent", "move", "Everything on it comes along"))
+		acts.add_child(k.button("Put away (X)", func(): sim.store_furniture(f.uid), "normal", "package", "It and everything on it goes to your boxes"))
+		Swatches.build(self, f)
 		var seen := {}
 		for slot in f.slots:
 			if slot != 0 and not seen.has(slot):
@@ -966,10 +972,6 @@ func _tab_inspect() -> void:
 				body.add_child(r)
 		if f.slots.size() > 0:
 			body.add_child(k.label("%d of %d slots free" % [f.slots.count(0), f.slots.size()], -2, "muted"))
-		var acts := k.row()
-		body.add_child(acts)
-		acts.add_child(k.button("Move", func(): hud.world.start_move(f.uid), "accent", "move", "Everything on it comes along"))
-		acts.add_child(k.button("Put away (X)", func(): sim.store_furniture(f.uid), "normal", "package", "It and everything on it goes to your boxes"))
 	elif sel.kind == "art" and not sim.find_art(sel.uid).is_empty():
 		var a := sim.find_art(sel.uid)
 		var info := Content.item(a.type)

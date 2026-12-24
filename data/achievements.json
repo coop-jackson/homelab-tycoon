@@ -50,5 +50,6 @@
   {"id": "first_picture", "name": "Something for the Wall", "text": "Hang up a painting.", "stat": "pictures_hung", "goal": 1, "reward": 20},
   {"id": "museum", "name": "Small Museum", "text": "Have 8 paintings on the walls at once.", "stat": "pictures_hung", "goal": 8, "reward": 300},
   {"id": "one_of_one", "name": "One of One", "text": "Buy 5 things that exist only once.", "stat": "uniques", "goal": 5, "reward": 500},
-  {"id": "masterpiece", "name": "Good Eye", "text": "Buy a masterpiece.", "stat": "masterpieces", "goal": 1, "reward": 1000}
+  {"id": "masterpiece", "name": "Good Eye", "text": "Buy a masterpiece.", "stat": "masterpieces", "goal": 1, "reward": 1000},
+  {"id": "designer", "name": "Color Coordinated", "text": "Give 6 pieces of furniture a color or a light strip.", "stat": "colored", "goal": 6, "reward": 100}
 ]

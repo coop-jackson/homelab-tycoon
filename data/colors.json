@@ -1,0 +1,28 @@
+{
+  "_help": "Colors and light strips for racks, desks and coolers. factor is the price as a part of what the thing itself costs. tier is the first room that offers it.",
+  "paint": {
+    "snow":     {"name": "Snow",      "factor": 0.1,  "tier": 1, "color": "#e9ebe8"},
+    "ink":      {"name": "Ink",       "factor": 0.1,  "tier": 1, "color": "#2b2f3a"},
+    "clay":     {"name": "Clay",      "factor": 0.1,  "tier": 1, "color": "#d9694b"},
+    "honey":    {"name": "Honey",     "factor": 0.1,  "tier": 1, "color": "#eab13f"},
+    "mint":     {"name": "Mint",      "factor": 0.1,  "tier": 1, "color": "#7fc4a4"},
+    "pine":     {"name": "Pine",      "factor": 0.1,  "tier": 1, "color": "#2f6b57"},
+    "sky":      {"name": "Sky",       "factor": 0.1,  "tier": 1, "color": "#6fa8d6"},
+    "lilac":    {"name": "Lilac",     "factor": 0.1,  "tier": 1, "color": "#a48fd0"},
+    "bubble":   {"name": "Bubblegum", "factor": 0.1,  "tier": 1, "color": "#ef8fb0"},
+    "walnut":   {"name": "Walnut",    "factor": 0.25, "tier": 2, "color": "#7a4f34", "second": "#66402a", "pattern": 7},
+    "copper":   {"name": "Copper",    "factor": 0.5,  "tier": 3, "color": "#d0815a", "rough": 0.3, "metal": 0.6},
+    "gold":     {"name": "Gold",      "factor": 2.0,  "tier": 4, "color": "#e6b23c", "rough": 0.24, "metal": 0.6}
+  },
+  "strip": {
+    "warm":     {"name": "Candle",    "factor": 0.1,  "tier": 1, "color": "#ffb45c"},
+    "white":    {"name": "Daylight",  "factor": 0.1,  "tier": 1, "color": "#dfe9ff"},
+    "red":      {"name": "Red Alert", "factor": 0.1,  "tier": 1, "color": "#ff4a3c"},
+    "green":    {"name": "All Good",  "factor": 0.1,  "tier": 1, "color": "#4dff8e"},
+    "teal":     {"name": "Lagoon",    "factor": 0.1,  "tier": 1, "color": "#2fe6e0"},
+    "blue":     {"name": "Deep Blue", "factor": 0.1,  "tier": 1, "color": "#3f7bff"},
+    "purple":   {"name": "Synthwave", "factor": 0.1,  "tier": 1, "color": "#a04dff"},
+    "pink":     {"name": "Neon Pink", "factor": 0.1,  "tier": 1, "color": "#ff4fb0"},
+    "rainbow":  {"name": "Rainbow",   "factor": 0.4,  "tier": 2, "color": "#ffffff", "rainbow": true}
+  }
+}

@@ -15,6 +15,7 @@ const Looks := preload("res://src/core/looks.gd")
 const Outside := preload("res://src/world/outside.gd")
 const PowerModels := preload("res://src/world/power_models.gd")
 const Pieces := preload("res://src/world/pieces.gd")
+const Dress := preload("res://src/world/dress.gd")
 const WallSpace := preload("res://src/world/wall_space.gd")
 const Glow := preload("res://src/world/glow.gd")
 
@@ -233,6 +234,7 @@ func refresh() -> void:
 			if n is Models.Decor: n.live(self)
 			_put(f.uid, n, sig, place, quiet)
 			_nodes[f.uid].spin = n.find_children("Spin*", "Node3D", true, false)
+		_dress(f)
 	var holders := {}
 	for f in sim.furniture:
 		holders[f.uid] = f
@@ -288,6 +290,16 @@ func _hang_pictures(alive: Dictionary, quiet: bool) -> void:
 			_art_nodes[uid].node.queue_free()
 			_art_nodes.erase(uid)
 
+## The color and the light of a rack or a desk.
+func _dress(f: Dictionary) -> void:
+	if not _nodes.has(f.uid): return
+	var look := [f.get("paint", ""), f.get("strip", "")]
+	if _trying.get("uid", 0) == f.uid: look[0 if _trying.part == "paint" else 1] = _trying.id
+	if sim.lab_down(): look[1] = ""
+	if _nodes[f.uid].get("look", ["", ""]) == look: return
+	_nodes[f.uid].look = look
+	Dress.apply(kit, _nodes[f.uid].node, f.type, look[0], look[1])
+
 ## Wallpaper and floor. Only their materials change, so everything else stays as it is.
 func _paint() -> void:
 	for part in kit.skin:
@@ -296,15 +308,19 @@ func _paint() -> void:
 		_skin_shown[part] = id
 		Rooms.dress(kit.skin[part], kit, _room_id, part, id)
 
-## Shows a wallpaper or a floor for a moment. It goes away by itself when nobody asks for it again, so nothing can get stuck.
-func try_on(part: String, id: String) -> void:
-	_trying = {"part": part, "id": id, "until": Time.get_ticks_msec() + 500}
-	_paint()
+## Shows a wallpaper, a floor, or the color of something (uid) for a moment. It goes away by itself when nobody asks for it again, so nothing can get stuck.
+func try_on(part: String, id: String, uid := 0) -> void:
+	if _trying.get("uid", uid) != uid: stop_trying()
+	_trying = {"part": part, "id": id, "uid": uid, "until": Time.get_ticks_msec() + 500}
+	if uid == 0: _paint()
+	elif not sim.find_furniture(uid).is_empty(): _dress(sim.find_furniture(uid))
 
 func stop_trying() -> void:
 	if _trying.is_empty(): return
+	var f := sim.find_furniture(_trying.uid)
 	_trying = {}
 	_paint()
+	if not f.is_empty(): _dress(f)
 
 func _wall(id: String) -> Dictionary:
 	for w in _walls:
@@ -795,6 +811,7 @@ func start_move(uid: int) -> void:
 	place_type = f.type
 	place_rot = f.get("rot", 0)
 	_ghost = Pieces.painting(kit, f.type) if Content.is_art(f.type) else Models.build_furniture(kit, f.type)
+	if f.has("paint") or f.has("strip"): Dress.apply(kit, _ghost, f.type, f.get("paint", ""), f.get("strip", ""))
 	if _art_nodes.has(uid): _art_nodes[uid].node.visible = false
 	_ghost.visible = false
 	_overlay.add_child(_ghost)

@@ -99,6 +99,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `reviews.gd` | What customers write about the lab |
 | `content.gd` | Reads the files in `data/` and hands them out |
 | `surfaces.gd` | Wallpaper, wall paint and floors: what is owned, and what each room shows |
+| `colors.gd` | The color and the light strip of racks, desks and coolers |
 | `makers.gd` | Paintings and unique furniture: turns a short code into a thing with a name, a maker and a price |
 | `looks.gd` | What a person can look like, and random people |
 | `worlds.gd` | The list of saved worlds and their backups |
@@ -111,6 +112,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 |---|---|
 | `world.gd` | The 3D view: builds the lab from the rules, moves the camera, turns clicks into placing and selecting |
 | `glow.gd` | The light around the thing under the mouse, the selected one, and what is being placed. Also lets them move a little |
+| `dress.gd` | Puts those colors and light strips on the finished shapes |
 | `kit.gd` | Building blocks for models: boxes, cylinders, materials, screens |
 | `sculpt.gd` | Building blocks for round and colorful shapes, used for people and decor |
 | `models.gd` | Every computer, shelf and rack |
@@ -150,6 +152,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `drawer.gd` | The side panel with all its pages: Shop, Services, Offers, Upgrades, Finances, Awards |
 | `spec_sheet.gd` | The data sheet of a machine and its better parts |
 | `decor_page.gd` | The decor section of the shop: furniture, paintings, rugs, one of a kind |
+| `swatches.gd` | The dots for color and light on the page of a selected thing |
 | `surface_page.gd` | Walls and floors in the decor section, held up against the room while the mouse is over them |
 | `power_page.gd` | The page about power: grid, solar panels, batteries |
 | `menu.gd` | Title screen, pause menu, list of worlds, new world, album |
@@ -183,6 +186,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `power.json` | Solar panels, turbines, generators and batteries |
 | `furniture.json` | Desks, racks, fans, air conditioning |
 | `decor.json` | Decor and how much comfort it gives |
+| `colors.json` | Colors and light strips for furniture |
 | `surfaces.json` | Walls and floors: colors, pattern, price |
 | `art.json` | Paintings with their titles, colors, sizes, and the words for names in the gallery |
 | `services.json` | What you can sell: services, leases and gigs, with prices and demand |
@@ -217,6 +221,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `wallpaper.gdshaderinc` | How the wallpapers and floors from the shop are drawn |
 | `outside.gdshader`, `outside_glow.gdshader`, `outside_puff.gdshader` | The world outside: walls and grass, light at night, smoke and leaves |
 | `person.gdshader` | Skin, hair and clothes |
+| `strip.gdshader` | Light strips on furniture |
 | `screen.gdshader` | Computer screens |
 | `led.gdshader` | Blinking lights |
 | `art.gdshaderinc` | How the 20 kinds of paintings are drawn |

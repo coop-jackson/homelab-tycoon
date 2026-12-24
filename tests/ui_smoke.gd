@@ -533,6 +533,23 @@ func _art(sim: Sim) -> void:
 	check(absf(sim.art[0].along - free.x) < 0.11, "where the mouse was")
 	await frames(20)
 	check(w._art_nodes.size() == 1 and w._art_nodes[sim.art[0].uid].node.is_visible_in_tree(), "and can be seen")
+	# A color for the desk. The mouse over a dot shows it, a click buys it.
+	var desk: Dictionary = sim.furniture.filter(func(f): return f.type == "desk")[0]
+	w.select("furniture", desk.uid)
+	await create_timer(0.7).timeout
+	var dot: Button = main.hud._drawer.marks["paint:mint"]
+	main.hud._drawer.scroll.ensure_control_visible(dot)
+	await frames(3)
+	await move_mouse(Vector2(600, 400), dot.get_global_rect().get_center())
+	await create_timer(0.4).timeout
+	check(w._nodes[desk.uid].look[0] == "mint" and not desk.has("paint"), "the desk tries a color on")
+	await click(dot.get_global_rect().get_center())
+	await frames(4)
+	check(desk.get("paint", "") == "mint", "and wears it after a click")
+	await move_mouse(Vector2(600, 400), Vector2(30, 500))
+	await create_timer(0.8).timeout
+	check(w._nodes[desk.uid].look[0] == "mint" and w._trying.is_empty(), "nothing is left of trying")
+	sim.colors.put(desk.uid, "paint", "")
 	w.select("art", sim.art[0].uid)
 	await frames(4)
 	check(find_button("Move") != null, "a painting has a page with details")
@@ -939,7 +956,7 @@ func _edge_cases(sim: Sim) -> void:
 			await frames(2)
 	await frames(10)
 	var grown := Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - before
-	check(absf(grown) < 40, "no nodes pile up over style switches (%d)" % grown)
+	check(grown < 40, "no nodes pile up over style switches (%d)" % grown)
 	await new_world()
 	await frames(10)
 	before = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)

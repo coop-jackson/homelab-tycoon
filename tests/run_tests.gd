@@ -313,6 +313,7 @@ func _init() -> void:
 	_late_game_tests()
 	_edge_tests()
 	_art_tests()
+	_color_tests()
 	_surface_tests()
 	_comfort_tests()
 	_outside_tests()
@@ -1175,6 +1176,44 @@ func _surface_tests() -> void:
 	# Every room is a new start, and what was bought comes along.
 	s.move_room()
 	check(s.painter.used("wall") == "" and s.painter.owns("sage") and s.painter.use("sage") and s.painted.bedroom.floor == "cork", "a new room has its own walls")
+
+## Colors and light strips on racks and desks.
+func _color_tests() -> void:
+	for part in Sim.Colors.PARTS:
+		for id in Sim.Colors.all(part):
+			var c: Dictionary = Sim.Colors.all(part)[id]
+			check(c.has_all(["name", "factor", "tier", "color"]) and Color.html_is_valid(c.color), "color is complete: " + id)
+	var s := fresh()
+	s.money = 100.0
+	var desk: Dictionary = s.furniture.filter(func(f): return f.type == "desk")[0]
+	check(s.colors.put(desk.uid, "paint", "mint") and desk.paint == "mint" and is_equal_approx(s.money, 90.0), "a desk gets a color for a tenth of its price")
+	check(not s.colors.put(desk.uid, "paint", "mint") and not s.colors.put(desk.uid, "paint", "gold") and not s.colors.put(desk.uid, "paint", "plaid") and is_equal_approx(s.money, 90.0), "no paying twice, and nothing that is not for sale here")
+	check(s.colors.put(desk.uid, "strip", "blue") and not Sim.Colors.fits("fan", "strip") and Sim.Colors.fits("fan", "paint") and not Sim.Colors.fits("beanbag", "paint"), "racks and desks shine, fans do not, decor keeps its own colors")
+	var copy := Sim.new(8)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.find_furniture(desk.uid).get("paint", "") == "mint" and copy.find_furniture(desk.uid).get("strip", "") == "blue", "colors are saved")
+	var odd: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	for f in odd.furniture: f.paint = "plaid"
+	copy = Sim.new(8)
+	check(copy.from_save(odd) and not copy.furniture[0].has("paint"), "an unknown color is no reason to refuse a save")
+	s.store_furniture(desk.uid)
+	copy = Sim.new(8)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.packed_looks.has("desk"), "a colored desk stays colored in its box")
+	var placed := false
+	for x in 5:
+		for y in 4: placed = placed or s.place_furniture("desk", x, y, 0)
+	check(placed and s.furniture[-1].get("paint", "") == "mint" and s.packed_looks.is_empty(), "and when it comes out again")
+	s.money = 1000.0
+	s.inventory.shelf = 2
+	for x in 5:
+		for y in 4:
+			if s.inventory.get("shelf", 0) > 0: s.place_furniture("shelf", x, y, 0)
+	var shelves := s.furniture.filter(func(f): return f.type == "shelf")
+	check(shelves.size() == 2 and s.colors.others(shelves[0]).is_empty(), "two shelves look the same at first")
+	s.colors.put(shelves[0].uid, "paint", "clay")
+	var before := s.money
+	check(s.colors.others(shelves[0]).size() == 1 and s.colors.match_others(shelves[0].uid) and shelves[1].paint == "clay" and s.money == before - Sim.Colors.price("shelf", "paint", "clay"), "all of a kind get the same look with one click")
+	before = s.money
+	check(s.colors.put(shelves[1].uid, "paint", "") and s.money == before and not shelves[1].has("paint"), "the original look is free")
 
 func _outside_tests() -> void:
 	for room in Content.rooms():

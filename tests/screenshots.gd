@@ -8,6 +8,7 @@ extends SceneTree
 ## pick=mini_pc selects a machine, sheet=mini_pc opens its data sheet in the shop, own=panel*3;battery*1 gives own power, loan=1 or 2, reviews=4.
 ## map=1 opens the city map, map=garage with that card, map=world with the offices in other cities. owned=1 buys the next place first.
 ## trip=0.1,0.5,0.9 shows moments of the ride to the next place, trip=end the welcome there.
+## paint=full_rack:gold+rainbow:mint+pink;desk:snow colors furniture, one look after the other. choose=desk selects that one.
 ## look=3 selects one of the paintings from art=1 and goes close.
 ## art=1 hangs paintings on every wall and brings in rugs and pieces of which there is only one. shelf=paintings opens that part of the decor shop, scroll=500 goes further down.
 ## wall=stars floor=lawn put a wallpaper and a floor into the room, and walls=stars,fern+cork,bricks makes one picture of each.
@@ -56,6 +57,19 @@ func _run() -> void:
 		main.set_look(look.get_slice(":", 0))
 		for tab in args.tab.split(","):
 			for id in ["osaka", "reykjavik", "sao_paulo", "singapore"].slice(0, int(args.get("sites", "0"))): sim.sites[id] = true
+			if args.has("paint"):
+				for entry in args.paint.split(";"):
+					var want: PackedStringArray = entry.split(":")
+					var nth := 0
+					for f in sim.furniture:
+						if f.type != want[0]: continue
+						var looks: PackedStringArray = want[1 + nth % (want.size() - 1)].split("+")
+						if looks[0] != "": f.paint = looks[0]
+						if looks.size() > 1: f.strip = looks[1]
+						nth += 1
+				sim.layout_changed.emit()
+			if args.has("choose"):
+				main.world.select("furniture", sim.furniture.filter(func(f): return f.type == args.choose)[0].uid)
 			if args.has("pick"):
 				for d in sim.devices.values():
 					if d.type == args.pick: main.world.select("device", d.uid)
