@@ -33,6 +33,7 @@ static func _one(r: RandomNumberGenerator, list: Array) -> Variant: return list[
 static func _art(type: String) -> Dictionary:
 	var p := type.trim_prefix("art:").split(".")
 	if p[0] == "photo": return _photo(p)
+	if p[0] == "neon": return _neon(p)
 	if p.size() < 5 or not data().sizes.has(p[3]) or not int(p[0]) in range(STYLES) or not int(p[2]) in range(data().palettes.size()): return {}
 	var size: Dictionary = data().sizes[p[3]]
 	var out := {"art": true, "style": int(p[0]), "seed": float(p[1]) / 10.0, "pal": int(p[2]), "w": size.w, "h": size.h, "size_name": size.name, "frame": clampi(int(p[4]), 0, 4), "tier": 1, "slots": 0, "form": "art"}
@@ -56,6 +57,17 @@ static func _photo(p: PackedStringArray) -> Dictionary:
 	var size: Dictionary = data().photo
 	return {"art": true, "photo": "picture-%03d.jpg" % int(p[1]), "name": "Day %d" % int(p[2]), "by": "Your album", "blurb": "You were there.", "price": float(size.price), "comfort": int(size.comfort),
 		"w": size.w, "h": size.h, "frame": 1, "one": true, "tier": 1, "slots": 0, "form": "art"}
+
+## A neon sign with the words of the player: "art:neon.pink.48656c6c6f". The words are written as numbers, so they can hold anything.
+static func _neon(p: PackedStringArray) -> Dictionary:
+	if p.size() != 3 or not p[2].is_valid_hex_number(): return {}
+	var words := p[2].hex_decode().get_string_from_utf8()
+	if words == "" or words.length() > data().neon.most: return {}
+	return {"art": true, "neon": p[1], "words": words, "name": words, "by": "Neon sign", "blurb": "Your words.", "price": float(data().neon.price), "comfort": int(data().neon.comfort),
+		"w": 0.24 + words.length() * 0.145, "h": 0.36, "frame": 4, "one": true, "tier": 1, "slots": 0, "form": "art"}
+
+static func neon(words: String, color: String) -> String:
+	return "art:neon.%s.%s" % [color, words.strip_edges().left(int(data().neon.most)).to_utf8_buffer().hex_encode()]
 
 static func _piece(type: String) -> Dictionary:
 	var p := type.trim_prefix("piece:").split(".")

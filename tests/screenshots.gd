@@ -9,6 +9,7 @@ extends SceneTree
 ## map=1 opens the city map, map=garage with that card, map=world with the offices in other cities. owned=1 buys the next place first.
 ## trip=0.1,0.5,0.9 shows moments of the ride to the next place, trip=end the welcome there.
 ## paint=full_rack:gold+rainbow:mint+pink;desk:snow colors furniture, one look after the other. choose=desk selects that one.
+## neon=z1:0:1.6:pink:HELLO_HOME;x1:... hangs signs: wall, place along it, height, color, words.
 ## look=3 selects one of the paintings from art=1 and goes close.
 ## art=1 hangs paintings on every wall and brings in rugs and pieces of which there is only one. shelf=paintings opens that part of the decor shop, scroll=500 goes further down.
 ## wall=stars floor=lawn put a wallpaper and a floor into the room, and walls=stars,fern+cork,bricks makes one picture of each.
@@ -78,6 +79,12 @@ func _run() -> void:
 				if args.loan == "2": sim.bank.take(1)
 			for source in args.get("own", "").split(";", false): sim.own_power[source.get_slice("*", 0)] = int(source.get_slice("*", 1))
 			if args.has("own"): sim.layout_changed.emit()
+			if args.has("neon"):
+				for sign in args.neon.split(";"):
+					var at: PackedStringArray = sign.split(":")       # wall:along:up:color:words
+					var type: String = load("res://src/core/makers.gd").neon(at[4].replace("_", " "), at[3])
+					sim.inventory[type] = 1
+					print(at[4], " hangs: ", sim.hang(type, at[0], float(at[1]), float(at[2])))
 			if args.has("art") and sim.art.is_empty(): hang_art(main, sim, int(args.art))
 			for part in ["wall", "floor"]:
 				if args.has(part): sim.surfaces[args[part]] = true; sim.painter.use(args[part])

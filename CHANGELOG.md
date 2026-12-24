@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1 (2026-12-23)
+
+- Colors and light strips: racks, desks, shelves and coolers come in 12 colors, racks, desks and shelves also with a strip
+  of light in 9 colors, up to a moving rainbow. Select one and rest the mouse on a dot to try it on. One click gives the
+  same look to all of a kind. Things keep their color in the box.
+- Neon signs with your own words, in the art section of the decor shop.
+- Move and Put away are at the top of the page of a rack, above the list of what is in it.
+- One new award.
+
 ## 0.9.0 (2026-12-23)
 
 Make it yours

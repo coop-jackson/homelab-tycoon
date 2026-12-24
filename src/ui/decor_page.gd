@@ -7,6 +7,7 @@ const Content := preload("res://src/core/content.gd")
 const Makers := preload("res://src/core/makers.gd")
 const Album := preload("res://src/core/album.gd")
 const Pieces := preload("res://src/world/pieces.gd")
+const Swatches := preload("res://src/ui/swatches.gd")
 const SurfacePage := preload("res://src/ui/surface_page.gd")
 const FULL := "No free floor space"
 const FLAT := preload("res://shaders/art_flat.gdshader")
@@ -28,7 +29,9 @@ static func build(drawer: Control) -> void:
 	var sim: Sim = drawer.hud.sim
 	var types := []
 	match drawer.decor_filter:
-		"paintings": types = Makers.data().collection.map(func(c): return "art:" + c.id)
+		"paintings":
+			_neon(drawer)
+			types = Makers.data().collection.map(func(c): return "art:" + c.id)
 		"unique":
 			_gallery_head(drawer)
 			types = sim.gallery
@@ -45,6 +48,51 @@ static func build(drawer: Control) -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	drawer.body.add_child(grid)
 	for type in open + types.filter(func(t): return not open.has(t)): _cell(drawer, grid, type, full)
+
+## A neon sign with your own words. What is typed already has its color.
+static func _neon(drawer: Control) -> void:
+	var k: RefCounted = drawer.k
+	var sim: Sim = drawer.hud.sim
+	var plan: Dictionary = drawer.neon
+	var tones: Dictionary = Swatches.Colors.all("strip")
+	var card: Control = drawer._card()
+	var edit: LineEdit = k.line_edit(plan.words)
+	edit.placeholder_text = str(sim.world.name).left(int(Makers.data().neon.most))
+	edit.max_length = int(Makers.data().neon.most)
+	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edit.add_theme_font_size_override("font_size", 22)
+	for state in ["normal", "focus"]: (edit.get_theme_stylebox(state) as StyleBoxFlat).bg_color = Color("#1d2030")
+	var tint := func():
+		var tone := Color(tones[plan.color].color)
+		edit.add_theme_color_override("font_color", tone.lightened(0.2))
+		edit.add_theme_color_override("caret_color", tone)
+		edit.add_theme_color_override("font_placeholder_color", Color(tone, 0.55))
+	tint.call()
+	card.add_child(edit)
+	var bottom: Control = k.row(4)
+	card.add_child(bottom)
+	for id in tones:
+		if sim.colors.unlocked("strip", id): bottom.add_child(Swatches.dot(k, tones[id], plan.color == id, func(): plan.color = id; drawer.rebuild()))
+	bottom.add_child(k.gap())
+	var order := func():
+		var words: String = edit.text if edit.text.strip_edges() != "" else edit.placeholder_text
+		if sim.money < Makers.data().neon.price: return
+		drawer.get_viewport().gui_release_focus()
+		plan.words = ""
+		drawer.hud.buy(Makers.neon(words, plan.color))
+	var b: Button = k.button("$" + Sim.commas(Makers.data().neon.price), order, "accent")
+	drawer._afford(b, Makers.data().neon.price)
+	drawer.marks["neon"] = b
+	drawer.marks["neon words"] = edit
+	bottom.add_child(b)
+	edit.text_changed.connect(func(t: String): plan.words = t)
+	edit.text_submitted.connect(func(_t): order.call())
+	# The page may be built again while somebody is typing.
+	edit.focus_entered.connect(func(): plan.typing = true)
+	edit.focus_exited.connect(func(): if edit.is_inside_tree(): plan.typing = false)
+	if plan.typing:
+		edit.grab_focus.call_deferred()
+		edit.caret_column = plan.words.length()
 
 ## When the next things arrive, and a way to see others right now.
 static func _gallery_head(drawer: Control) -> void:
@@ -108,6 +156,15 @@ static func picture(drawer: Control, type: String, most: Vector2) -> Control:
 	var a := Content.item(type)
 	var kit: RefCounted = drawer.hud.world.kit
 	var real := Vector2(a.w, a.h)
+	if a.has("neon"):
+		var sign: PanelContainer = drawer.k.panel("panel2", 10, 8)
+		(sign.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("#1d2030")
+		sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var words: Label = drawer.k.label(a.words, 0 if most.x > 160 else -2, "text", true)
+		words.add_theme_font_size_override("font_size", int(clampf(most.x * 1.3 / maxf(a.words.length(), 3.0), 7.0, 30.0)))
+		words.add_theme_color_override("font_color", Color(Swatches.Colors.all("strip").get(a.neon, {"color": "#ffffff"}).color).lightened(0.2))
+		sign.add_child(words)
+		return sign
 	var px := minf(most.x / real.x, most.y / real.y) * clampf(sqrt(maxf(real.x, real.y) / 1.25), 0.72, 1.0)
 	var rim: float = roundf(maxf([0.03, 0.05, 0.075, 0.035, 0.0][a.frame] * px, 0.0 if a.frame == 4 else 3.0))
 	var frame := ColorRect.new()

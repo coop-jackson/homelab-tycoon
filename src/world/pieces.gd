@@ -3,6 +3,7 @@ extends RefCounted
 ## number (see makers.gd): the number picks legs, shapes and colors here, so it looks the same every time.
 ## Fronts face +z. Called from decor_models.gd.
 
+const Dress := preload("res://src/world/dress.gd")
 const Kit := preload("res://src/world/kit.gd")
 const Sculpt := preload("res://src/world/sculpt.gd")
 const Shapes := preload("res://src/world/decor_models.gd")
@@ -88,6 +89,7 @@ static func colors(pal: int) -> PackedColorArray:
 
 ## A framed picture. The back is at z = 0, the middle at the origin.
 static func painting(k: Kit, type: String) -> Node3D:
+	if Content.item(type).has("neon"): return _neon(k, type)
 	return k.model("painting|%s|%s" % [type, Album.open_world if type.begins_with("art:photo") else ""], func(n: Node3D):
 		var a: Dictionary = Content.item(type)
 		var w: float = a.w
@@ -113,6 +115,23 @@ static func painting(k: Kit, type: String) -> Node3D:
 			iw -= 0.1
 			ih = iw * Album.SIZE.y / Album.SIZE.x
 		k.quad(n, Vector2(iw, ih), Vector3(0, 0, deep + 0.001 if a.frame == 4 else deep * 0.45), canvas(k, a, iw / ih, {"mat": 0.09} if a.frame == 3 else {})))
+
+
+## Glass tubes on two small holders, and their light on the wall behind.
+static func _neon(k: Kit, type: String) -> Node3D:
+	var a: Dictionary = Content.item(type)
+	var tone: Dictionary = Dress.Colors.all("strip").get(a.neon, Dress.Colors.all("strip").pink)
+	var n := k.model("painting|" + type, func(parts: Node3D):
+		var lit: Material = Dress.glass(k, tone)
+		var words := k.text(parts, a.words, Vector3.ZERO, 0.27, lit)
+		# Letters are not all the same width, the sign is.
+		var real: AABB = words.mesh.get_aabb()
+		var fit := minf(1.0, (a.w - 0.12) / maxf(real.size.x, 0.01))
+		words.scale = Vector3(fit, fit, 2.0)
+		words.position = Vector3(-real.get_center().x * fit, -real.get_center().y * fit, 0.05)
+		for x in [-0.3, 0.3]: k.box(parts, Vector3(0.012, 0.05, 0.05), Vector3(x * real.size.x * fit, -0.025, 0.02), k.surface("dark"), 0.003))
+	Dress._put(k, n, Vector2(a.w + 0.9, 1.15), Vector3(0, 0, 0.012), Dress._material(k, tone, 1.0, 0.42))
+	return n
 
 
 # --- Rugs -----------------------------------------------------------------------------------------

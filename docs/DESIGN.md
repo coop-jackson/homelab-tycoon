@@ -85,6 +85,9 @@ The shop has six shelves: furniture, paintings, rugs, walls, floors and "one of 
   walls, 13 for the floor, and the one the room came with is always free. Bought once, kept for good, chosen per room
   (`painted` in the save). While the mouse is over a card, the room wears it. Better rooms open better looks, up to a floor
   that costs almost two million. They are patterns in a shader, measured in meters, so they fit every room.
+- **Neon signs** say what the player types, up to 16 letters. The words are part of the type ("art:neon.pink.48656c6c6f").
+- **Colors and light** for racks, desks, shelves and coolers are on the page of the selected thing, not in the shop. A color
+  costs a tenth of the thing, gold twice as much as the thing. `dress.gd` only swaps materials, the shapes stay shared.
 - **One of a kind** is a gallery with four paintings and five pieces of furniture that never come back. It changes every
   three days, or at once for a small fee. Most are plain, a quarter is rare, a few are masterpieces with gold in them.
   Prices follow the room, so there is always something to want late in the game.

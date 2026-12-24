@@ -1103,6 +1103,16 @@ func _art_tests() -> void:
 	check(not Sim.new(8).from_save(bad), "a picture on no wall is refused")
 	s.take_down(s.art[0].uid)
 	check(s.art.is_empty() and s.inventory[type] == 2, "it goes back into the boxes")
+	# Neon signs.
+	var sign: String = Makers.neon("  Hello, Wörld 🐈!  ", "teal")
+	check(Content.item(sign).words == "Hello, Wörld 🐈!" and Content.item(sign).neon == "teal" and Content.item(Makers.neon("", "teal")).is_empty(), "a neon sign says what the player wrote")
+	check(Content.item(Makers.neon("a very long sentence about cables", "pink")).words.length() == 16 and Content.item("art:neon.pink.zz").is_empty(), "it has an end")
+	s.money = 500.0
+	check(s.buy(sign) and s.hang(sign, "x1", 0.0, 1.5) and s.money == 380.0, "it can be bought and hung up")
+	copy = Sim.new(8)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.art[-1].type == sign, "a sign is saved")
+	s.take_down(s.art[-1].uid)
+	s.inventory.erase(sign)
 	# The gallery.
 	var one: String = s.gallery[-1]
 	s.money = 1.0

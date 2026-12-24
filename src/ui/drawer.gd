@@ -29,6 +29,7 @@ var _sure := {"id": "", "at": 0}     ## the button that waits for a second press
 var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
 var _clock := 0.0
+var neon := {"words": "", "color": "pink", "typing": false}      ## the neon sign somebody is about to order
 var decor_filter := "furniture"      ## what the decor section shows: furniture, paintings, rugs, walls, floors or unique
 var shop_filter := "compute"
 var sheet_of := ""                 ## the machine in the shop whose data sheet is open
@@ -109,6 +110,7 @@ func _process(delta: float) -> void:
 func rebuild() -> void:
 	_dirty = false
 	if tab == "": return     # It is sliding away already.
+	if tab != "shop" or shop_filter != "decor" or decor_filter != "paintings": neon.typing = false
 	_live.clear()
 	marks.clear()
 	for child in body.get_children():

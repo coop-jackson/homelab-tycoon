@@ -514,6 +514,26 @@ func _art(sim: Sim) -> void:
 	await press("Shop")
 	if main.hud._drawer.shop_filter != "decor": await press("Decor")
 	await press("Art")
+	# A neon sign. The keys that are shortcuts elsewhere are letters here.
+	var words: LineEdit = main.hud._drawer.marks["neon words"]
+	await click(words.get_global_rect().get_center())
+	check(words.has_focus(), "the words can be typed")
+	for c in "MIB":
+		var e := InputEventKey.new()
+		e.keycode = OS.find_keycode_from_string(c)
+		e.unicode = c.unicode_at(0)
+		e.pressed = true
+		root.push_input(e, true)
+		await frames(1)
+	check(words.text == "MIB" and main.hud._open_tab == "shop", "letters land in the sign and open nothing")
+	await click(main.hud._drawer.marks["neon"].get_global_rect().get_center())
+	check(w.mode == "furniture" and load("res://src/core/content.gd").item(w.place_type).words == "MIB" and sim.money == 4880.0, "the sign is in the hand")
+	check(root.gui_get_focus_owner() == null, "and the keyboard is free again")
+	var made: String = w.place_type
+	w.cancel_placement()
+	sim.inventory.erase(made)
+	sim.money = 5000.0
+	await frames(3)
 	await press("$60")
 	check(w.mode == "furniture" and w.place_type.begins_with("art:"), "buying a painting puts it into the hand")
 	main.hud.close_tab()

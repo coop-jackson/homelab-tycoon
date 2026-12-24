@@ -62,17 +62,21 @@ static func _usual(k: RefCounted, cost: Label) -> void:
 	cost.add_theme_color_override("font_color", k.c("muted"))
 
 static func _dot(drawer: Control, f: Dictionary, part: String, id: String) -> Button:
-	var k: RefCounted = drawer.k
-	var info: Dictionary = Colors.all(part).get(id, {})
-	var on: bool = f.get(part, "") == id
+	var info: Dictionary = Colors.all(part).get(id, {"name": "Original" if part == "paint" else "Off"})
+	if id == "" and part == "paint": info.color = Dress.color_of(drawer.hud.world.kit, f.type).to_html(false)
+	return dot(drawer.k, info, f.get(part, "") == id, func(): drawer.hud.sim.colors.put(f.uid, part, id))
+
+## A round button in one color. Without a color it shows a cross.
+static func dot(k: RefCounted, info: Dictionary, on: bool, action: Callable) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(DOT, DOT)
-	b.tooltip_text = info.get("name", "Original" if part == "paint" else "Off")
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.tooltip_text = info.name
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(UiKit._pressed)
-	b.pressed.connect(func(): drawer.hud.sim.colors.put(f.uid, part, id))
-	var color: Color = Color(info.color) if info.has("color") else (Dress.color_of(drawer.hud.world.kit, f.type) if part == "paint" else k.c("panel"))
+	b.pressed.connect(action)
+	var color: Color = Color(info.color) if info.has("color") else k.c("panel")
 	for state in ["normal", "hover", "pressed"]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = color if state != "hover" else color.lightened(0.12)
@@ -82,7 +86,7 @@ static func _dot(drawer: Control, f: Dictionary, part: String, id: String) -> Bu
 		s.set_expand_margin_all(1.0 if on else (0.0 if state == "hover" else -2.0))
 		s.anti_aliasing_size = 0.8
 		b.add_theme_stylebox_override(state, s)
-	if id == "" and part == "strip":
+	if not info.has("color"):
 		var none: TextureRect = k.icon("x", 14, "muted")
 		none.position = Vector2.ONE * (DOT - 14) / 2.0
 		b.add_child(none)

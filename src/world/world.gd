@@ -532,6 +532,7 @@ func screen_pos(uid: int) -> Vector2:
 # --- Input ----------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and get_viewport().gui_get_focus_owner(): get_viewport().gui_release_focus()
 	if sim == null or not visible or not controls:
 		return
 	if event is InputEventMouseButton:

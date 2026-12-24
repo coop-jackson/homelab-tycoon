@@ -66,6 +66,17 @@ static func _put(k: Kit, root: Node3D, size: Vector2, at: Vector3, m: Material) 
 static func _floor(k: Kit, root: Node3D, size: Vector2, z: float, m: Material) -> void:
 	_put(k, root, size, Vector3(0, 0.032, z), m).rotation.x = -PI / 2
 
+## Bright letters that nothing shines through, for neon signs.
+static func glass(k: Kit, info: Dictionary) -> Material:
+	if not info.get("rainbow", false): return k.led("#" + Color(info.color).lightened(0.12).to_html(false), 0)
+	if not k._materials.has("glass"):
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = STRIP.code.replace("blend_add, depth_draw_never, ", "")
+		for p in [["energy", k.style.led], ["rainbow", 1.0], ["spread", 0.45]]: m.set_shader_parameter(p[0], p[1])
+		k._materials.glass = m
+	return k._materials.glass
+
 static func _material(k: Kit, info: Dictionary, soft: float, energy: float) -> Material:
 	var key := "strip|%s|%.1f|%.2f" % [info.color, soft, energy]
 	if not k._materials.has(key):

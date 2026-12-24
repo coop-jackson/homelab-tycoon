@@ -13,6 +13,7 @@
     ["#f7ead9", "#1d2b2a", "#2a9d8f", "#e9c46a", "#f4a261", "#e76f51"],
     ["#eeeae0", "#31263e", "#a23b72", "#f18f01", "#2e86ab", "#c73e1d"]
   ],
+  "neon": {"price": 120, "comfort": 3, "most": 16},
   "photo": {"w": 1.25, "h": 0.76, "price": 40, "comfort": 3},
   "sizes": {
     "s": {"name": "Small",  "w": 0.5,  "h": 0.62, "price": 35},

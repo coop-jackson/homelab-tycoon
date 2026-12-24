@@ -41,6 +41,7 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 - `Edit.bat` opens the project in Godot.
 - Prices, hardware, services, problems and achievements are plain text in `data/`.
 - Places on the city map, and how you travel there are in `data/city.json`.
+- Colors and light strips for racks and desks are in `data/colors.json`.
 - Paintings (titles, colors, sizes) are in `data/art.json`, furniture and rugs in `data/decor.json`.
 - Clothes and colors for people are in `data/looks.json`, their lines in `data/chatter.json`.
 - `docs/CODE_GUIDE.md` explains what every folder and file does, and where to look for what.
