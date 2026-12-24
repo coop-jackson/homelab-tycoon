@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2 (2026-12-24)
+
+- When a room gets another design, a picture may hang where the new design has a shelf or a sign. The picture stays, and
+  the other thing waits under Boxes until there is room.
+- With a gamepad the number keys on the bottom buttons are hidden.
+- Pets have a smoother body when they stand and walk.
+
 ## 0.10.1 (2026-12-24)
 
 - The surroundings can be heard: birds by day and crickets at night, traffic in the city, wind in winter. The volume

@@ -397,6 +397,7 @@ func dock_button(entry: Array, shape: String, color := Color.WHITE) -> Button:
 	# Its number key, small enough to be overlooked.
 	var number := k.label(str(DOCK.find(entry) + 1), -5, ink)
 	number.modulate.a = 0.5
+	number.add_to_group("number_keys")
 	number.position = Vector2({"tile": 8, "task": 5, "rail": 5, "index": 8}[shape], {"tile": 3, "task": 0, "rail": 0, "index": 4}[shape])
 	b.add_child(number)
 	var bubble := Panel.new()

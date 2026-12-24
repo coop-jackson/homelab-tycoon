@@ -150,6 +150,7 @@ func _hint_panels() -> void:
 
 ## The bar while placing names keys. With a gamepad it shows its buttons instead.
 func dress_bar() -> void:
+	if is_inside_tree(): for n in get_tree().get_nodes_in_group("number_keys"): n.visible = not pad.on
 	var box: Control = pad.host.hud._place_bar if is_instance_valid(pad.host.hud) else null
 	if not is_instance_valid(box) or k == null: return
 	var words: Label = pad.host.hud._place_text

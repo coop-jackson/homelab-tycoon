@@ -69,6 +69,7 @@ func _four_legs(curled: Node3D, standing: Node3D, out: Dictionary) -> void:
 		var deep := 0.1 if kind == "cat" else 0.108
 		s.ball(Vector3(0, 0.215, -0.045), Vector3(0.09, deep * 0.95, 0.14), c.main, Vector3.ZERO, 2.2, true)
 		s.ball(Vector3(0, 0.222, 0.07), Vector3(0.088, deep, 0.11), c.main, Vector3.ZERO, 2.2, true)
+		s.limb(Vector3(0, 0.215, -0.07), Vector3(0, 0.222, 0.08), 0.0915, 0.0915, c.main)      # No waist between them.
 		s.ball(Vector3(0, 0.215, 0.105), Vector3(0.066, 0.085, 0.082), c.belly)
 		s.limb(Vector3(0, 0.25, 0.12), Vector3(0, 0.31, 0.17), 0.06, 0.055, c.main)
 	_standing_marks(s)

@@ -1556,6 +1556,7 @@ func _gamepad() -> void:
 	await stick(JOY_AXIS_LEFT_X, 0.0)
 	await pad(JOY_BUTTON_A)
 	check(p.on and p.visible and main.menu.page == "main" and framed() != "", "the first press shows the frame: " + framed())
+	check(root.get_tree().get_nodes_in_group("number_keys").all(func(n): return not n.visible), "the number keys on the buttons are hidden now")
 	await pad_to("New world", JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_A)
 	check(main.menu.page == "new", "A opens the new world")
