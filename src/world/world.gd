@@ -257,7 +257,7 @@ func refresh() -> void:
 			_drop(uid)
 	if builtin.refresh(): _backs += 1
 	for uid in builtin.list:
-		if not sim.builtin.gone(builtin.list[uid].id): alive[uid] = true
+		if not builtin.away(uid): alive[uid] = true
 	_hang_pictures(alive, quiet)
 	if selection.uid != 0 and not alive.has(selection.uid):
 		select("", 0)

@@ -3,6 +3,8 @@ extends RefCounted
 ## rooms.gd builds each of them as a node of its own (Kit.fix). The rules and the save are in src/core/fixtures.gd.
 
 const Fixtures := preload("res://src/core/fixtures.gd")
+const Content := preload("res://src/core/content.gd")
+const WallSpace := preload("res://src/world/wall_space.gd")
 
 const FIRST := 1000000           ## their numbers, far above those of bought things
 const NEAR := 0.09               ## closer to the first place than this snaps to it
@@ -51,7 +53,7 @@ func refresh() -> bool:
 	var changed := false
 	for uid in list:
 		var t: Dictionary = list[uid]
-		var gone: bool = sim.builtin.gone(t.id)
+		var gone := away(uid)
 		t.node.visible = not gone and uid != _held
 		var now := "gone" if gone else str(where(uid))
 		if now == t.shown: continue
@@ -78,10 +80,36 @@ func light(lamps: Array) -> void:
 func _light() -> void:
 	for uid in list:
 		var t: Dictionary = list[uid]
-		if not t.has("lamp") or t.lamp >= _lamps.size() or sim.builtin.gone(t.id): continue
+		if not t.has("lamp") or t.lamp >= _lamps.size() or away(uid): continue
 		var from: Transform3D = world._wall(t.home).node.transform if on_wall(uid) else Transform3D.IDENTITY
 		var to: Transform3D = t.node.get_parent().transform if on_wall(uid) else Transform3D.IDENTITY
 		_lamps[t.lamp][0].position = to * t.node.transform * (from.affine_inverse() * _lamps[t.lamp][1])
+
+## Put away by the player, or a picture hangs in its place. That happens when a room changes its design.
+func away(uid: int) -> bool:
+	var t: Dictionary = list[uid]
+	if sim.builtin.gone(t.id): return true
+	if not on_wall(uid) or uid == _held: return false
+	var at := where(uid)
+	var near: Array = sim.art.filter(func(a): return a.wall == at.wall)
+	var sign := str(at, near)
+	if t.get("sign", "") != sign:
+		t.sign = sign
+		t.covered = not near.is_empty() and _behind_picture(uid, at)
+	return t.covered
+
+## Whether it would stick out through a picture. The flat space around a string of lights does not count.
+func _behind_picture(uid: int, at: Dictionary) -> bool:
+	var t: Dictionary = list[uid]
+	var alone: RefCounted = null
+	for a in sim.art:
+		var info := Content.item(a.type)
+		if a.wall != at.wall or absf(a.along - at.along) >= (info.w + t.box.size.x) / 2.0 or absf(a.up - at.up) >= (info.h + t.box.size.y) / 2.0: continue
+		if alone == null:
+			var mid: Vector3 = t.box.get_center()
+			alone = WallSpace.new(null, world._wall(at.wall).len, world._wall_high, []).with([[t.node, Transform3D(Basis(), Vector3(at.along - mid.x, at.up - mid.y, 0))]])
+		if alone.room_for(a.along, a.up, info.w, info.h) == INF: return true
+	return false
 
 func on_wall(uid: int) -> bool:
 	return list[uid].home != ""
@@ -142,7 +170,7 @@ func on(wall: String, but := "") -> Array:
 	var out := []
 	for uid in list:
 		var t: Dictionary = list[uid]
-		if not on_wall(uid) or t.id == but or sim.builtin.gone(t.id): continue
+		if not on_wall(uid) or t.id == but or away(uid): continue
 		if t.node.get_parent() == world._wall(wall).node: out.append([t.node, t.node.transform])
 	return out
 
@@ -164,15 +192,14 @@ func fits_wall(uid: int, at: Dictionary) -> bool:
 	var fixed := _keeps_height(uid)
 	var home := at_first(uid, at)
 	# The first place was made for it, so only what came there later can be in the way.
-	if not sim.no_picture_at(at.wall, at.along, at.up, t.box.size.x, t.box.size.y): return false
-	if home: return not list.keys().any(func(other): return other != uid and _came_here(other, at.wall, t.box))
+	if home: return not _behind_picture(uid, at) and not list.keys().any(func(other): return other != uid and _came_here(other, at.wall, t.box))
 	if not sim.fits_wall(t.box.size.x - (0.08 if t.how == "string" else 0.0), t.box.size.y, at.wall, at.along, at.up, 0, fixed): return false
 	var top := 0.3 if t.how == "hanging" else 0.0      # Its rope may pass a pipe.
 	return world._space(at.wall, t.id).room_for(at.along, at.up - top / 2.0, t.box.size.x, t.box.size.y - top, t.how == "string") < INF
 
 ## Something else from this room was moved in front of that part of the wall.
 func _came_here(uid: int, wall: String, part: AABB) -> bool:
-	if not on_wall(uid) or sim.builtin.gone(list[uid].id): return false
+	if not on_wall(uid) or away(uid): return false
 	var at := where(uid)
 	var box: AABB = list[uid].box
 	return at.wall == wall and not at_first(uid, at) and absf(at.along - part.get_center().x) < (box.size.x + part.size.x) / 2.0 and absf(at.up - part.get_center().y) < (box.size.y + part.size.y) / 2.0
@@ -191,7 +218,7 @@ func hold(uid: int) -> Node3D:
 	return copy
 
 func let_go() -> void:
-	if list.has(_held): list[_held].node.visible = not sim.builtin.gone(list[_held].id)
+	if list.has(_held): list[_held].node.visible = not away(_held)
 	_held = 0
 
 ## Back from the boxes to its last place. Says no when something is there now.
@@ -199,6 +226,6 @@ func bring_back(uid: int) -> bool:
 	var t: Dictionary = list[uid]
 	return (not on_wall(uid) or fits_wall(uid, where(uid))) and sim.builtin.bring_back(t.id)
 
-## What was put away in this room: [number, name].
+## What is not in the room now: [number, name].
 func stored() -> Array:
-	return list.keys().filter(func(uid): return sim.builtin.gone(list[uid].id)).map(func(uid): return [uid, list[uid].name])
+	return list.keys().filter(away).map(func(uid): return [uid, list[uid].name])

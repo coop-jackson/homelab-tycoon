@@ -1183,6 +1183,16 @@ func _own_things(sim: Sim) -> void:
 	sim.fixtures.clear()
 	sim.layout_changed.emit()
 	check(b.list[picture].node.get_parent().name == ("Wall_" + b.list[picture].home), "without notes everything is back")
+	# After a new design a picture may hang where something of the room is.
+	var shelf: int = b.number("study/shelf")
+	var spot: Dictionary = b.where(shelf)
+	var kept := sim.art.duplicate()
+	sim.art.append({"uid": sim.uid(), "type": "art:" + str(Sim.Makers.data().collection[0].id), "wall": spot.wall, "along": spot.along, "up": spot.up})
+	sim.layout_changed.emit()
+	check(b.away(shelf) and not b.list[shelf].node.visible and b.stored().any(func(s): return s[0] == shelf), "the picture stays, and the shelf waits in a box")
+	sim.art = kept
+	sim.layout_changed.emit()
+	check(not b.away(shelf) and b.list[shelf].node.visible, "it comes back when the picture is gone")
 
 
 ## The city map in every design, buying a place on it, the ride there and the welcome.
