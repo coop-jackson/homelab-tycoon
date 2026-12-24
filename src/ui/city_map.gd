@@ -305,6 +305,7 @@ func _ground(at: Vector2) -> Vector2:
 ## Zooms in (more than 1) or out, and keeps the place under the mouse where it is.
 func zoom(by: float, toward := Vector2.INF) -> void:
 	if not _own_view:
+		if by <= 1.0 and picked == "": return      # Farther out there is nothing.
 		_own_view = true
 		_view = _focus
 		_zoom = 1.0 / _near

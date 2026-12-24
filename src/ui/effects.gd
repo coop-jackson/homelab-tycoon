@@ -74,6 +74,9 @@ func _update_tag() -> void:
 		var a := sim.find_art(on.uid)
 		if a.is_empty(): return
 		text = [Content.item(a.type).name, Content.item(a.type).by, "muted"]
+	elif on.kind == "fixture":
+		if not world.builtin.has(on.uid): return
+		text = [world.builtin.list[on.uid].name, "", "muted"]
 	elif on.kind in ["person", "cat"]:
 		text = [_who(on), "", "muted"]
 		if text[0] == "":

@@ -34,80 +34,83 @@ const LOOKS := {
 static func of(k: Kit, room: String) -> Dictionary:
 	return LOOKS.get(k.style.get("decor", "study"), {}).get(room, {})
 
+static func _own(k: Kit, parent: Node3D, name: String, how := "wall") -> Node3D:
+	return k.own(parent, name, how, str(k.style.get("decor", "study")) + "/")
+
 static func decorate(k: Kit, root: Node3D, walls: Dictionary, room: String, w: float, d: float) -> void:
 	var z: Node3D = walls.z0
 	var x0: Node3D = walls.x0
 	match "%s %s" % [k.style.get("decor", "study"), room]:
 		"den garage":
-			_guitar(k, z, Vector3(-0.75, 1.2, 0.05), "accent")
-			_guitar(k, z, Vector3(-0.2, 1.2, 0.05), "accent2")
-			_records(k, z, 0.35, 1.3, 3)
-			_gig_poster(k, x0, Vector3(1.95, 1.05, 0.01), 0.62, 0.9, "accent2")
-			_rug(k, root, Vector3(2.9, 0, 3.4), 1.05, ["accent", "fabric2", "fabric"])
+			_guitar(k, _own(k, z, "Guitar"), Vector3(-1.05, 1.2, 0.05), "accent")
+			_guitar(k, _own(k, z, "Guitar"), Vector3(-0.6, 1.2, 0.05), "accent2")
+			_records(k, _own(k, z, "Records"), -0.14, 1.3, 2)
+			_gig_poster(k, _own(k, x0, "Gig Poster"), Vector3(1.95, 1.05, 0.01), 0.62, 0.9, "accent2")
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(2.9, 0, 3.4), 1.05, ["accent", "fabric2", "fabric"])
 		"den basement":
-			_records(k, z, -3.9, 1.25, 6)
-			_dartboard(k, z, Vector3(-0.55, 1.42, 0.02))
-			_guitar(k, z, Vector3(0.35, 1.05, 0.05), "yellow")
-			for i in 3: _gig_poster(k, x0, Vector3(0.75 + i * 0.72, 0.72, 0.01), 0.56, 0.78, ["accent", "yellow", "fabric"][i])
-			_rug(k, root, Vector3(4.6, 0, 4.5), 1.25, ["fabric", "fabric2", "accent"])
+			_records(k, _own(k, z, "Records"), -3.9, 1.25, 6)
+			_dartboard(k, _own(k, z, "Dartboard"), Vector3(-0.55, 1.42, 0.02))
+			_guitar(k, _own(k, z, "Guitar"), Vector3(0.35, 1.05, 0.05), "yellow")
+			for i in 3: _gig_poster(k, _own(k, x0, "Gig Poster"), Vector3(0.75 + i * 0.72, 0.72, 0.01), 0.56, 0.78, ["accent", "yellow", "fabric"][i])
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(4.6, 0, 4.5), 1.25, ["fabric", "fabric2", "accent"])
 		"den office":
 			_panels(k, walls, w, d, "#6b4934")
-			_moon(k, x0, Vector3(-3.0, 2.42, 0.03), 0.17)
-			_rug(k, root, Vector3(5.0, 0, 5.7), 1.1, ["accent", "fabric2", "fabric"])
+			_moon(k, _own(k, x0, "Moon Light"), Vector3(-3.0, 2.42, 0.03), 0.17)
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(5.0, 0, 5.7), 1.1, ["accent", "fabric2", "fabric"])
 		"den warehouse":
-			for i in 3: _disc(k, z, Vector3(-6.25 + i * 0.85, 1.62, 0.05), 0.36, ["accent", "yellow", "accent2"][i])
-			_guitar(k, z, Vector3(-3.95, 1.22, 0.06), "accent", 1.35)
-			_moon(k, x0, Vector3(1.3, 3.0, 0.04), 0.34)
+			for i in 3: _disc(k, _own(k, z, "Giant Record"), Vector3(-6.25 + i * 0.85, 1.62, 0.05), 0.36, ["accent", "yellow", "accent2"][i])
+			_guitar(k, _own(k, z, "Guitar"), Vector3(-3.95, 1.22, 0.06), "accent", 1.35)
+			_moon(k, _own(k, x0, "Moon Light"), Vector3(1.3, 3.0, 0.04), 0.34)
 		"den datacenter":
-			_moon(k, x0, Vector3(1.2, 2.5, 0.05), 0.26)
-			_records(k, z, 4.55, 2.18, 5)
+			_moon(k, _own(k, x0, "Moon Light"), Vector3(1.2, 2.5, 0.05), 0.26)
+			_records(k, _own(k, z, "Records"), 4.55, 2.18, 5)
 		"loft garage":
-			_bike(k, z, Vector3(-0.05, 1.1, 0.12))
-			for p in [[1.62, 1.75, 1.2], [2.12, 1.35, 1.4]]: _hanging(k, x0, p[0], p[1], 2.6, p[2])
-			_rug(k, root, Vector3(2.9, 0, 3.4), 1.05, ["accent2", "fabric2"])
+			_bike(k, _own(k, z, "Bicycle"), Vector3(-0.42, 1.1, 0.12))
+			for p in [[1.62, 1.75, 1.2], [2.12, 1.35, 1.4]]: _hanging(k, _own(k, x0, "Hanging Plant", "hanging"), p[0], p[1], 2.6, p[2])
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(2.9, 0, 3.4), 1.05, ["accent2", "fabric2"])
 		"loft basement":
-			_herbs(k, z, -3.15, 1.15, 1.7)
-			_herbs(k, x0, 1.7, 0.95, 1.6)
-			for p in [[-1.35, 1.55, 1.3], [-0.5, 1.75, 1.0], [3.1, 1.5, 1.4]]: _hanging(k, z, p[0], p[1], 2.38, p[2])
-			_rug(k, root, Vector3(4.6, 0, 4.5), 1.25, ["accent2", "fabric2"])
+			_herbs(k, _own(k, z, "Herb Shelf"), -3.15, 1.15, 1.7)
+			_herbs(k, _own(k, x0, "Herb Shelf"), 1.7, 0.95, 1.6)
+			for p in [[-1.35, 1.55, 1.3], [-0.5, 1.75, 1.0], [3.1, 1.5, 1.4]]: _hanging(k, _own(k, z, "Hanging Plant", "hanging"), p[0], p[1], 2.38, p[2])
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(4.6, 0, 4.5), 1.25, ["accent2", "fabric2"])
 		"loft office":
-			for x in [-5.42, -2.66, 0.12, 2.95]: _hanging(k, z, x, 1.95, 2.8, 1.35)
-			_hanging(k, x0, 3.2, 1.9, 2.8, 1.5)
-			_rug(k, root, Vector3(5.0, 0, 5.7), 1.1, ["accent2", "fabric2"])
+			for x in [-5.42, -2.66, 0.12, 2.95]: _hanging(k, _own(k, z, "Hanging Plant", "hanging"), x, 1.95, 2.8, 1.35)
+			_hanging(k, _own(k, x0, "Hanging Plant", "hanging"), 3.2, 1.9, 2.8, 1.5)
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(5.0, 0, 5.7), 1.1, ["accent2", "fabric2"])
 		"loft warehouse":
-			for i in 4: _vine(k, z, -w / 2 + 0.06 + i * (w - 0.12) / 4.0, 3.6, i)
-			_vine(k, x0, 4.3, 3.6, 5)
-			_herbs(k, z, -5.2, 1.3, 2.2)
+			for i in 4: _vine(k, _own(k, z, "Ivy", "hanging"), -w / 2 + 0.06 + i * (w - 0.12) / 4.0, 3.6, i)
+			_vine(k, _own(k, x0, "Ivy", "hanging"), 4.3, 3.6, 5)
+			_herbs(k, _own(k, z, "Herb Shelf"), -5.2, 1.3, 2.2)
 		"loft datacenter":
-			_vine(k, z, 4.45, 2.95, 1)
-			_vine(k, z, 8.6, 2.95, 2)
-			_vine(k, x0, 1.35, 2.95, 3)
-			for x in [-6.4, -5.7, -5.0]: _hanging(k, z, x, 1.7, 3.0, 1.5)
+			_vine(k, _own(k, z, "Ivy", "hanging"), 4.45, 2.95, 1)
+			_vine(k, _own(k, z, "Ivy", "hanging"), 8.6, 2.95, 2)
+			_vine(k, _own(k, x0, "Ivy", "hanging"), 1.35, 2.95, 3)
+			for x in [-6.4, -5.7, -5.0]: _hanging(k, _own(k, z, "Hanging Plant", "hanging"), x, 1.7, 3.0, 1.5)
 		"toybox garage":
-			_bunting(k, x0, -2.35, 2.35, 2.5)
-			_kite(k, z, Vector3(-0.35, 1.65, 0.05))
-			_cloud(k, z, Vector3(0.95, 1.85, 0.06), 1.0)
-			_cloud(k, x0, Vector3(1.98, 1.75, 0.06), 0.9)
-			_rug(k, root, Vector3(2.9, 0, 3.4), 1.05, ["yellow", "fabric2", "accent2"])
+			_bunting(k, _own(k, x0, "Bunting", "string"), -2.35, 2.35, 2.5)
+			_kite(k, _own(k, z, "Kite"), Vector3(-0.72, 1.65, 0.05))
+			_cloud(k, _own(k, z, "Cloud"), Vector3(0.12, 1.55, 0.06), 1.0)
+			_cloud(k, _own(k, x0, "Cloud"), Vector3(1.98, 1.75, 0.06), 0.9)
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(2.9, 0, 3.4), 1.05, ["yellow", "fabric2", "accent2"])
 		"toybox basement":
-			_train(k, z, -4.2, 3.2, 1.22)
-			_cloud(k, z, Vector3(-3.2, 1.75, 0.06), 0.8)
-			_cloud(k, z, Vector3(0.2, 1.72, 0.06), 0.7)
-			_rainbow(k, x0, 1.75, 0.72)
-			_rug(k, root, Vector3(4.6, 0, 4.5), 1.25, ["yellow", "fabric2", "fabric"])
+			_train(k, _own(k, z, "Toy Train"), -4.2, 3.2, 1.22)
+			_cloud(k, _own(k, z, "Cloud"), Vector3(-3.2, 1.75, 0.06), 0.8)
+			_cloud(k, _own(k, z, "Cloud"), Vector3(0.2, 1.72, 0.06), 0.7)
+			_rainbow(k, _own(k, x0, "Rainbow"), 1.75, 0.72)
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(4.6, 0, 4.5), 1.25, ["yellow", "fabric2", "fabric"])
 		"toybox office":
-			_bunting(k, x0, -3.3, 3.3, 2.72)
-			for p in [[-4.7, 2.12, 0.9], [-1.3, 2.2, 0.75], [1.9, 2.1, 0.9]]: _cloud(k, z, Vector3(p[0], p[1], 0.3), p[2], 2.8 - p[1])
-			_rug(k, root, Vector3(5.0, 0, 5.7), 1.1, ["accent", "yellow", "accent2"])
+			_bunting(k, _own(k, x0, "Bunting", "string"), -3.3, 3.3, 2.72)
+			for p in [[-4.7, 2.12, 0.9], [-1.3, 2.2, 0.75], [1.9, 2.1, 0.9]]: _cloud(k, _own(k, z, "Cloud", "hanging"), Vector3(p[0], p[1], 0.3), p[2], 2.8 - p[1])
+			_rug(k, _own(k, root, "Rug", "rug"), Vector3(5.0, 0, 5.7), 1.1, ["accent", "yellow", "accent2"])
 		"toybox warehouse":
-			_bunting(k, z, -6.8, 3.6, 3.62)
-			_kite(k, z, Vector3(-5.2, 1.7, 0.06), 1.25)
-			_rainbow(k, x0, 2.6, 1.2, 0.8)
-			_cloud(k, x0, Vector3(1.0, 3.0, 0.08), 1.2)
+			_bunting(k, _own(k, z, "Bunting", "string"), -6.8, 3.6, 3.62)
+			_kite(k, _own(k, z, "Kite"), Vector3(-5.2, 1.7, 0.06), 1.25)
+			_rainbow(k, _own(k, x0, "Rainbow"), 2.6, 1.2, 0.8)
+			_cloud(k, _own(k, x0, "Cloud"), Vector3(1.0, 3.0, 0.08), 1.2)
 		"toybox datacenter":
-			_train(k, z, 4.4, 8.7, 2.3)
-			_cloud(k, x0, Vector3(1.0, 2.5, 0.08), 1.2)
-			_cloud(k, z, Vector3(-5.6, 1.9, 0.08), 1.3)
+			_train(k, _own(k, z, "Toy Train"), 4.4, 8.7, 2.3)
+			_cloud(k, _own(k, x0, "Cloud"), Vector3(1.0, 2.5, 0.08), 1.2)
+			_cloud(k, _own(k, z, "Cloud"), Vector3(-5.6, 1.9, 0.08), 1.3)
 
 
 # --- Pieces ---------------------------------------------------------------------------------------

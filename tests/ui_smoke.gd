@@ -35,6 +35,29 @@ func click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		await frames(1)
 	await frames(2)
 
+## Waits for the panel, and moves there first: a new mouse pointer makes the engine report the real mouse once.
+func calm_click(b: Button) -> void:
+	await create_timer(0.6).timeout
+	var at := b.get_global_rect().get_center()
+	await move_mouse(at + Vector2(3, 3), at)
+	await frames(4)
+	await click(at)
+
+func drag(from: Vector2, to: Vector2) -> void:
+	await hold(from, true)
+	for step in 5:
+		_slide(from.lerp(to, (step + 1) / 5.0), (to - from) / 5.0)
+		await frames(1)
+	await hold(to, false)
+
+func _slide(at: Vector2, by: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	move.relative = by
+	move.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(move, true)
+
 func key(code: Key) -> void:
 	for down in [true, false]:
 		var e := InputEventKey.new()
@@ -565,7 +588,10 @@ func _art(sim: Sim) -> void:
 	check(w._nodes[desk.uid].look[0] == "mint" and not desk.has("paint"), "the desk tries a color on")
 	await click(dot.get_global_rect().get_center())
 	await frames(4)
-	check(desk.get("paint", "") == "mint", "and wears it after a click")
+	check(not desk.has("paint") and sim.money > 0.0, "one click does not buy a color yet")
+	var before := sim.money
+	await click(main.hud._drawer.marks["paint:yes"].get_global_rect().get_center())
+	check(desk.get("paint", "") == "mint" and sim.money < before, "the button with the price does")
 	await move_mouse(Vector2(600, 400), Vector2(30, 500))
 	await create_timer(0.8).timeout
 	check(w._nodes[desk.uid].look[0] == "mint" and w._trying.is_empty(), "nothing is left of trying")
@@ -1062,7 +1088,72 @@ func _feel(sim: Sim) -> void:
 	await click(Vector2(map._area.end.x - 300, map._area.end.y - 40), MOUSE_BUTTON_RIGHT)
 	check(main.moving.map == map and map.picked == "", "the right button puts the card away first")
 	await click(Vector2(map._area.end.x - 300, map._area.end.y - 40), MOUSE_BUTTON_RIGHT)
-	check(main.moving.map == null, "and closes the map after that")
+	check(main.moving.map == map, "and never closes the map")
+	# The wheel zooms toward the mouse, a held button moves the map.
+	var place: Vector3 = map.city.spot("warehouse")
+	var there: Vector2 = map.stage.on_screen(place)
+	await wheel(there, 6, MOUSE_BUTTON_WHEEL_UP)
+	for n in 60: map._process(0.05)
+	check(map._zoom > 1.8 and map.stage.on_screen(place).distance_to(there) < 12.0, "zooming in keeps the place under the mouse")
+	await drag(there, there + Vector2(-90, 0))
+	for n in 60: map._process(0.05)
+	check(map.stage.on_screen(place).x < there.x - 40.0 and map.picked == "", "dragging moves the map and picks nothing")
+	await wheel(there, 12)
+	for n in 60: map._process(0.05)
+	check(is_equal_approx(map._zoom, 1.0), "and out again to the whole city: %.2f" % map._zoom)
+	await key(KEY_1)
+	check(main.moving.map == null and main.hud._open_tab == "shop", "a number key leaves the map for that panel")
+	await key(KEY_1)
+	check(main.hud._open_tab == "", "and closes it again")
+	await key(KEY_5)
+	check(main.moving.map != null and not main.hud._news.has("map"), "five is the map, and its dot is gone")
+	await key(KEY_ESCAPE)
+	check(main.moving.map == null, "Escape closes the map")
+	await _own_things(sim)
+
+## What came with the room can be moved and put away with the mouse.
+func _own_things(sim: Sim) -> void:
+	var w: Node = main.world
+	var b: RefCounted = w.builtin
+	for f in sim.furniture.duplicate(): if f.type != "desk": sim.store_furniture(f.uid)
+	w.focus_selection()
+	await create_timer(1.2).timeout
+	var bed: int = b.number("bed")
+	await click(on_screen(Vector3(4.3, 0.55, 2.4)))
+	check(w.selection.kind == "fixture" and w.selection.uid == bed and find_button("Put away") != null, "a click on the bed selects it")
+	await calm_click(main.hud._drawer.marks["own:move"])
+	check(w.mode == "move" and not b.list[bed].node.visible, "the bed is in the hand")
+	check(main.pad._start_spot().is_equal_approx(Vector3(4, 0, 1.5)), "a gamepad starts where it stood")
+	await click(on_screen(Vector3(2.0, 0, 3.0)))
+	check(w.mode == "" and sim.builtin.spot("bed")[0] == 1 and b.list[bed].node.visible, "and stands somewhere else")
+	check(is_equal_approx(b.bounds(bed)[0].origin.x, -2.0), "the model went along")
+	w.select("fixture", bed)
+	await frames(3)
+	await key(KEY_X)
+	check(sim.builtin.gone("bed") and not b.list[bed].node.visible and w.selection.uid == 0, "X puts it away")
+	check(w.people.bed().is_empty(), "nobody sleeps in a bed that is gone")
+	main.hud._drawer.shop_filter = "boxes"
+	main.hud.open_tab("shop")
+	await calm_click(main.hud._drawer.marks["back:%d" % bed])
+	check(not sim.builtin.gone("bed") and sim.builtin.spot("bed")[0] == 1, "Place brings it back to its last spot")
+	var picture := 0
+	for uid in b.list: if b.on_wall(uid) and b.list[uid].how == "wall": picture = uid
+	var name: String = b.list[picture].id
+	w.start_move(picture)
+	var wall: Transform3D = w._wall("x0").node.transform
+	var free := Vector2.INF
+	for x in range(-19, 20):
+		for y in [1.2, 1.5, 1.8]:
+			var to: Dictionary = b.along_wall(picture, "x0", w._wall("x0").len, Vector2(x * 0.1, y))
+			if free == Vector2.INF and b.fits_wall(picture, to) and not b.at_first(picture, to): free = Vector2(to.along, to.up)
+	check(free != Vector2.INF, "there is another place for " + name)
+	while main.hud.tab_open(): main.hud.close_tab()
+	await create_timer(1.2).timeout
+	await click(on_screen(wall * Vector3(free.x, free.y, 0)))
+	check(w.mode == "" and sim.builtin.hung(name).get("wall", "") == "x0" and b.list[picture].node.get_parent().name == "Wall_x0", "it hangs there now")
+	sim.fixtures.clear()
+	sim.layout_changed.emit()
+	check(b.list[picture].node.get_parent().name == ("Wall_" + b.list[picture].home), "without notes everything is back")
 
 
 ## The city map in every design, buying a place on it, the ride there and the welcome.

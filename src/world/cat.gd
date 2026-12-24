@@ -7,14 +7,14 @@ const Sim := preload("res://src/core/sim.gd")
 
 const SPEED := 0.75                   ## tiles per second
 const NAP_SECONDS := [25.0, 55.0]     ## how long it stays in one place
-## Special places per room: where the cat lies, and the floor tile it jumps from.
+## Special places per room: where the cat lies, the floor tile it jumps from, and the thing from data/rooms.json it lies on.
 const PERCHES := {
-	"bedroom": [[Vector3(4.38, 0.53, 2.2), Vector2i(2, 2)], [Vector3(3.75, 0.53, 1.75), Vector2i(2, 1)]],
-	"garage": [[Vector3(6.05, 0.89, 0.48), Vector2i(6, 1)]],
-	"basement": [[Vector3(8.45, 0.77, 1.5), Vector2i(7, 1)]],
-	"office": [[Vector3(10.22, 0.745, 1.15), Vector2i(10, 2)], [Vector3(10.05, 0.46, 0.38), Vector2i(10, 2)]],
-	"warehouse": [[Vector3(0.84, 0.54, 7.05), Vector2i(2, 7)], [Vector3(11.58, 1.545, 0.5), Vector2i(11, 1)]],
-	"datacenter": [[Vector3(9.9, 0.765, 0.58), Vector2i(9, 1)], [Vector3(7.86, 0.75, 0.55), Vector2i(7, 1)]],
+	"bedroom": [[Vector3(4.38, 0.53, 2.2), Vector2i(2, 2), "bed"], [Vector3(3.75, 0.53, 1.75), Vector2i(2, 1), "bed"]],
+	"garage": [[Vector3(6.05, 0.89, 0.48), Vector2i(6, 1), "bench"]],
+	"basement": [[Vector3(8.45, 0.77, 1.5), Vector2i(7, 1), "crates"]],
+	"office": [[Vector3(10.22, 0.745, 1.15), Vector2i(10, 2), "meeting"], [Vector3(10.05, 0.46, 0.38), Vector2i(10, 2), "meeting"]],
+	"warehouse": [[Vector3(0.84, 0.54, 7.05), Vector2i(2, 7), "forklift"], [Vector3(11.58, 1.545, 0.5), Vector2i(11, 1), "pallets"]],
+	"datacenter": [[Vector3(9.9, 0.765, 0.58), Vector2i(9, 1), "console"], [Vector3(7.86, 0.75, 0.55), Vector2i(7, 1), "console"]],
 }
 
 var sim: Sim
@@ -43,9 +43,11 @@ func setup(p_sim: Sim, p_world: Node, k: Kit) -> void:
 	sim = p_sim
 	world = p_world
 	_build(k)
-	var spot: Array = _spots()[0]
+	var spots := _spots()
+	var spot: Array = spots[0] if not spots.is_empty() else [_floor(_tile), _tile]
 	position = spot[0]
 	_tile = spot[1]
+	if spot.size() > 4 and spot[4] is String: _on = {"own": spot[4], "mark": sim.builtin.carried(spot[4])}
 	rotation.y = 0.5
 	_set_pose("sleep")
 	sim.layout_changed.connect(_floor_changed)
@@ -95,7 +97,12 @@ func _head(k: Kit, parent: Node3D, at: Vector3, asleep: bool) -> void:
 # --- Deciding -------------------------------------------------------------------------------------
 
 func _spots() -> Array:
-	var out: Array = PERCHES.get(sim.room_data().id, []).duplicate()
+	var out := []
+	for p in PERCHES.get(sim.room_data().id, []):
+		var by: Variant = sim.builtin.carried(p[2])
+		if by == null: continue
+		var from: Vector3 = by * _floor(p[1])
+		out.append([by * p[0], Vector2i(floori(from.x), floori(from.z)), "", null, p[2]])
 	# Any free floor tile will do too, and next to a warm rack is best.
 	var free := _free_tiles()
 	for f in sim.furniture:
@@ -118,8 +125,8 @@ func _grid() -> AStarGrid2D:
 	g.region = Rect2i(0, 0, int(room.size[0]), int(room.size[1]))
 	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	g.update()
-	for b in room.blocked:
-		g.set_point_solid(Vector2i(int(b[0]), int(b[1])))
+	for c in sim.builtin.blocked():
+		if g.is_in_boundsv(c): g.set_point_solid(c)
 	for f in sim.furniture:
 		if sim.is_flat(f.type): continue
 		for c in sim.footprint(f.type, f.x, f.y, f.rot):
@@ -174,10 +181,10 @@ func _process(delta: float) -> void:
 				return
 			var spot: Array = _spots().pick_random()
 			if spot[0].distance_to(position) > 0.3 and not world.people.anyone_on(spot[1]) and not _taken(spot[0]):
-				_go(spot[0], spot[1], spot[2] if spot.size() > 2 else ("sleep" if randf() < 0.75 else "sit"))
+				_go(spot[0], spot[1], spot[2] if spot.size() > 2 and spot[2] != "" else ("sleep" if randf() < 0.75 else "sit"))
 				if spot.size() > 2:
 					_face = spot[3]
-					_on = {"of": spot[4].uid, "mark": world.people._mark(spot[4])}
+					_on = {"own": spot[4], "mark": sim.builtin.carried(spot[4])} if spot[4] is String else {"of": spot[4].uid, "mark": world.people._mark(spot[4])}
 
 ## "Cat on the keyboard" is a real problem in the rules. Here the cat goes and sits there.
 func _check_problem() -> void:

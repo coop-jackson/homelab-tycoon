@@ -489,6 +489,8 @@ func _put_away_selection() -> void:
 		sim.unmount(sel.uid)
 	elif sel.kind == "art":
 		sim.take_down(sel.uid)
+	elif sel.kind == "fixture":
+		sim.builtin.put_away(world.builtin.list[sel.uid].id)
 	elif sel.kind == "furniture":
 		# One key press must not take a full rack offline.
 		var f := sim.find_furniture(sel.uid)
@@ -531,10 +533,10 @@ func _on_cat(at: Vector2) -> void:
 func _on_placement(type: String) -> void:
 	_place_bar.visible = type != ""
 	if type != "":
-		var item: Dictionary = Content.item(type)
 		if world.mode == "move":
-			_place_text.text = item.name + ("" if Content.is_art(type) else "     R rotate")
+			_place_text.text = world.held_name() + ("" if world.holds_wall_thing() else "     R rotate")
 		else:
+			var item: Dictionary = Content.item(type)
 			_place_text.text = item.name + ("     R rotate" if Content.is_furniture(type) else "")
 			# One thing at a time: the first goals teach placing, buying several comes later.
 			if sim.goal_index > 5 and not item.get("one", false) and not item.get("unique", false):

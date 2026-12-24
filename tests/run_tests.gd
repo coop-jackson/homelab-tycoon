@@ -314,6 +314,7 @@ func _init() -> void:
 	_edge_tests()
 	_art_tests()
 	_color_tests()
+	_fixture_tests()
 	_surface_tests()
 	_comfort_tests()
 	_outside_tests()
@@ -582,9 +583,9 @@ func _late_game_tests() -> void:
 		var r: Dictionary = Content.rooms()[n]
 		var last: Dictionary = Content.rooms()[n - 1]
 		check(r.price > last.price and r.power > last.power and r.size[0] > last.size[0] and r.money_scale > last.money_scale, "room is a step up: " + r.id)
-		check(not r.blocked.has([0.0, 0.0]) and not r.blocked.has([1.0, 0.0]), "desk corner stays free: " + r.id)
-		for b in r.blocked:
-			check(b[0] < r.size[0] and b[1] < r.size[1], "blocked tile is inside: " + r.id)
+		for t in r.things:
+			for c in Sim.Fixtures.cells(t.size, int(t.at[0]), int(t.at[1]), 0):
+				check(c.x < r.size[0] and c.y < r.size[1] and c != Vector2i(0, 0) and c != Vector2i(1, 0), "%s stands inside and leaves the desk corner free: %s" % [t.id, r.id])
 	var s := fresh()
 	setup_laptop(s)
 	s.money = 1.0e9
@@ -1224,6 +1225,38 @@ func _color_tests() -> void:
 	check(s.colors.others(shelves[0]).size() == 1 and s.colors.match_others(shelves[0].uid) and shelves[1].paint == "clay" and s.money == before - Sim.Colors.price("shelf", "paint", "clay"), "all of a kind get the same look with one click")
 	before = s.money
 	check(s.colors.put(shelves[1].uid, "paint", "") and s.money == before and not shelves[1].has("paint"), "the original look is free")
+
+## Things that come with a place can be moved and put away.
+func _fixture_tests() -> void:
+	var s := fresh()
+	check(s.builtin.blocked().size() == 6 and not s.can_place("shelf", 3, 0, 0), "the bed takes its tiles")
+	check(not s.builtin.can_stand("bed", 4, 0, 0) and not s.builtin.can_stand("bed", 0, 0, 0), "the bed stays in the room and off the desk")
+	check(s.builtin.stand("bed", 3, 1, 0) and s.can_place("shelf", 3, 0, 0) and not s.can_place("shelf", 3, 3, 0), "the bed can stand somewhere else")
+	check(s.builtin.stand("bed", 2, 2, 1) and s.builtin.blocked().has(Vector2i(4, 3)) and not s.builtin.blocked().has(Vector2i(2, 1)), "and be turned")
+	var by: Transform3D = s.builtin.carried("bed")
+	check((by * Vector3(3.0, 0, 3.0)).is_equal_approx(Vector3(5, 0, 4)) or (by * Vector3(3.0, 0, 3.0)).is_equal_approx(Vector3(5, 0, 2)), "what belongs to it turns with it")
+	s.builtin.hang("study/poster", "x0", 0.5, 1.4)
+	var copy := Sim.new(8)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.builtin.spot("bed") == [2, 2, 1] and copy.builtin.hung("study/poster").wall == "x0", "moved things are saved")
+	s.builtin.put_away("bed")
+	check(s.builtin.gone("bed") and s.builtin.carried("bed") == null and s.builtin.blocked().is_empty() and s.can_place("shelf", 3, 3, 0), "without the bed there is more room")
+	s.inventory.shelf = 1
+	check(s.place_furniture("shelf", 3, 3, 0) and not s.builtin.bring_back("bed") and s.builtin.gone("bed"), "it does not come back on top of a shelf")
+	s.store_furniture(s.furniture[-1].uid)
+	check(s.builtin.bring_back("bed") and s.builtin.spot("bed") == [2, 2, 1], "it comes back to its last place")
+	s.builtin.put_away("study/shelf")
+	check(s.builtin.bring_back("study/shelf") and s.builtin.untouched("study/shelf"), "and leaves no trace when it never moved")
+	var odd: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	odd.fixtures = {"bedroom": {"bed": 3, "study/poster": {"wall": "roof", "along": 1, "up": 1}}, "moon": {}}
+	check(copy.from_save(odd) and copy.fixtures == {"bedroom": {}}, "nonsense is forgotten")
+	odd.erase("fixtures")
+	check(copy.from_save(odd) and copy.builtin.spot("bed") == [3, 0, 0], "a save from before has everything in its place")
+	s = big_lab(1)
+	var pic := "art:" + str(Content.Makers.data().collection[0].id)
+	s.art = [{"uid": s.uid(), "type": pic, "wall": "z0", "along": 1.0, "up": 1.4}, {"uid": s.uid(), "type": pic, "wall": "z0", "along": -1.0, "up": 1.4}]
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.art.size() == 1 and copy.inventory.get(pic, 0) == 1, "no picture hangs on the new door to the house")
+	s.builtin.put_away("bench")
+	check(s.can_place("shelf", 5, 0, 0), "without the workbench a shelf fits there")
 
 func _outside_tests() -> void:
 	for room in Content.rooms():

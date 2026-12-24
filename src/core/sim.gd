@@ -12,6 +12,7 @@ const Makers := preload("res://src/core/makers.gd")
 const Looks := preload("res://src/core/looks.gd")
 const Surfaces := preload("res://src/core/surfaces.gd")
 const Colors := preload("res://src/core/colors.gd")
+const Fixtures := preload("res://src/core/fixtures.gd")
 
 signal layout_changed          ## furniture, devices, room or online state changed
 signal economy_changed         ## services, leases, upgrades or offers changed
@@ -102,6 +103,8 @@ var energy := Energy.new(self)
 var bench := Bench.new(self)
 var bank := Bank.new(self)
 var critics := Reviews.new(self)
+var builtin := Fixtures.new(self)
+var fixtures := {}                       ## what was moved or put away of the things a place comes with, see fixtures.gd
 var auto_launch := true                  ## auto-scaling can be switched off
 var colors := Colors.new(self)
 var packed_looks := {}                    ## colors of furniture that waits in a box: type -> [[paint, strip], ...], see colors.gd
@@ -1042,12 +1045,11 @@ func footprint(type: String, x: int, y: int, rot: int) -> Array:
 
 func can_place(type: String, x: int, y: int, rot: int, ignore_uid := 0) -> bool:
 	var r := room_data()
+	var own := builtin.blocked() if not is_flat(type) else {}
 	for c in footprint(type, x, y, rot):
 		if c.x < 0 or c.y < 0 or c.x >= r.size[0] or c.y >= r.size[1]:
 			return false
-		for b in r.blocked:
-			if int(b[0]) == c.x and int(b[1]) == c.y:
-				return false
+		if own.has(c): return false
 		for f in furniture:
 			if f.uid != ignore_uid and is_flat(f.type) == is_flat(type) and footprint(f.type, f.x, f.y, f.rot).has(c):
 				return false
@@ -1092,9 +1094,7 @@ func place_problem(type: String) -> String:
 
 func _has_free_tile(type: String) -> bool:
 	var r := room_data()
-	var taken := {}
-	for b in r.blocked:
-		taken[Vector2i(int(b[0]), int(b[1]))] = true
+	var taken := builtin.blocked() if not is_flat(type) else {}
 	for f in furniture:
 		if is_flat(f.type) != is_flat(type): continue
 		for c in footprint(f.type, f.x, f.y, f.rot):
@@ -1181,11 +1181,18 @@ func wall_length(wall: String) -> float:
 ## Inside the wall, and not over another picture. What else is on the wall is checked by the 3D view, which knows it.
 func can_hang(type: String, wall: String, along: float, up: float, ignore_uid := 0) -> bool:
 	var info := Content.item(type)
-	if absf(along) + info.w / 2.0 > wall_length(wall) / 2.0 - 0.04 or up - info.h / 2.0 < 0.18 or up + info.h / 2.0 > WALL_TOP[room] - 0.08: return false
+	return fits_wall(info.w, info.h, wall, along, up, ignore_uid)
+
+## ceiling: it hangs from the top of the wall, so only the sides matter.
+func fits_wall(w: float, h: float, wall: String, along: float, up: float, ignore_uid := 0, ceiling := false) -> bool:
+	if absf(along) + w / 2.0 > wall_length(wall) / 2.0 - 0.04 or (not ceiling and (up - h / 2.0 < 0.18 or up + h / 2.0 > WALL_TOP[room] - 0.08)): return false
+	return no_picture_at(wall, along, up, w, h, ignore_uid)
+
+func no_picture_at(wall: String, along: float, up: float, w: float, h: float, ignore_uid := 0) -> bool:
 	for a in art:
 		if a.uid == ignore_uid or a.wall != wall: continue
 		var other := Content.item(a.type)
-		if absf(a.along - along) < (info.w + other.w) / 2.0 + 0.06 and absf(a.up - up) < (info.h + other.h) / 2.0 + 0.06: return false
+		if absf(a.along - along) < (w + other.w) / 2.0 + 0.06 and absf(a.up - up) < (h + other.h) / 2.0 + 0.06: return false
 	return true
 
 func hang(type: String, wall: String, along: float, up: float) -> bool:
@@ -1569,7 +1576,7 @@ func _check_progress(net: float) -> void:
 
 # --- Saving ---------------------------------------------------------------------------------------
 
-const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "surfaces", "painted", "packed_looks", "auto_launch", "gallery", "gallery_day", "units",
+const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "surfaces", "painted", "packed_looks", "fixtures", "auto_launch", "gallery", "gallery_day", "units",
 	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "opened", "own_power", "fitted", "loan", "pricing", "reviews", "review_clock", "tenant_search", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]
@@ -1688,6 +1695,7 @@ func from_save(data: Dictionary) -> bool:
 			table[k] = int(table[k])
 	painter.clean()
 	colors.clean()
+	builtin.clean()
 	stats.best_plan = maxi(int(stats.best_plan), internet)
 	tenant_search = int(tenant_search)
 	_needs = {}

@@ -25,15 +25,16 @@ const DUSTY := {"record_player": 0.66, "mini_fridge": 0.85, "arcade": 0.8, "coff
 ## Places that belong to the rooms. window: what to look at. power: where the breakers are. counter: coffee.
 ## bench: something to tinker with. console: keyboards to stand at.
 ## seats: free tile, points on the way in, the seat, its height, and the direction it faces.
+## own: which thing from data/rooms.json they belong to. They move with it, and are gone when it is put away.
 const PLACES := {
-	"bedroom": {"bed": {"tile": Vector2i(2, 1), "at": Vector3(3.27, 0, 1.35), "seat": 0.52, "face": -PI / 2, "lie": Vector3(3.62, 0.61, 1.31)}, "window": [Vector3(1.25, 1.7, 0)], "power": Vector3(0, 1.4, 1.25),
+	"bedroom": {"own": {"bed": "bed", "seats": "bed"}, "bed": {"tile": Vector2i(2, 1), "at": Vector3(3.27, 0, 1.35), "seat": 0.52, "face": -PI / 2, "lie": Vector3(3.62, 0.61, 1.31)}, "window": [Vector3(1.25, 1.7, 0)], "power": Vector3(0, 1.4, 1.25),
 		"seats": [[Vector2i(2, 2), [], Vector3(3.26, 0, 2.25), 0.52, -PI / 2], [Vector2i(3, 3), [], Vector3(3.75, 0, 2.7), 0.52, 0.0]]},
-	"garage": {"window": [Vector3(1.5, 1.7, 0)], "power": Vector3(5.6, 1.35, 0.85), "bench": [Vector3(5.8, 0.93, 0.85), Vector3(6.4, 0.93, 0.85)]},
-	"basement": {"window": [Vector3(0, 1.9, 4.4), Vector3(0, 1.9, 1.8)], "power": Vector3(0, 1.3, 3.1), "bench": [Vector3(8.4, 0.75, 1.75)]},
-	"office": {"window": [Vector3(1.45, 1.5, 0), Vector3(4.2, 1.5, 0), Vector3(7.0, 1.5, 0), Vector3(0, 1.5, 2.95)], "power": Vector3(0, 1.4, 4.4), "counter": [Vector3(0.69, 0.95, 5.5)],
+	"garage": {"own": {"bench": "bench"}, "window": [Vector3(1.5, 1.7, 0)], "power": Vector3(5.6, 1.35, 0.85), "bench": [Vector3(5.8, 0.93, 0.85), Vector3(6.4, 0.93, 0.85)]},
+	"basement": {"own": {"bench": "crates"}, "window": [Vector3(0, 1.9, 4.4), Vector3(0, 1.9, 1.8)], "power": Vector3(0, 1.3, 3.1), "bench": [Vector3(8.4, 0.75, 1.75)]},
+	"office": {"own": {"counter": "coffee", "seats": "meeting"}, "window": [Vector3(1.45, 1.5, 0), Vector3(4.2, 1.5, 0), Vector3(7.0, 1.5, 0), Vector3(0, 1.5, 2.95)], "power": Vector3(0, 1.4, 4.4), "counter": [Vector3(0.69, 0.95, 5.5)],
 		"seats": [[Vector2i(9, 2), [Vector3(9.5, 0, 1.72)], Vector3(9.42, 0, 1.12), 0.44, 1.75], [Vector2i(9, 2), [Vector3(9.52, 0, 1.7), Vector3(10.2, 0, 1.68)], Vector3(10.68, 0, 1.12), 0.44, -1.75]]},
-	"warehouse": {"window": [Vector3(1.8, 2.6, 0), Vector3(5.25, 2.6, 0), Vector3(8.7, 2.6, 0)], "power": Vector3(0, 1.5, 3.35), "bench": [Vector3(11.7, 1.15, 0.85), Vector3(13.1, 1.15, 0.85)]},
-	"datacenter": {"window": [Vector3(9.0, 1.8, 0.9), Vector3(6.4, 1.8, 0), Vector3(12.0, 1.8, 0)], "power": Vector3(0, 1.25, 7.1),
+	"warehouse": {"own": {"bench": "pallets"}, "window": [Vector3(1.8, 2.6, 0), Vector3(5.25, 2.6, 0), Vector3(8.7, 2.6, 0)], "power": Vector3(0, 1.5, 3.35), "bench": [Vector3(11.7, 1.15, 0.85), Vector3(13.1, 1.15, 0.85)]},
+	"datacenter": {"own": {"console": "console"}, "window": [Vector3(9.0, 1.8, 0.9), Vector3(6.4, 1.8, 0), Vector3(12.0, 1.8, 0)], "power": Vector3(0, 1.25, 7.1),
 		"console": [Vector3(8.38, 0.765, 0.7), Vector3(9.9, 0.765, 0.7)]},
 }
 
@@ -46,6 +47,7 @@ var guests := {}                             ## who came to visit: key -> {who, 
 var _all: Array[Person] = []
 var kit: Kit
 var _room := ""
+var _places := {}                            ## PLACES for this room, with everything where it is now
 var _size := Vector2i.ONE
 var _grid := AStarGrid2D.new()
 var _area := {}                              ## free tile -> number of the connected floor it belongs to
@@ -212,9 +214,9 @@ func gone(who: Person) -> void:
 
 func _survey() -> void:
 	_dirty = false
+	_find_places()
 	var blocked := {}
-	for b in sim.room_data().blocked:
-		blocked[Vector2i(int(b[0]), int(b[1]))] = true
+	for c in sim.builtin.blocked(): blocked[c] = true
 	for f in sim.furniture:
 		if sim.is_flat(f.type): continue
 		for c in sim.footprint(f.type, f.x, f.y, f.rot):
@@ -400,6 +402,7 @@ func _mark(f: Dictionary) -> String:
 	return "%s|%.2f|%.2f" % [f.wall, f.along, f.up] if f.has("wall") else "%d|%d|%d" % [f.x, f.y, f.rot]
 
 func still_there(p: Dictionary) -> bool:
+	if p.has("own"): return sim.builtin.carried(p.own) == p.mark
 	var f := sim.find_furniture(p.of)
 	if f.is_empty(): f = sim.find_art(p.of)
 	return not f.is_empty() and _mark(f) == p.mark
@@ -409,7 +412,7 @@ func still_there(p: Dictionary) -> bool:
 
 ## A plan for one of the ideas in person.gd, or {} when it is not possible right now.
 func plan(who: Person, id: String) -> Dictionary:
-	var places: Dictionary = PLACES[_room]
+	var places := _places
 	match id:
 		"type": return _desk(who)
 		"look":
@@ -463,10 +466,14 @@ func _desk(who: Person) -> Dictionary:
 		if usable(who, _tile(at)):
 			return _with({"tile": _tile(at), "at": at, "face": f.rot * PI / 2 + PI, "seat": 0.5, "stool": true, "point": room * Vector3(_desk_x(f), 0.745, 0.29)}, "type", f)
 		break
-	for at in PLACES[_room].get("console", []):
-		var t := _tile(at) + Vector2i(0, 1)
+	for at in _places.get("console", []):
+		# Behind the desk, whichever way it stands now.
+		var turn: int = sim.builtin.spot("console")[2]
+		var way := Vector3(0, 0, 1).rotated(Vector3.UP, turn * PI / 2)
+		var t := _tile(at + way * 0.8)
 		if usable(who, t):
-			return {"act": "type", "tile": t, "at": Vector3(at.x, 0, t.y + 0.04), "face": PI, "point": at}
+			var stand: Vector3 = at * Vector3(1, 0, 1) + way * 0.34
+			return {"act": "type", "tile": t, "at": stand, "face": PI + turn * PI / 2, "point": at, "own": "console", "mark": sim.builtin.carried("console")}
 	return {}
 
 ## Where the keyboard is, in desk space: in front of the first computer, or where there is room to sit.
@@ -485,12 +492,13 @@ func _seat(who: Person) -> Dictionary:
 	if randf() < 0.65:
 		var soft := uses.plan(who, true)
 		if not soft.is_empty(): return soft
-	var seats: Array = PLACES[_room].get("seats", []).duplicate()
+	var seats: Array = _places.get("seats", []).duplicate()
 	seats.shuffle()
 	for s in seats:
 		if usable(who, s[0]) and world._cat.position.distance_to(s[2] + Vector3(0, s[3], 0)) > 0.45:
 			var p := {"act": "relax" if randf() < 0.4 else "sit", "tile": s[0], "at": s[2], "seat": s[3], "face": s[4], "via": s[1]}
 			p.seconds = randf_range(14.0, 28.0)
+			p.merge({"own": _places.own.seats, "mark": sim.builtin.carried(_places.own.seats)})
 			return p
 	var desk := _desk(who)
 	if desk.has("stool"):
@@ -549,13 +557,13 @@ func flash(at: Vector3) -> void:
 
 ## The bed of this room, or {}.
 func bed() -> Dictionary:
-	return PLACES[_room].get("bed", {})
+	return _places.get("bed", {})
 
 func _nap(who: Person) -> Dictionary:
 	var b := bed()
 	if b.is_empty() or who != you or not usable(who, b.tile) or world._cat.position.distance_to(b.lie) < 0.42:
 		return {}
-	return {"act": "sleep", "tile": b.tile, "at": b.at, "seat": b.seat, "face": b.face, "via": []}
+	return {"act": "sleep", "tile": b.tile, "at": b.at, "seat": b.seat, "face": b.face, "via": [], "own": "bed", "mark": sim.builtin.carried("bed")}
 
 ## Draws the blanket over whoever lies in the bed. k: 0 flat, 1 all the way.
 func tuck_in(k: float) -> void:
@@ -586,7 +594,7 @@ func plan_work(who: Person, kind: String, ref: int) -> Dictionary:
 		var effect: String = Content.incidents()[i.type].effect if not i.is_empty() else ""
 		match effect:
 			"device": place = plan_device(who, int(i.target), "fix")
-			"power": place = _with(spot(who, PLACES[_room].power), "fix")
+			"power": place = _with(spot(who, _places.power), "fix")
 			"network", "slow": place = _first_device(who, ["firewall", "switch"], "fix")
 			"cooling":
 				for f in sim.furniture:
@@ -817,9 +825,31 @@ func _furnish() -> void:
 		s.ball(Vector3.ZERO, Vector3(0.36, 0.27, 0.58), kit.color("fabric"))
 		s.ball(Vector3(0, 0.0, -0.44), Vector3(0.31, 0.235, 0.17), kit.color("fabric2"))
 		_duvet = _finish(s)
-		_duvet.position = bed().lie + Vector3(0, -0.1, -0.1)
+		_duvet.transform = _by_bed(Vector3(0, -0.1, -0.1))
 		_duvet.visible = false
 		add_child(_duvet)
+
+## Everything from PLACES, moved along with the furniture it belongs to.
+func _find_places() -> void:
+	_places = PLACES[_room].duplicate(true)
+	var own: Dictionary = _places.own
+	for key in own:
+		var by: Variant = sim.builtin.carried(own[key])
+		if by == null:
+			_places.erase(key)
+			continue
+		var turn: float = sim.builtin.spot(own[key])[2] * PI / 2
+		match key:
+			"bed":
+				_places.bed.merge({"tile": _tile(by * middle(_places.bed.tile)), "at": by * _places.bed.at, "lie": by * _places.bed.lie, "face": _places.bed.face + turn, "turn": turn}, true)
+			"seats":
+				_places.seats = _places.seats.map(func(s): return [_tile(by * middle(s[0])), s[1].map(func(p): return by * p), by * s[2], s[3], s[4] + turn])
+			_: _places[key] = _places[key].map(func(p): return by * p)
+	if _duvet and _places.has("bed"): _duvet.transform = _by_bed(Vector3(0, -0.1, -0.1))
+
+func _by_bed(off: Vector3) -> Transform3D:
+	var b := bed()
+	return Transform3D(Basis(Vector3.UP, b.turn), b.lie) * Transform3D(Basis(), off)
 
 func _place_stool() -> void:
 	_stool.visible = false

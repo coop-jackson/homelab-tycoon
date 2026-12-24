@@ -9,6 +9,7 @@ extends SceneTree
 ## map=1 opens the city map, map=garage with that card, map=world with the offices in other cities. owned=1 buys the next place first.
 ## trip=0.1,0.5,0.9 shows moments of the ride to the next place, trip=end the welcome there.
 ## paint=full_rack:gold+rainbow:mint+pink;desk:snow colors furniture, one look after the other. choose=desk selects that one.
+## fix=all:away or fix=bed:0:1:1;study/poster:x0:0.5:1.4 puts away or moves what came with the room, point=bed selects one of these things.
 ## neon=z1:0:1.6:pink:HELLO_HOME;x1:... hangs signs: wall, place along it, height, color, words.
 ## look=3 selects one of the paintings from art=1 and goes close.
 ## art=1 hangs paintings on every wall and brings in rugs and pieces of which there is only one. shelf=paintings opens that part of the decor shop, scroll=500 goes further down.
@@ -69,6 +70,15 @@ func _run() -> void:
 						if looks.size() > 1: f.strip = looks[1]
 						nth += 1
 				sim.layout_changed.emit()
+			if args.has("fix"):
+				for entry in args.fix.split(";"):
+					var to: PackedStringArray = entry.split(":")
+					var fixed: Array = main.world.builtin.list.values().filter(func(t): return to[0] == "all" or t.id == to[0])
+					for t in fixed:
+						if to[1] == "away": sim.builtin.put_away(t.id)
+						elif to[1] in ["x0", "x1", "z0", "z1"]: sim.builtin.hang(t.id, to[1], float(to[2]), float(to[3]))
+						else: sim.builtin.stand(t.id, int(to[1]), int(to[2]), int(to[3]))
+			if args.has("point"): main.world.select("fixture", main.world.builtin.number(args.point))
 			if args.has("choose"):
 				main.world.select("furniture", sim.furniture.filter(func(f): return f.type == args.choose)[0].uid)
 			if args.has("pick"):

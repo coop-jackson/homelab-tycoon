@@ -257,6 +257,8 @@ func _tab_shop() -> void:
 	# What you own but did not place yet comes first.
 	var boxes := 0
 	for type in sim.inventory: boxes += sim.inventory[type]
+	var own: Array = hud.world.builtin.stored() if hud.world.builtin else []
+	boxes += own.size()
 	if boxes > 0: groups = {"boxes": ["Boxes (%d)" % boxes, []]}.merged(groups)
 	elif shop_filter == "boxes": shop_filter = "compute"
 	for id in groups:
@@ -397,6 +399,18 @@ func _boxes() -> void:
 		acts.add_child(k.gap())
 		var many := mini(bulk, sim.inventory[type])
 		acts.add_child(k.button("Sell %s$%s" % ["" if many == 1 else "%d for " % many, Sim.commas(item.price * 0.5 * many)], func(): hud.sell(type, many)))
+	for thing in hud.world.builtin.stored():
+		var row := k.row(10)
+		_card().add_child(row)
+		var called := k.label(thing[1], 1, "text", true, true)
+		called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(called)
+		marks["back:%d" % thing[0]] = k.button("Place", func(): _bring_back(thing[0]), "accent", "move")
+		row.add_child(marks["back:%d" % thing[0]])
+
+## Something that came with the room goes back to where it was. When that place is taken it goes into the hand.
+func _bring_back(uid: int) -> void:
+	if not hud.world.builtin.bring_back(uid): hud.world.start_move(uid)
 
 func _place_all(type: String) -> void:
 	var sim := _sim()
@@ -1009,5 +1023,16 @@ func _tab_inspect() -> void:
 		body.add_child(acts)
 		acts.add_child(k.button("Move", func(): hud.world.start_move(a.uid), "accent", "move"))
 		acts.add_child(k.button("Put away (X)", func(): sim.take_down(a.uid), "normal", "package"))
+	elif sel.kind == "fixture" and hud.world.builtin.has(sel.uid):
+		var it: Dictionary = hud.world.builtin.list[sel.uid]
+		var uid: int = sel.uid
+		title.text = it.name
+		var acts := k.row()
+		body.add_child(acts)
+		if it.how != "still":
+			marks["own:move"] = k.button("Move", func(): hud.world.start_move(uid), "accent", "move")
+			acts.add_child(marks["own:move"])
+		marks["own:away"] = k.button("Put away (X)", func(): sim.builtin.put_away(it.id), "normal", "package")
+		acts.add_child(marks["own:away"])
 	else:
 		title.text = ""      # It is gone. The panel closes by itself.

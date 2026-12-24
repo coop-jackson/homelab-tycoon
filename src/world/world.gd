@@ -16,6 +16,7 @@ const Outside := preload("res://src/world/outside.gd")
 const PowerModels := preload("res://src/world/power_models.gd")
 const Pieces := preload("res://src/world/pieces.gd")
 const Dress := preload("res://src/world/dress.gd")
+const Builtin := preload("res://src/world/builtin.gd")
 const WallSpace := preload("res://src/world/wall_space.gd")
 const Glow := preload("res://src/world/glow.gd")
 
@@ -52,8 +53,11 @@ var _walls := []
 var _room_id := ""
 var _nodes := {}          ## uid -> {node, sig, place, spin}
 var _art_nodes := {}      ## uid -> {node, place}, for the pictures on the walls
+var _backs := 0           ## counts how often something that came with the room moved
 var _skin_shown := {}     ## what is on the walls and on the floor right now
 var _trying := {}         ## {part, id, until}: a look from the shop that is only held up against the wall, see try_on()
+var builtin: Builtin      ## what came with the room
+var _wall_full := {}      ## the same grids with everything that came with the room, thrown away when one of them moves
 var _wall_space := {}     ## what else is on each wall, see wall_space.gd. Read when somebody wants to hang something
 var _wall_high := 2.6
 var _cat: Cat
@@ -234,6 +238,7 @@ func refresh() -> void:
 			if n is Models.Decor: n.live(self)
 			_put(f.uid, n, sig, place, quiet)
 			_nodes[f.uid].spin = n.find_children("Spin*", "Node3D", true, false)
+		_fill_gaps(f)
 		_dress(f)
 	var holders := {}
 	for f in sim.furniture:
@@ -249,6 +254,11 @@ func refresh() -> void:
 	for uid in _nodes.keys():
 		if not alive.has(uid):
 			_drop(uid)
+	if builtin.refresh():
+		_wall_full = {}
+		_backs += 1
+	for uid in builtin.list:
+		if not sim.builtin.gone(builtin.list[uid].id): alive[uid] = true
 	_hang_pictures(alive, quiet)
 	if selection.uid != 0 and not alive.has(selection.uid):
 		select("", 0)
@@ -258,6 +268,19 @@ func refresh() -> void:
 	_light_up(true)
 	if mode == "device":
 		_build_slots()
+
+## Blank panels where a rack has a small gap.
+func _fill_gaps(f: Dictionary) -> void:
+	var gaps := Models.gaps(f.type, f.slots)
+	if _nodes[f.uid].get("gaps", []) == gaps: return
+	_nodes[f.uid].gaps = gaps
+	var n: Node3D = _nodes[f.uid].node
+	var old := n.get_node_or_null("Blanks")
+	if old:
+		n.remove_child(old)
+		old.queue_free()
+	if not gaps.is_empty(): n.add_child(Models.blanks(kit, f.type, gaps))
+	_nodes[f.uid].erase("look")      # The new panels need the color, too.
 
 ## Adds or replaces the model of one object. It lands with a small bounce when it is new in this place.
 func _put(uid: int, n: Node3D, sig: String, place: String, quiet: bool) -> void:
@@ -275,13 +298,20 @@ func _hang_pictures(alive: Dictionary, quiet: bool) -> void:
 	for a in sim.art:
 		alive[a.uid] = true
 		var place := "%s|%.2f|%.2f" % [a.wall, a.along, a.up]
-		if _art_nodes.has(a.uid) and _art_nodes[a.uid].place == place: continue
+		if _art_nodes.has(a.uid) and _art_nodes[a.uid].place == place:
+			var it: Dictionary = _art_nodes[a.uid]
+			if it.backs != _backs:
+				# A poster behind it came or went.
+				it.backs = _backs
+				it.rest.origin = _on_wall(a.type, a)
+				it.node.position = it.rest.origin
+			continue
 		var fresh := not quiet and not _art_nodes.has(a.uid)
 		if _art_nodes.has(a.uid): _art_nodes[a.uid].node.queue_free()
 		var n := Pieces.painting(kit, a.type)
 		_wall(a.wall).node.add_child(n)
 		n.position = _on_wall(a.type, a)
-		_art_nodes[a.uid] = {"node": n, "place": place, "rest": n.transform}
+		_art_nodes[a.uid] = {"node": n, "place": place, "rest": n.transform, "backs": _backs}
 		if fresh:
 			n.scale = Vector3.ONE * 1.12
 			n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -327,11 +357,15 @@ func _wall(id: String) -> Dictionary:
 		if w.id == id: return w
 	return _walls[0]
 
-func _space(id: String) -> WallSpace:
+## What is on a wall. but: the id of a built-in thing that does not count, because it is being moved.
+func _space(id: String, but := "") -> WallSpace:
 	if not _wall_space.has(id):
 		var w := _wall(id)
 		_wall_space[id] = WallSpace.new(w.node, w.len, _wall_high, kit.windows)
-	return _wall_space[id]
+	if builtin == null: return _wall_space[id]
+	var key := id + "|" + but
+	if not _wall_full.has(key): _wall_full[key] = _wall_space[id].with(builtin.on(id, but))
+	return _wall_full[key]
 
 ## The middle of a picture in the space of its wall. It stands off a little where a poster or a panel is behind it.
 func _on_wall(type: String, at: Dictionary) -> Vector3:
@@ -365,15 +399,19 @@ func _build_room(room: Dictionary) -> void:
 	_walls = built.walls
 	_wall_high = built.height
 	_wall_space = {}
+	_wall_full = {}
 	_skin_shown = {}
 	_art_nodes = {}        # They went with the old walls.
 	view.add_child(_room_root)
+	builtin = Builtin.new(self, sim)
+	builtin.begin(built.things)
 	_cat = Cat.new()
 	_room_root.add_child(_cat)
 	_cat.setup(sim, self, kit)
 	people.enter(kit)
 	var w := float(room.size[0])
 	var d := float(room.size[1])
+	var lights := []
 	for i in built.lamps.size():
 		var lamp := OmniLight3D.new()
 		Kit.inside_only(lamp)
@@ -385,6 +423,8 @@ func _build_room(room: Dictionary) -> void:
 		# Every lamp with shadows draws the whole room again, so only the first two have them.
 		lamp.shadow_enabled = i < 2
 		_room_root.add_child(lamp)
+		lights.append(lamp)
+	builtin.light(lights)
 	_ground = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(90, 90)
@@ -431,6 +471,11 @@ func focus_selection() -> void:
 		var facing: Vector3 = _wall(sim.find_art(selection.uid).wall).normal
 		yaw_target += wrapf(atan2(facing.x, facing.z) - yaw_target, -PI, PI)
 		pitch_target = 0.24
+	elif selection.kind == "fixture" and builtin.has(selection.uid):
+		if builtin.on_wall(selection.uid):
+			var facing: Vector3 = _wall(builtin.where(selection.uid).wall).normal
+			yaw_target += wrapf(atan2(facing.x, facing.z) - yaw_target, -PI, PI)
+			pitch_target = 0.24
 	elif not _nodes.has(selection.uid):
 		_look_at_room()
 		return
@@ -498,7 +543,7 @@ func _show_cursor(on_room: bool) -> void:
 ## Ends placing when the item was sold or put away in the meantime.
 func _check_held() -> void:
 	if mode == "move":
-		if sim.find_furniture(move_uid).is_empty() and sim.find_art(move_uid).is_empty(): cancel_placement()
+		if not builtin.has(move_uid) and sim.find_furniture(move_uid).is_empty() and sim.find_art(move_uid).is_empty(): cancel_placement()
 	elif mode != "" and sim.inventory.get(place_type, 0) <= 0:
 		cancel_placement()
 
@@ -575,7 +620,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				if mode == "device": _fill_spots()
 			KEY_R:
-				if (mode == "furniture" or mode == "move") and not Content.is_art(place_type):
+				if (mode == "furniture" or mode == "move") and not holds_wall_thing():
 					place_rot = (place_rot + 1) % 4
 					_hover(_mouse)
 
@@ -592,7 +637,7 @@ func _floor_point(screen: Vector2) -> Vector3:
 func _hover(screen: Vector2) -> void:
 	match mode:
 		"furniture", "move":
-			if Content.is_art(place_type): _hover_wall(screen)
+			if holds_wall_thing(): _hover_wall(screen)
 			else: _hover_floor(screen)
 		"device":
 			_hover_slots(screen)
@@ -608,7 +653,7 @@ func _alive_at(screen: Vector2) -> Dictionary:
 	var someone := _on_person(screen)
 	if someone == null: return hit
 	someone.notice()
-	return hit if hit.uid != 0 else {"kind": "person", "uid": -2 - people.everyone().find(someone)}
+	return hit if hit.uid != 0 and hit.kind != "fixture" else {"kind": "person", "uid": -2 - people.everyone().find(someone)}
 
 func _set_hovered(hit: Dictionary) -> void:
 	if hit.uid == hovered.uid:
@@ -640,6 +685,10 @@ func _shining(on: Dictionary) -> Dictionary:
 		"art":
 			if not _art_nodes.has(on.uid): return {}
 			thing.merge({"node": _art_nodes[on.uid].node, "rest": _art_nodes[on.uid].rest, "step": Vector3(0, 0, 0.03), "grow": 0.03})
+		"fixture":
+			if not builtin.has(on.uid): return {}
+			var it: Dictionary = builtin.list[on.uid]
+			thing.merge({"node": it.node, "rest": builtin.shape(on.uid, builtin.where(on.uid)), "step": Vector3(0, 0, 0.03) if it.home != "" else Vector3(0, 0.02 if it.how == "floor" else 0.0, 0)})
 		"cat": thing.node = _cat
 		"person":
 			if -2 - on.uid >= people.everyone().size(): return {}
@@ -647,9 +696,19 @@ func _shining(on: Dictionary) -> Dictionary:
 		_: return {}
 	return thing
 
+## A picture is in the hand, or something from a wall.
+func holds_wall_thing() -> bool:
+	return Content.is_art(place_type) or (builtin.has(move_uid) and builtin.on_wall(move_uid))
+
+func held_name() -> String:
+	return builtin.list[move_uid].name if builtin.has(move_uid) else Content.item(place_type).name
+
 func _hover_floor(screen: Vector2) -> void:
 	var p := _floor_point(screen)
 	if p == Vector3.INF:
+		return
+	if builtin.has(move_uid):
+		_hover_own(p)
 		return
 	var size: Array = Content.furniture()[place_type].size
 	var w := float(size[0] if place_rot % 2 == 0 else size[1])
@@ -662,10 +721,27 @@ func _hover_floor(screen: Vector2) -> void:
 	_ghost.transform = _furniture_transform(place_type, _ghost_tile.x, _ghost_tile.y, place_rot)
 	_show_fit()
 
+## Something that came with the room, on the floor. Rugs lie anywhere, in whole steps from their first place.
+func _hover_own(p: Vector3) -> void:
+	var it: Dictionary = builtin.list[move_uid]
+	var room: Array = sim.room_data().size
+	if it.how == "rug":
+		var c: Vector3 = it.box.get_center()
+		var half: Vector2 = Vector2(it.box.size.x, it.box.size.z) / 2.0 if place_rot % 2 == 0 else Vector2(it.box.size.z, it.box.size.x) / 2.0
+		_ghost_tile = Vector2i(roundi(p.x - c.x), roundi(p.z - c.z))
+		_ghost_ok = c.x + _ghost_tile.x >= half.x - 0.1 and c.z + _ghost_tile.y >= half.y - 0.1 and c.x + _ghost_tile.x <= room[0] - half.x + 0.1 and c.z + _ghost_tile.y <= room[1] - half.y + 0.1
+	else:
+		var w := int(it.size[place_rot % 2])
+		var d := int(it.size[1 - place_rot % 2])
+		_ghost_tile = Vector2i(roundi(p.x - w / 2.0), roundi(p.z - d / 2.0)).clamp(Vector2i.ZERO, Vector2i(int(room[0]) - w, int(room[1]) - d))
+		_ghost_ok = sim.builtin.can_stand(it.id, _ghost_tile.x, _ghost_tile.y, place_rot)
+	_ghost.visible = true
+	_ghost.transform = builtin.shape(move_uid, {"x": _ghost_tile.x, "y": _ghost_tile.y, "rot": place_rot})
+	_show_fit()
+
 ## Finds the wall under the mouse. Next to other pictures the held one lines up with them.
 func _hover_wall(screen: Vector2) -> void:
 	var r := _ray(screen)
-	var info := Content.item(place_type)
 	var best := {}
 	for w in _walls:
 		if not w.node.visible: continue
@@ -680,6 +756,13 @@ func _hover_wall(screen: Vector2) -> void:
 	if best.is_empty():
 		_ghost_ok = false
 		return
+	if builtin.has(move_uid):
+		_ghost_spot = builtin.along_wall(move_uid, best.wall.id, best.wall.len, Vector2(best.at.x, best.at.y))
+		_ghost_ok = builtin.fits_wall(move_uid, _ghost_spot)
+		_ghost.transform = best.wall.node.transform * builtin.shape(move_uid, _ghost_spot).translated(Vector3(0, 0, 0.012))
+		_show_fit()
+		return
+	var info := Content.item(place_type)
 	var side: float = maxf(best.wall.len / 2.0 - info.w / 2.0 - 0.05, 0.0)
 	var spot := {"wall": best.wall.id, "along": clampf(snappedf(best.at.x, 0.05), -side, side), "up": clampf(snappedf(best.at.y, 0.05), info.h / 2.0 + 0.2, _wall_high - info.h / 2.0 - 0.1)}
 	for a in sim.art:
@@ -719,6 +802,16 @@ func _hover_slots(screen: Vector2) -> void:
 	_light_up()
 
 func _click(screen: Vector2, again := false) -> void:
+	if mode == "move" and builtin.has(move_uid):
+		var id: String = builtin.list[move_uid].id
+		if not _ghost_ok:
+			sim.message.emit("Something is in the way.", "bad")
+			return
+		var wall_thing := holds_wall_thing()
+		cancel_placement()
+		if wall_thing: sim.builtin.hang(id, _ghost_spot.wall, _ghost_spot.along, _ghost_spot.up)
+		else: sim.builtin.stand(id, _ghost_tile.x, _ghost_tile.y, place_rot)
+		return
 	if mode in ["furniture", "move"] and Content.is_art(place_type):
 		if not _ghost_ok: sim.message.emit("Something is in the way.", "bad")
 		elif mode == "move":
@@ -751,7 +844,7 @@ func _click(screen: Vector2, again := false) -> void:
 			if someone:
 				# Says hello, but never blocks a click on the hardware behind it.
 				people.greet(someone)
-				if hit.uid == 0: return
+				if hit.uid == 0 or hit.kind == "fixture": return
 			select(hit.kind, hit.uid)
 
 ## Keeps going while there are more of the same. With Shift held the next one is bought on the spot.
@@ -801,6 +894,17 @@ func start_placement(type: String) -> bool:
 	return true
 
 func start_move(uid: int) -> void:
+	if builtin.has(uid):
+		cancel_placement(false)
+		_set_hovered({"kind": "", "uid": 0})
+		mode = "move"
+		move_uid = uid
+		place_rot = builtin.where(uid).get("rot", 0)
+		_ghost = builtin.hold(uid)
+		_ghost.visible = false
+		_overlay.add_child(_ghost)
+		placement_changed.emit("own")
+		return
 	var f := sim.find_furniture(uid)
 	if f.is_empty(): f = sim.find_art(uid)
 	if f.is_empty():
@@ -820,6 +924,7 @@ func start_move(uid: int) -> void:
 
 func cancel_placement(notify := true) -> void:
 	if _art_nodes.has(move_uid): _art_nodes[move_uid].node.visible = true
+	if builtin: builtin.let_go()
 	mode = ""
 	place_type = ""
 	move_uid = 0
@@ -893,6 +998,7 @@ func _bounds(kind: String, uid: int) -> Array:
 			h = {"tower": 0.48, "gpu_tower": 0.48, "laptop": 0.32, "nas": 0.27, "ups_small": 0.24}.get(d.type, 0.12)
 			w = {"tower": 0.26, "gpu_tower": 0.28, "usb_drive": 0.18, "ups_small": 0.2}.get(d.type, 0.42)
 		return [_furniture_transform(f.type, f.x, f.y, f.rot), AABB(info.pos + Vector3(-w / 2, 0, -info.d / 2), Vector3(w, h, info.d))]
+	if kind == "fixture": return builtin.bounds(uid)
 	if kind == "art":
 		var a := sim.find_art(uid)
 		var info := Content.item(a.type)
@@ -965,6 +1071,8 @@ func pick(screen: Vector2) -> Dictionary:
 		if not _wall(a.wall).node.visible: continue
 		var hit := _ray_box(r, _bounds("art", a.uid))
 		if hit < best_furniture.d and hit < best_device.d: return {"kind": "art", "uid": a.uid}
+	var own := builtin.pick(r)
+	if own.d < best_furniture.d and own.d < best_device.d: return {"kind": "fixture", "uid": own.uid}
 	if best_device.d < INF and (best_furniture.uid == best_device.holder or best_device.d < best_furniture.d):
 		return {"kind": "device", "uid": best_device.uid}
 	if best_furniture.d < INF:

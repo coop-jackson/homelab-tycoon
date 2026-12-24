@@ -90,34 +90,38 @@ static func _office(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float)
 	# Three panorama windows with the city behind them.
 	for i in 3:
 		_city_window(k, z, -4.05 + i * 2.78, 0.82, 2.5, 1.52)
-	k.text(z, "EST. IN A BEDROOM", Vector3(-1.27, 2.56, 0.02), 0.2, k.surface("accent"))
+	k.text(k.own(z, "Lettering"), "EST. IN A BEDROOM", Vector3(-1.27, 2.56, 0.02), 0.2, k.surface("accent"))
 	# Things that collect on window sills.
-	Rooms._plant(k, z, Vector3(-3.1, 0.8, 0.1), 1.0)
-	Rooms._plant(k, z, Vector3(-0.25, 0.8, 0.1), 1.15)
-	Rooms._books(k, z, Vector3(0.72, 0.8, 0.1), 6)
-	_mug(k, z, Vector3(2.2, 0.8, 0.12), "yellow")
-	Rooms._fairy_lights(k, z, -5.4, 3.3, 2.46, 6)
+	Rooms._plant(k, k.own(z, "Little Plant", "still"), Vector3(-3.1, 0.8, 0.1), 1.0)
+	Rooms._plant(k, k.own(z, "Little Plant", "still"), Vector3(-0.25, 0.8, 0.1), 1.15)
+	Rooms._books(k, k.own(z, "Books", "still"), Vector3(0.72, 0.8, 0.1), 6)
+	_mug(k, k.own(z, "Mug", "still"), Vector3(2.2, 0.8, 0.12), "yellow")
+	Rooms._fairy_lights(k, k.own(z, "Fairy Lights", "string"), -5.4, 3.3, 2.46, 6)
 
-	_meeting_corner(k, root, z)
+	_meeting_corner(k, Kit.fix(root, "meeting", "Meeting Corner", "floor", {"lamp": 0}))
+	Rooms._poster(k, k.own(z, "Poster"), Vector3(4.45, 1.2, 0.01), 0.6, 0.85)
 	_coffee_corner(k, root, x0, d)
-	_whiteboard(k, x0, 0.55, 1.0)
+	_whiteboard(k, k.own(x0, "Whiteboard"), 0.55, 1.0)
 
 	# The first dollar, a clock, and the employee of the month.
-	_frame(k, x0, 2.15, 1.62, 0.34, 0.2, k.surface("leaf"))
-	k.cyl(x0, 0.05, 0.006, Vector3.ZERO, k.surface("paper")).transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(2.15, 1.72, 0.032))
-	_frame(k, x0, 2.62, 1.42, 0.32, 0.4, k.surface("accent2"))
-	k.ball(x0, 0.08, Vector3(2.62, 1.6, 0.035), k.surface("cat"), Vector3(1, 0.95, 0.2))
+	var dollar := k.own(x0, "First Dollar")
+	_frame(k, dollar, 2.15, 1.62, 0.34, 0.2, k.surface("leaf"))
+	k.cyl(dollar, 0.05, 0.006, Vector3.ZERO, k.surface("paper")).transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(2.15, 1.72, 0.032))
+	var best := k.own(x0, "Employee of the Month")
+	_frame(k, best, 2.62, 1.42, 0.32, 0.4, k.surface("accent2"))
+	k.ball(best, 0.08, Vector3(2.62, 1.6, 0.035), k.surface("cat"), Vector3(1, 0.95, 0.2))
 	for side in [-1, 1]:
-		var ear := k.cyl(x0, 0.028, 0.06, Vector3(2.62 + side * 0.045, 1.655, 0.03), k.surface("cat"), 0.0)
+		var ear := k.cyl(best, 0.028, 0.06, Vector3(2.62 + side * 0.045, 1.655, 0.03), k.surface("cat"), 0.0)
 		ear.rotation.z = -side * 0.25
-		k.ball(x0, 0.009, Vector3(2.62 + side * 0.028, 1.615, 0.052), k.surface("darker"))
-	k.text(x0, "EMPLOYEE OF THE MONTH", Vector3(2.62, 1.38, 0.02), 0.04, k.surface("dark"))
-	var clock := k.cyl(x0, 0.17, 0.03, Vector3.ZERO, k.surface("plastic"))
+		k.ball(best, 0.009, Vector3(2.62 + side * 0.028, 1.615, 0.052), k.surface("darker"))
+	k.text(best, "EMPLOYEE OF THE MONTH", Vector3(2.62, 1.38, 0.02), 0.04, k.surface("dark"))
+	var time := k.own(x0, "Clock")
+	var clock := k.cyl(time, 0.17, 0.03, Vector3.ZERO, k.surface("plastic"))
 	clock.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-1.05, 2.3, 0.015))
-	var rim := k.cyl(x0, 0.19, 0.02, Vector3.ZERO, k.surface("dark"))
+	var rim := k.cyl(time, 0.19, 0.02, Vector3.ZERO, k.surface("dark"))
 	rim.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-1.05, 2.3, 0.01))
-	_line(k, x0, Vector2(-1.05, 2.3), Vector2(-1.05, 2.42), 0.034, k.surface("dark"))
-	_line(k, x0, Vector2(-1.05, 2.3), Vector2(-0.97, 2.27), 0.034, k.surface("accent"))
+	_line(k, time, Vector2(-1.05, 2.3), Vector2(-1.05, 2.42), 0.034, k.surface("dark"))
+	_line(k, time, Vector2(-1.05, 2.3), Vector2(-0.97, 2.27), 0.034, k.surface("accent"))
 	return [Vector3(10.0, 1.75, 1.0), Vector3(0.85, 1.7, 5.9), Vector3(5.0, 2.3, 3.6)]
 
 static func _city_window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: float) -> void:
@@ -129,7 +133,7 @@ static func _city_window(k: Kit, wall: Node3D, x: float, y: float, w: float, h: 
 		k.box(wall, Vector3(0.035, h, 0.04), Vector3(x - w / 6.0 + i * w / 3.0, y, 0.02), dark, 0.0)
 	k.box(wall, Vector3(w + 0.1, 0.06, 0.07), Vector3(x, y + h, 0.025), dark, 0.01)
 	k.box(wall, Vector3(w + 0.2, 0.05, 0.24), Vector3(x, y - 0.07, 0.1), k.surface("wood"), 0.012)
-	Rooms._sill(k, wall, x + w * 0.2, y - 0.02, 0.13, 1.1)
+	Rooms._sill(k, k.own(wall, "Window Decoration", "still"), x + w * 0.2, y - 0.02, 0.13, 1.1)
 
 static func _whiteboard(k: Kit, wall: Node3D, x: float, y: float) -> void:
 	k.box(wall, Vector3(2.3, 1.2, 0.03), Vector3(x, y, 0.015), k.metal(), 0.01)
@@ -162,7 +166,7 @@ static func _whiteboard(k: Kit, wall: Node3D, x: float, y: float) -> void:
 		note.rotation.z = [0.08, -0.05, 0.03, -0.09, 0.06][i]
 
 ## A glass-walled corner with a round table, on tiles (9,0) to (10,1).
-static func _meeting_corner(k: Kit, root: Node3D, z: Node3D) -> void:
+static func _meeting_corner(k: Kit, root: Node3D) -> void:
 	var dark := k.surface("dark")
 	var glass := k.glass()
 	k.cyl(root, 0.82, 0.012, Vector3(10.05, 0.0, 0.98), k.surface("fabric2"))
@@ -195,12 +199,12 @@ static func _meeting_corner(k: Kit, root: Node3D, z: Node3D) -> void:
 	# Pendant lamp above the table.
 	k.cyl(root, 0.008, 0.55, Vector3(10.05, 2.2, 0.98), dark)
 	_shade(k, root, Vector3(10.05, 1.95, 0.98), 0.24, "yellow")
-	Rooms._poster(k, z, Vector3(4.45, 1.2, 0.01), 0.6, 0.85)
 	_tree(k, root, Vector3(10.72, 0, 0.26), 0.82)
 
 ## Counter, coffee machine and water cooler on tiles (0,5) and (0,6).
 static func _coffee_corner(k: Kit, root: Node3D, x0: Node3D, d: float) -> void:
-	var c := _node(root, Vector3(0.36, 0, 5.72), PI / 2)     # +z points into the room, x toward -z
+	var own := Kit.fix(root, "coffee", "Coffee Counter", "floor")
+	var c := _node(own, Vector3(0.36, 0, 5.72), PI / 2)     # +z points into the room, x toward -z
 	k.box(c, Vector3(1.42, 0.8, 0.58), Vector3(0, 0.06, -0.02), k.surface("plastic"), 0.015)
 	k.box(c, Vector3(1.38, 0.07, 0.5), Vector3(0, 0, -0.03), k.surface("dark"), 0.0)
 	k.box(c, Vector3(1.5, 0.05, 0.66), Vector3(0, 0.86, 0.0), k.surface("wood"), 0.015)
@@ -223,22 +227,24 @@ static func _coffee_corner(k: Kit, root: Node3D, x0: Node3D, d: float) -> void:
 	k.cyl(c, 0.08, 0.025, Vector3(0.28, 1.06, -0.08), k.surface("wood"))
 	Rooms._plant(k, c, Vector3(0.54, 0.91, -0.06), 1.1)
 	# Water cooler next to it.
-	var tank := _node(root, Vector3(0.3, 0, 6.68), PI / 2)
+	var tank := _node(own, Vector3(0.3, 0, 6.68), PI / 2)
 	k.box(tank, Vector3(0.32, 0.9, 0.32), Vector3.ZERO, k.surface("plastic"), 0.03)
 	k.box(tank, Vector3(0.2, 0.16, 0.03), Vector3(0, 0.6, 0.155), k.surface("dark"), 0.008)
 	k.cyl(tank, 0.06, 0.06, Vector3(0, 0.9, 0), k.surface("fabric"), 0.09)
 	k.cyl(tank, 0.14, 0.34, Vector3(0, 0.95, 0), k.surface("led_busy", "", 0, 0.15))
 	# Shelf, lamp and a word of motivation above the counter.
 	var wx := d / 2.0 - 5.72
-	k.box(x0, Vector3(1.4, 0.035, 0.2), Vector3(wx, 1.72, 0.1), k.surface("wood"), 0.01)
-	Rooms._books(k, x0, Vector3(wx - 0.62, 1.755, 0.1), 5)
+	var shelf := k.own(x0, "Coffee Shelf")
+	k.box(shelf, Vector3(1.4, 0.035, 0.2), Vector3(wx, 1.72, 0.1), k.surface("wood"), 0.01)
+	Rooms._books(k, shelf, Vector3(wx - 0.62, 1.755, 0.1), 5)
 	for i in 3:
-		k.cyl(x0, 0.045, 0.12, Vector3(wx + 0.02 + i * 0.13, 1.755, 0.1), k.surface(["accent2", "fabric2", "yellow"][i]))
-	Rooms._plant(k, x0, Vector3(wx + 0.52, 1.755, 0.1), 0.9)
-	k.text(x0, "COFFEE FIRST, THEN UPTIME", Vector3(wx, 2.14, 0.02), 0.085, k.surface("wood2"))
-	k.box(x0, Vector3(0.03, 0.03, 0.5), Vector3(wx, 2.52, 0.25), k.surface("dark"), 0.005)
-	k.cyl(x0, 0.006, 0.2, Vector3(wx, 2.32, 0.48), k.surface("dark"))
-	_shade(k, x0, Vector3(wx, 2.16, 0.48), 0.16, "accent2")
+		k.cyl(shelf, 0.045, 0.12, Vector3(wx + 0.02 + i * 0.13, 1.755, 0.1), k.surface(["accent2", "fabric2", "yellow"][i]))
+	Rooms._plant(k, shelf, Vector3(wx + 0.52, 1.755, 0.1), 0.9)
+	k.text(k.own(x0, "Lettering"), "COFFEE FIRST, THEN UPTIME", Vector3(wx, 2.14, 0.02), 0.085, k.surface("wood2"))
+	var lamp := Kit.fix(x0, "coffee lamp", "Wall Lamp", "wall", {"lamp": 1})
+	k.box(lamp, Vector3(0.03, 0.03, 0.5), Vector3(wx, 2.52, 0.25), k.surface("dark"), 0.005)
+	k.cyl(lamp, 0.006, 0.2, Vector3(wx, 2.32, 0.48), k.surface("dark"))
+	_shade(k, lamp, Vector3(wx, 2.16, 0.48), 0.16, "accent2")
 
 
 # --- Warehouse ------------------------------------------------------------------------------------
@@ -259,17 +265,18 @@ static func _warehouse(k: Kit, root: Node3D, walls: Dictionary, w: float, d: flo
 	# Factory windows high up.
 	for i in 3:
 		_grid_window(k, z, -5.2 + i * 3.45, 2.1, 2.4, 1.05)
-	k.text(z, "HALL 05", Vector3(-1.75, 1.5, 0.05), 0.34, k.surface("wood2"))
-	_days_board(k, z, 1.75, 1.35)
-	Rooms._fairy_lights(k, z, -6.8, 6.8, 3.4, 8)
+	k.text(k.own(z, "Lettering"), "HALL 05", Vector3(-1.75, 1.5, 0.05), 0.34, k.surface("wood2"))
+	_days_board(k, k.own(z, "Safety Board"), 1.75, 1.35)
+	Rooms._fairy_lights(k, k.own(z, "Fairy Lights", "string"), -6.8, 6.8, 3.4, 8)
 	_dock_door(k, x0, -2.5)
-	_hoop(k, x0, 2.6)
-	_pallet_rack(k, root, w)
-	_forklift(k, root, Vector3(0.95, 0, 7.05))
+	_hoop(k, k.own(x0, "Basketball Hoop"), 2.6)
+	_pallet_rack(k, Kit.fix(root, "pallets", "Pallet Rack", "floor"), w)
+	_forklift(k, Kit.fix(root, "forklift", "Forklift", "floor"), Vector3(0.95, 0, 7.05))
 	# Fire extinguisher and a fuse box.
-	k.cyl(x0, 0.075, 0.42, Vector3(0.35, 0.5, 0.12), k.surface("accent"))
-	k.cyl(x0, 0.03, 0.06, Vector3(0.35, 0.92, 0.12), k.surface("dark"))
-	k.box(x0, Vector3(0.2, 0.2, 0.012), Vector3(0.35, 1.2, 0.01), k.surface("accent"), 0.005)
+	var red := k.own(x0, "Fire Extinguisher")
+	k.cyl(red, 0.075, 0.42, Vector3(0.35, 0.5, 0.12), k.surface("accent"))
+	k.cyl(red, 0.03, 0.06, Vector3(0.35, 0.92, 0.12), k.surface("dark"))
+	k.box(red, Vector3(0.2, 0.2, 0.012), Vector3(0.35, 1.2, 0.01), k.surface("accent"), 0.005)
 	k.box(x0, Vector3(0.5, 0.75, 0.1), Vector3(1.15, 1.3, 0.05), k.surface("metal"), 0.015)
 	k.quad(x0, Vector2(0.05, 0.05), Vector3(1.3, 1.92, 0.105), k.led("led_ok", 0))
 	# Gooseneck lamps on both walls, and two hanging plants because someone insisted.
@@ -278,19 +285,21 @@ static func _warehouse(k: Kit, root: Node3D, walls: Dictionary, w: float, d: flo
 		_gooseneck(k, z, x)
 	_gooseneck(k, x0, 1.0)
 	for x in [-5.9, 5.55]:
-		k.cyl(z, 0.005, 0.5, Vector3(x, 2.9, 0.3), k.surface("dark"))
-		k.box(z, Vector3(0.02, 0.02, 0.32), Vector3(x, 3.4, 0.16), k.surface("dark"), 0.0)
-		Rooms._plant(k, z, Vector3(x, 2.62, 0.3), 1.7)
+		var pot := k.own(z, "Hanging Plant", "hanging")
+		k.cyl(pot, 0.005, 0.5, Vector3(x, 2.9, 0.3), k.surface("dark"))
+		k.box(pot, Vector3(0.02, 0.02, 0.32), Vector3(x, 3.4, 0.16), k.surface("dark"), 0.0)
+		Rooms._plant(k, pot, Vector3(x, 2.62, 0.3), 1.7)
 	lamps = [Vector3(3.55, 2.7, 1.4), Vector3(10.5, 2.7, 1.6), Vector3(7.05, 2.8, 1.2), Vector3(2.4, 2.6, 6.6)]
 	# Painted floor lanes.
 	var paint := k.surface("yellow")
+	var lines := k.own(root, "Floor Markings", "still")
 	for lane in [[Vector3(7.0, 0, 5.5), Vector2(13.6, 0.07)], [Vector3(7.9, 0, 8.45), Vector2(11.8, 0.07)], [Vector3(2.05, 0, 6.97), Vector2(0.07, 3.0)]]:
-		k.box(root, Vector3(lane[1].x, 0.004, lane[1].y), lane[0], paint, 0.0)
+		k.box(lines, Vector3(lane[1].x, 0.004, lane[1].y), lane[0], paint, 0.0)
 	for i in 9:
-		var hatch := k.box(root, Vector3(0.5, 0.0045, 0.08), Vector3(0.32 + i * 0.2, 0, 8.62), k.surface("yellow" if i % 2 == 0 else "darker"), 0.0)
+		var hatch := k.box(lines, Vector3(0.5, 0.0045, 0.08), Vector3(0.32 + i * 0.2, 0, 8.62), k.surface("yellow" if i % 2 == 0 else "darker"), 0.0)
 		hatch.rotation.y = 0.8
 	for i in 3:
-		var tip := _node(root, Vector3(5.0 + i * 3.4, 0, 7.0))
+		var tip := _node(lines, Vector3(5.0 + i * 3.4, 0, 7.0))
 		k.box(tip, Vector3(0.7, 0.004, 0.09), Vector3.ZERO, paint, 0.0)
 		for side in [-1, 1]:
 			var arm := k.box(tip, Vector3(0.36, 0.004, 0.09), Vector3(0.26, 0, side * 0.115), paint, 0.0)
@@ -473,22 +482,23 @@ static func _datacenter(k: Kit, root: Node3D, walls: Dictionary, w: float, d: fl
 				continue
 			k.box(walls[id], Vector3(0.14, 2.55, 0.05), Vector3(x, 0.55, 0.02), k.surface("dark"), 0.012)
 			k.quad(walls[id], Vector2(0.03, 2.4), Vector3(x, 1.82, 0.048), k.led(glow, 0))
-	_status_wall(k, z)
-	_console(k, root)
+	_status_wall(k, k.own(z, "Wall of Screens"))
+	_console(k, Kit.fix(root, "console", "Operator Desk", "floor", {"lamp": 0}))
 	_cable_tray(k, z, w, [-6.5, 3.95, 8.2])
 	_cable_tray(k, x0, d, [-4.2, 2.3, 4.5])
-	_first_laptop(k, x0, 3.35)
-	k.text(x0, "THIS IS THE CLOUD", Vector3(-1.75, 2.36, 0.05), 0.32, k.led(glow, 0))
+	_first_laptop(k, k.own(x0, "First Laptop"), 3.35)
+	k.text(k.own(x0, "Lettering"), "THIS IS THE CLOUD", Vector3(-1.75, 2.36, 0.05), 0.32, k.led(glow, 0))
 	_air_lock(k, x0, -2.6)
-	_shelf_of_history(k, z, 6.0)
+	_shelf_of_history(k, k.own(z, "Trophy Shelf"), 6.0)
 	# Reading corner on the left, for long updates.
-	_frame(k, z, -8.0, 1.5, 0.75, 0.55, k.screen(20, "sky2", "sky"))
-	_frame(k, z, -7.1, 1.45, 0.46, 0.6, k.surface("accent"))
-	k.text(z, "KEEP CALM", Vector3(-7.1, 1.85, 0.034), 0.072, k.surface("plastic"))
-	k.text(z, "AND CHECK", Vector3(-7.1, 1.75, 0.034), 0.072, k.surface("plastic"))
-	k.text(z, "THE CABLE", Vector3(-7.1, 1.65, 0.034), 0.072, k.surface("plastic"))
-	Rooms._fairy_lights(k, z, -8.8, -4.1, 2.4, 3)
-	Rooms._fairy_lights(k, z, 4.1, 8.8, 2.4, 3)
+	_frame(k, k.own(z, "Picture"), -8.0, 1.5, 0.75, 0.55, k.screen(20, "sky2", "sky"))
+	var calm := k.own(z, "Poster")
+	_frame(k, calm, -7.1, 1.45, 0.46, 0.6, k.surface("accent"))
+	k.text(calm, "KEEP CALM", Vector3(-7.1, 1.85, 0.034), 0.072, k.surface("plastic"))
+	k.text(calm, "AND CHECK", Vector3(-7.1, 1.75, 0.034), 0.072, k.surface("plastic"))
+	k.text(calm, "THE CABLE", Vector3(-7.1, 1.65, 0.034), 0.072, k.surface("plastic"))
+	Rooms._fairy_lights(k, k.own(z, "Fairy Lights", "string"), -8.8, -4.1, 2.4, 3)
+	Rooms._fairy_lights(k, k.own(z, "Fairy Lights", "string"), 4.1, 8.8, 2.4, 3)
 	# Light lines in the floor mark the cold aisles.
 	for at in [2.0, 5.0, 8.0]:
 		k.box(root, Vector3(w - 0.4, 0.005, 0.035), Vector3(w / 2, 0, at), k.led(glow, 0), 0.0)

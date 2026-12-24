@@ -677,6 +677,9 @@ func _on_screen(point: Vector3) -> Vector2:
 func _start_spot() -> Variant:
 	var w: Node = host.world
 	if w.mode == "move":
+		if w.builtin.has(w.move_uid):
+			var b: Array = w.builtin.bounds(w.move_uid)
+			return b[0] * (b[1] as AABB).get_center() * (Vector3.ONE if w.holds_wall_thing() else Vector3(1, 0, 1))
 		return w._art_nodes[w.move_uid].node.global_position if w._art_nodes.has(w.move_uid) else w._nodes[w.move_uid].node.global_position
 	if w.mode == "device":
 		var spots: Array = w._slots.map(func(s): return s.pos)
@@ -718,14 +721,17 @@ func _nudge(way: Vector2i) -> void:
 		var best := _next(Rect2(at, Vector2.ZERO), way, list)
 		if not best.is_empty(): _anchor = best.pos
 	elif w._ghost == null or not w._ghost.visible: _anchor = _start_spot()
-	elif Content.is_art(w.place_type):
+	elif w.holds_wall_thing():
 		var held: Transform3D = w._ghost.global_transform
+		if w.builtin.has(w.move_uid): held.origin = held * (w.builtin.list[w.move_uid].box as AABB).get_center()
 		var from: Vector3 = _anchor if _anchor is Vector3 and _anchor.distance_to(held.origin) < 0.3 else held.origin
 		_anchor = from + held.basis.x.normalized() * way.x * 0.1 - Vector3.UP * way.y * 0.1
 	else:
 		# The room is seen from a corner, so every direction belongs to the wall that comes closest.
 		var yaw: float = roundf((w.yaw - 0.17) / (PI / 2.0)) * PI / 2.0
-		_anchor = w._ghost.position + (Vector3(cos(yaw), 0, -sin(yaw)) * way.x + Vector3(sin(yaw), 0, cos(yaw)) * way.y).round()
+		var from: Vector3 = w._ghost.position
+		if w.builtin.has(w.move_uid): from = w._ghost.transform * (w.builtin.list[w.move_uid].box as AABB).get_center() * Vector3(1, 0, 1)
+		_anchor = from + (Vector3(cos(yaw), 0, -sin(yaw)) * way.x + Vector3(sin(yaw), 0, cos(yaw)) * way.y).round()
 
 
 # --- Every frame ----------------------------------------------------------------------------------

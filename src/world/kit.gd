@@ -14,6 +14,7 @@ var _materials := {}
 var windows := []        ## materials that show the sky, see daylight.gd
 var maps := []           ## materials that show the world map
 var skin := {}           ## "wall" and "floor": their materials. dress() in rooms.gd says what they show
+var counted := {}        ## how many things of a name own() has made in this room
 var _models := {}          ## finished models, one mesh each, see model()
 static var _meshes := {}
 
@@ -192,8 +193,24 @@ func model(key: String, build: Callable) -> Node3D:
 	n.add_child(mi)
 	return n
 
+## Something in a room that the player can move or put away. Everything that is built below this node belongs to it.
+## how: wall, string (may cross a window), hanging (it keeps its height), floor, rug, or still for small things that can only be put away. Its id stays the same between versions.
+## more: {"lamp": n} when the n-th lamp of the room belongs to it.
+static func fix(parent: Node3D, id: String, name: String, how := "wall", more := {}) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Fix"
+	n.set_meta("fix", {"id": id, "name": name, "how": how}.merged(more))
+	parent.add_child(n)
+	return n
+
+## The same with an id made of the name and a number, for rooms with several of a kind.
+func own(parent: Node3D, name: String, how := "wall", design := "") -> Node3D:
+	var id := design + name.to_lower()
+	counted[id] = counted.get(id, 0) + 1
+	return fix(parent, "%s %d" % [id, counted[id]], name, how)
+
 ## Replaces all parts below root with one mesh that has one surface per material.
-## Nodes called "Spin" (they move) or "Wall" (they hide) are left alone, and so are lights.
+## Nodes called "Spin" (they move), "Wall" (they hide) or "Fix" (they can be moved) are left alone, and so are lights.
 func flatten(root: Node3D, shadows := true) -> void:
 	var groups := {}
 	var used := []
@@ -240,7 +257,7 @@ func _collect(n: Node3D, at: Transform3D, groups: Dictionary, used: Array) -> vo
 			idx[i] += start
 		all[Mesh.ARRAY_INDEX].append_array(idx)
 	for c in n.get_children():
-		if c is Node3D and not c.name.begins_with("Spin") and not c.name.begins_with("Wall"):
+		if c is Node3D and not c.name.begins_with("Spin") and not c.name.begins_with("Wall") and not c.has_meta("fix"):
 			_collect(c, at * c.transform, groups, used)
 
 static func rounded_box(size: Vector3, radius: float) -> Mesh:

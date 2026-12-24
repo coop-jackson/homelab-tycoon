@@ -253,10 +253,11 @@ func floor_changed() -> void:
 		if not visible:
 			arrive(here())
 		elif not _path.is_empty():
-			if not people.is_open(tile) or not people.way_free(position, _path, _leaving, plan.via.size() + 1 if plan.has("via") else 0) or (plan.has("of") and not people.still_there(plan)):
+			if not people.is_open(tile) or not people.way_free(position, _path, _leaving, plan.via.size() + 1 if plan.has("via") else 0) or ((plan.has("of") or plan.has("own")) and not people.still_there(plan)):
 				_left = 0.0
 				start({"act": "idle", "seconds": 0.1})
-		elif plan.has("of") and _hop.is_empty() and not people.still_there(plan):
+		elif (plan.has("of") or plan.has("own")) and _hop.is_empty() and not people.still_there(plan):
+			_get_up()
 			start({"act": "idle", "seconds": 0.1})
 		return
 	var to: Vector2i = people.nearest_free(position, self)
@@ -623,8 +624,13 @@ func _lie_down(down: bool, delta: float) -> void:
 	_lie = move_toward(_lie, 1.0 if down else 0.0, delta / 0.9)
 	var k := smoothstep(0.0, 1.0, _lie)
 	var bed: Dictionary = people.bed()
+	if bed.is_empty():
+		# Somebody carried it away.
+		_lie = 0.0
+		rotation = Vector3.ZERO
+		return
 	position = _edge.lerp(bed.lie, k) + Vector3(0, 0.16 * sin(k * PI), 0)
-	rotation = Vector3(-PI / 2 * k, lerp_angle(bed.face, 0.0, k), 0)
+	rotation = Vector3(-PI / 2 * k, lerp_angle(bed.face, bed.turn, k), 0)
 	people.tuck_in(k)
 
 func _pose_tablet(life: float) -> void:

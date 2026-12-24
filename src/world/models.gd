@@ -19,6 +19,35 @@ static func slot_info(type: String, slot: int) -> Dictionary:
 static func is_rack(type: String) -> bool:
 	return type.ends_with("_rack")
 
+## Free slots of a rack that get a blank panel: small gaps next to machines. A rack that is mostly empty stays open.
+static func gaps(type: String, slots: Array) -> Array:
+	var out := []
+	if not is_rack(type) or slots.count(0) == slots.size(): return out
+	var most := 2 if type == "full_rack" else 1
+	var run := []
+	for i in slots.size() + 1:
+		if i < slots.size() and slots[i] == 0:
+			run.append(i)
+			continue
+		if run.size() <= most: out.append_array(run)
+		run = []
+	return out
+
+## Those panels, in the color of the rack.
+static func blanks(k: Kit, type: String, slots: Array) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Blanks"
+	for slot in slots:
+		var at := slot_info(type, slot)
+		var n := k.model("blank:" + type, func(p):
+			var z: float = at.d / 2.0 - 0.03
+			k.box(p, Vector3(at.w - 0.02, at.h - 0.012, 0.022), Vector3(0, 0.006, z), k.surface("dark", "", 0, 0.5), 0.004)
+			for i in 5: k.box(p, Vector3(at.w * 0.62, 0.007, 0.004), Vector3(0, at.h * (0.24 + i * 0.13), z + 0.011), k.surface("darker"), 0.0)
+			for side in [-1, 1]: k.ball(p, 0.008, Vector3(side * (at.w * 0.5 - 0.035), at.h * 0.5, z + 0.012), k.metal()))
+		n.position = at.pos
+		root.add_child(n)
+	return root
+
 static func build_furniture(k: Kit, type: String, power := true) -> Node3D:
 	if Content.is_decor(type):
 		return Decor.build(k, type, power)

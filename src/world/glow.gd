@@ -83,6 +83,10 @@ func light_up(hot: Dictionary, chosen: Dictionary, afresh := false) -> void:
 func lights(key: String) -> bool:
 	return _halos.any(func(h): return h.key == key and (h.hot or h.chosen) and is_instance_valid(h.target))
 
+## Something was put to another place, so it must not swing back to the old one.
+func moved(node: Node3D, rest: Transform3D) -> void:
+	for h in _halos: if h.target == node: h.rest = rest
+
 func _halo(key: String) -> Halo:
 	for h in _halos:
 		if h.key == key: return h

@@ -99,6 +99,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `reviews.gd` | What customers write about the lab |
 | `content.gd` | Reads the files in `data/` and hands them out |
 | `surfaces.gd` | Wallpaper, wall paint and floors: what is owned, and what each room shows |
+| `fixtures.gd` | Things a place comes with (bed, workbench, posters): where they are now, what was put away |
 | `colors.gd` | The color and the light strip of racks, desks and coolers |
 | `makers.gd` | Paintings and unique furniture: turns a short code into a thing with a name, a maker and a price |
 | `looks.gd` | What a person can look like, and random people |
@@ -133,6 +134,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `styles.gd` | The list of room designs and lights with their colors |
 | `atmosphere.gd` | Rain, dust, sunbeams, snow, fog and picture quality |
 | `daylight.gd` | Evening, night and morning |
+| `builtin.gd` | The same things in the 3D view: picking, moving, what is in the way |
 | `people.gd` | Everyone in the room together: free floor, ways to walk, who does what |
 | `person.gd` | One person: decides what to do next and acts it out |
 | `person_model.gd` | The body of a person and how it bends |
@@ -257,6 +259,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `run_tests.gd` | Checks the rules: over a thousand small questions like "does selling pay half the price?" |
 | `ui_smoke.gd` | Plays the first minutes with real clicks and looks for anything that does not react |
 | `pacing_bot.gd` | A bot plays 150 days as well as it can. Shows how fast the game can go |
+| `monkey.gd` | Clicks and presses keys at random and looks for script errors |
 | `human_bot.gd` | A bot plays slowly and makes mistakes like a person. Shows how the game feels in real minutes |
 | `outside_check.gd` | Used by `run_tests.gd`: makes sure no house or tree ever covers the room |
 | `screenshots.gd` | Takes pictures of any room, panel or time of day |
