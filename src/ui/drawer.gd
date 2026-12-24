@@ -551,7 +551,8 @@ func _service_card(id: String) -> void:
 			fill.put(have, n * s.cap)
 			pay.add_theme_color_override("font_color", k.c("good" if ok > 0.98 else "bad"))
 		var reason := sim.slowdown(s) if n > 0 else ""
-		why.visible = reason != ""
+		# What stops the whole lab is said once, next to the money.
+		why.visible = reason != "" and reason != sim.slowdown()
 		(why.get_child(1) as Label).text = reason)
 
 

@@ -329,7 +329,9 @@ func _on_input(e: InputEvent) -> void:
 	_point_at(id)
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if id != "" else CURSOR_ARROW
 	if e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_LEFT: pick(id)
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			if id != "": UiKit._pressed()
+			pick(id)
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
 			if picked != "": pick("")
 			else: close_pressed.emit()

@@ -505,6 +505,7 @@ func _sync_dock() -> void:
 
 func _on_selected(kind: String, _uid: int) -> void:
 	if kind != "":
+		UiKit._pressed()       # A click on a thing sounds like one on a button.
 		open_tab("inspect")
 	elif _open_tab == "inspect":
 		close_tab()
