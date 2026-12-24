@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0 (2026-12-23)
+
+Make it yours
+- Walls and floors: 17 wallpapers and wall paints and 13 floors, for every room. While the mouse is over one, the room
+  wears it. Bought once, kept for good, and the look a room came with is always free.
+- Pictures from the album can be framed and hung on the wall.
+- Five story events about art, some of them bring a painting that is not for sale.
+
+No explanations needed
+- Whatever can be clicked reacts to the mouse: a line of light, a small move, a hand as pointer and a quiet tick.
+  Machines come a little out of the rack, the cat stretches, people look up, places on the map jump.
+- What you hold is green where it fits and red where it does not.
+- The last hints on how to use the mouse are gone.
+
+Gamepad
+- The whole game can be played with one. The left stick moves a pointer through the room, in panels a frame jumps from
+  button to button. Small pictures of its buttons only show while it is in use. The settings show what every button does.
+
+Fixed
+- The decor shop no longer writes errors when you own a robot vacuum.
+
 ## 0.8.0 (2026-12-23)
 
 Make it yours

@@ -330,4 +330,5 @@ Two things keep large labs fast. The rules keep totals over all hardware and cou
 | 0.6 | More clothes, some earned with awards, more activities, visitors, world map | Done |
 | 0.7 | Calmer and simpler after real play, world outside, city map, own power, data sheets and parts, prices, loans | Done |
 | 0.8 | Paintings, rugs, new furniture, gallery, fewer words, more late events, balance of the late game | Done |
-| 0.9 | Controller support, final balance | Next |
+| 0.9 | Gamepad, walls and floors, framed photos, everything reacts to the mouse | Done |
+| 1.0 | Final balance and fixes after more real play | Next |

@@ -30,6 +30,8 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | F12 | Take a picture for the album and your Pictures folder |
 | Esc | Cancel placing, close panel, menu |
 
+A gamepad works too, from the title screen on. The settings show what its buttons do.
+
 The game saves every in-game day and when you quit. Each world is its own file in
 `%APPDATA%\Godot\app_userdata\Homelab Tycoon\worlds`. Removed worlds move to the `removed` folder there. The save before that is kept as `save.json.bak`.
 A save that cannot be read is kept as `save-damaged-...json` and the backup is loaded instead.
