@@ -12,7 +12,7 @@ void vertex() {
 	vec4 at = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	// The line lies in front of what it touches: the machine next to it, and even more the floor below it.
 	float wide = reach * 2.0 / VIEWPORT_SIZE.y * -at.z / PROJECTION_MATRIX[1][1];
-	at.xyz *= 1.0 - (0.02 + wide * (1.0 + 2.0 * max(-way.y, 0.0))) / max(length(at.xyz), 1.0);
+	at.xyz *= 1.0 - (0.045 + wide * (1.0 + 2.0 * max(-way.y, 0.0))) / max(length(at.xyz), 1.0);
 	vec4 clip = PROJECTION_MATRIX * at;
 	clip.xy += way * reach * 2.0 / VIEWPORT_SIZE * clip.w;
 	POSITION = clip;

@@ -34,6 +34,7 @@ static func build(drawer: Control) -> void:
 		b.put(sim.power_used(), sim.power_max())
 		(grid.get_child(1) as Label).text = "Grid " + drawer.with_unit(sim.grid_max(), "W")
 		var makes: bool = energy.weather_power() + energy.steady_power() > 0.0
+		grid.visible = makes      # Without any of your own it is the number above.
 		own.visible = makes
 		now.visible = makes
 		(own.get_child(1) as Label).text = "Own " + drawer.with_unit(energy.added(), "W")
