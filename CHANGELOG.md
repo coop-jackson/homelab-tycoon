@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.10.0 (2026-12-24)
+
+Pets
+- Cat, dog, rabbit, fox or penguin, with 4 to 7 coats each. Picked for a new world next to the character, and changeable
+  later in the menu under Room and look. Stories, signs and the picture on the office wall follow the choice.
+
+Rooms
+- Everything that comes with a place can be moved or put away: beds, workbenches, shelves, posters, signs, plants, rugs,
+  the coffee counter, even the forklift. Put-away things wait under Boxes in the shop. People and the pet use the
+  furniture where it stands now.
+- The garage has a door to the house.
+- Racks close small gaps with blank panels, in the color of the rack.
+
+City map
+- The wheel zooms toward the mouse, a held left button moves the map. A right click only puts the card away.
+- The crates on the ship no longer flicker. The red dot on the map button goes away when the map was open.
+
+Buttons
+- 1 to 5 open the five buttons at the bottom. + and - change the speed.
+- Colors and light strips are tried on with one click and bought with a second one that shows the price.
+- Auto-Scaling can be switched off, on the services page.
+- The services page is as narrow as the others again.
+- Panels and the map no longer stutter when they open for the first time.
+
+Sound
+- Every pet has its own voice. The old purr is gone.
+- Four new music tracks, seven in all, in a new order every round.
+- About every ten minutes a car honks outside.
+
+Rides
+- The taxi, the van and the truck have a real cabin, so seats no longer stick out of the body.
+
 ## 0.9.1 (2026-12-23)
 
 - Colors and light strips: racks, desks, shelves and coolers come in 12 colors, racks, desks and shelves also with a strip

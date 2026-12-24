@@ -280,6 +280,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | see how many customers come | `market()` in `src/core/sim.gd` |
 | add a computer | an entry in `data/hardware.json`, and its shape in `src/world/models.gd` |
 | add a better part for a machine | an entry in `data/parts.json`. No code needed |
+| add a pet or a coat | an entry in `data/pets.json`. A new kind of animal also needs a shape in `src/world/pet_model.gd` and sounds |
 | add a wallpaper or a floor | an entry in `data/surfaces.json`. A new pattern goes into `shaders/wallpaper.gdshaderinc` |
 | add a solar panel or generator | an entry in `data/power.json`, and its shape in `src/world/power_models.gd` |
 | change what stands around a room | `src/world/outside_places.gd` |

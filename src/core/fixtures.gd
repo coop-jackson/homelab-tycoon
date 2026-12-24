@@ -5,7 +5,7 @@ extends RefCounted
 
 const Content := preload("res://src/core/content.gd")
 
-## The door to the house came to the garage with version 0.9.2. Pictures from older saves may hang there.
+## The door to the house came to the garage with version 0.10.0. Pictures from older saves may hang there.
 const HOUSE_DOOR := Rect2(0.52, 0.0, 1.06, 2.1)
 
 var sim: RefCounted:

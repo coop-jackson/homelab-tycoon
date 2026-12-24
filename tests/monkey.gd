@@ -5,7 +5,7 @@ extends SceneTree
 
 const Sim := preload("res://src/core/sim.gd")
 const KEYS := [KEY_B, KEY_I, KEY_V, KEY_J, KEY_U, KEY_T, KEY_C, KEY_M, KEY_SPACE, KEY_1, KEY_2, KEY_3, KEY_R, KEY_ENTER, KEY_F, KEY_X, KEY_DELETE, KEY_H, KEY_ESCAPE, KEY_ESCAPE, KEY_LEFT, KEY_RIGHT, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_Q, KEY_W, KEY_TAB]
-const NEVER := ["Quit", "New world", "Worlds", "Title screen", "Save and quit", "Play"]
+const NEVER := ["Quit", "New world", "Worlds", "Title screen", "Save and quit", "Save and exit", "Play"]
 
 var main: Node
 var dice := RandomNumberGenerator.new()
@@ -44,7 +44,7 @@ func _run() -> void:
 		elif what < 0.85: await _click(Vector2(dice.randf_range(300, 1150), dice.randf_range(120, 780)), MOUSE_BUTTON_RIGHT if dice.randf() < 0.12 else MOUSE_BUTTON_LEFT, "room")
 		elif what < 0.95: await _key(KEYS[dice.randi() % KEYS.size()])
 		else: await _move(Vector2(dice.randf_range(0, 1600), dice.randf_range(0, 900)))
-	print("MONKEY DONE seed %s stage %s: day %d, room %d, $%d, %d devices, %d pictures" % [args.seed, args.stage, main.sim.day(), main.sim.room, main.sim.money, main.sim.devices.size(), main.sim.art.size()])
+	print("MONKEY DONE seed %s stage %s: day %d, room %d, $%d, %d devices, %d pictures, moved: %s" % [args.seed, args.stage, main.sim.day(), main.sim.room, main.sim.money, main.sim.devices.size(), main.sim.art.size(), main.sim.fixtures])
 	var copy := Sim.new(1)
 	print("the world can be saved and loaded: ", copy.from_save(JSON.parse_string(JSON.stringify(main.sim.to_save()))))
 	quit()

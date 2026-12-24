@@ -255,9 +255,7 @@ func refresh() -> void:
 	for uid in _nodes.keys():
 		if not alive.has(uid):
 			_drop(uid)
-	if builtin.refresh():
-		_wall_full = {}
-		_backs += 1
+	if builtin.refresh(): _backs += 1
 	for uid in builtin.list:
 		if not sim.builtin.gone(builtin.list[uid].id): alive[uid] = true
 	_hang_pictures(alive, quiet)

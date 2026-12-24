@@ -9,7 +9,7 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 
 | Control | Action |
 |---|---|
-| Left click | Select, place, pet the cat, say hello |
+| Left click | Select, place, stroke the pet, say hello |
 | Shift + left click | Place, then buy and place another |
 | Right click | Cancel, deselect |
 | Right or middle mouse drag | Spin and tilt the camera |
@@ -19,7 +19,7 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | R | Rotate furniture while placing. Paintings follow the mouse along the walls |
 | Enter | While placing hardware: put all of it into free spots |
 | F | Look at the selected object, or at the whole room |
-| X or Delete | Put the selected object in the inventory |
+| X or Delete | Put the selected object in the inventory. Works for everything that came with a room, too |
 | B, I, V, J, U, T, C | Shop, boxes, services, offers, upgrades, awards, finances |
 | M | City map: buy the next place and travel there. Wheel zooms, drag moves the map. Left, right and Enter work there too |
 | Space | Pause |
@@ -45,6 +45,7 @@ A save that cannot be read is kept as `save-damaged-...json` and the backup is l
 - Colors and light strips for racks and desks are in `data/colors.json`.
 - Paintings (titles, colors, sizes) are in `data/art.json`, furniture and rugs in `data/decor.json`.
 - Clothes and colors for people are in `data/looks.json`, their lines in `data/chatter.json`.
+- Pets and their coats are in `data/pets.json`. What stands in a new place is in `data/rooms.json` (`things`).
 - `docs/CODE_GUIDE.md` explains what every folder and file does, and where to look for what.
 - `docs/DESIGN.md` holds the design and roadmap. `CHANGELOG.md` lists what changed.
 

@@ -65,7 +65,9 @@ func refresh() -> bool:
 				wall.add_child(t.node)
 		t.node.transform = shape(uid, at)
 		if world.glow: world.glow.moved(t.node, t.node.transform)
-	if changed: _light()
+	if changed:
+		world._wall_full = {}      # What was known about the walls is old now.
+		_light()
 	return changed
 
 ## The lamps of the room. Some hang above a table, and go along with it.

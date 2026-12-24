@@ -230,7 +230,11 @@ so that the money feels well spent. Larger rooms have more problems, and repairs
 
 ## Camera and controls
 
-Overview camera. WASD pans, Q and E rotate, the mouse wheel zooms, M opens the city map. Everything else is point and click.
+Overview camera. WASD pans, Q and E rotate, the mouse wheel zooms, M opens the city map. 1 to 5 open the buttons at the bottom,
++ and - change the speed. Everything else is point and click.
+
+On the city map the wheel zooms toward the mouse and a held left button moves the map. The right button only puts a card away, so
+nobody leaves the map by accident. Whatever costs money and cannot be sold again, like a color, is tried on first and needs a second click.
 
 **Gamepad.** The left stick moves a pointer through the room, and the camera follows near the edge. In panels, menus and on the
 map a frame jumps from button to button instead. The frame, the pointer and the small pictures of buttons only show after a
@@ -240,7 +244,7 @@ gamepad was used, and go away when the mouse moves or a key is pressed. The firs
 |---|---|---|---|
 | Left stick | Pointer and camera | Moves it freely | Next button, scrolls lists |
 | Right stick | Spin and tilt | Spin and tilt | Spin and tilt beside a panel, scrolls menus, turns the character |
-| LT, RT | Zoom | Zoom | Previous and next part of a panel, like Racks in the shop |
+| LT, RT | Zoom | Zoom | Previous and next part of a panel, like Racks in the shop. On the map: zoom |
 | LB, RB | Open the last panel | Rotate | Previous and next panel, on the map the next place |
 | D-pad | Up and down: game speed. Left and right: the buttons around the room, problems first | One tile, one spot, or 10 cm on a wall | Next button, sliders left and right |
 | A | Select, click | Put down | Press |
@@ -269,7 +273,12 @@ ever waits for them. Options and staff outfits are in `data/looks.json`, what th
 | `src/ui/character_editor.gd` | Dressing up, used by the menu |
 | `src/core/geo.gd`, `src/ui/map_view.gd` | The world map |
 
+**The pet.** A cat, dog, rabbit, fox or penguin, each with several coats (`data/pets.json`). It is chosen for a new world and can be
+changed later. It never changes a rule. All texts in `data/` are written about a cat, and `src/core/pets.gd` swaps the words. So a new
+animal needs an entry in the data, a shape in `src/world/pet_model.gd` and three sounds in `tools/make_audio.py`.
+
 ## Art direction
+
 
 **Cozy Diorama**: soft beveled shapes, warm light, a room that feels lived in. The other three drafts
 from version 0.1 are kept as pictures in `docs/art-styles/` and as code at the Git tag `v0.2.0`.
@@ -291,7 +300,12 @@ weather in `src/world/atmosphere.gd`, interfaces in `src/ui/designs.gd` and `src
 
 **Rooms.** Each one has its own floor, walls and jokes: the office has a skyline and a coffee corner, the
 warehouse a forklift, the data center a wall of screens and the first laptop behind glass. Decoration sits on the
-two back walls and on blocked tiles, because walls that face the camera are hidden.
+two back walls and on tiles listed in `data/rooms.json`, because walls that face the camera are hidden.
+
+**What comes with a place** belongs to the player, too: every bed, poster, plant and forklift can be moved or put away. Only windows,
+doors, beams, pipes and fuse boxes stay. In the room builders `Kit.fix()` and `kit.own()` mark such a thing. Its id must stay the same between
+versions, because saves refer to it. Notes about what was moved are kept per place (`src/core/fixtures.gd`), and nothing of it
+moves to the next place.
 
 **Outside.** Every room stands in its own surroundings: a house in a quiet street, the garage next door, a cellar
 below the street, a high floor in the city, an industrial yard with a railway, and a data center at the edge of the city.
