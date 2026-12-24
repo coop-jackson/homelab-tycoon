@@ -5,6 +5,7 @@ extends Node3D
 const Kit := preload("res://src/world/kit.gd")
 const Sim := preload("res://src/core/sim.gd")
 const PetModel := preload("res://src/world/pet_model.gd")
+const Content := preload("res://src/core/content.gd")
 
 const SPEED := 0.75                   ## tiles per second
 const NAP_SECONDS := [25.0, 55.0]     ## how long it stays in one place
@@ -90,7 +91,20 @@ func _spots() -> Array:
 		var any: Vector2i = free.pick_random()
 		out.append([_floor(any), any])
 	if world.people.uses: out.append_array(world.people.uses.cat_spots())
+	# Every animal has its own idea of a good place.
+	var best := []
+	match kind:
+		"dog": best = _next_to(world.people.you.here(), free)
+		"penguin":
+			for f in sim.furniture:
+				if Content.furniture()[f.type].has("cooling"): best.append_array(_next_to(Vector2i(f.x, f.y), free))
+	if not best.is_empty():
+		best.shuffle()
+		for n in maxi(1, out.size() / 2): out.append(best[n % best.size()])
 	return out
+
+func _next_to(tile: Vector2i, free: Array) -> Array:
+	return [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT].map(func(d): return tile + d).filter(func(t): return free.has(t)).map(func(t): return [_floor(t), t])
 
 func _floor(tile: Vector2i) -> Vector3:
 	return Vector3(tile.x + 0.5, 0.0, tile.y + 0.5)

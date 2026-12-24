@@ -215,7 +215,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `tips.json` | Explanations the character gives once |
 | `steps.json` | When the buttons and meters of the interface appear in a new game |
 | `outside.json` | How many cars and people are out, and when |
-| `audio.json` | Volumes and the order of the music |
+| `audio.json` | Volumes, the music, and what is heard outside of each place |
 
 ### `shaders/` : surfaces
 

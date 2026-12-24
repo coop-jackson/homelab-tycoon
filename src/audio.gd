@@ -32,6 +32,7 @@ var _track_left := 0.0
 var _hum: AudioStreamPlayer
 var _hum_level := 0.0
 var _rain: AudioStreamPlayer
+var _outside := {}           ## what is heard from outside: file -> player, see _step_outside()
 var _horn_left := 0.0        ## seconds until the next car horn
 var raining := false         ## set by main.gd from the current mood
 
@@ -77,6 +78,15 @@ func _ready() -> void:
 	if _rain.stream:
 		_rain.stream.loop = true
 		_rain.volume_linear = 0.0
+	for place in _mix.outside.values():
+		for file in place.values():
+			if _outside.has(file): continue
+			var stream := _load(file + ".ogg")
+			if stream == null: continue
+			stream.loop = true
+			_outside[file] = _player("Ambience")
+			_outside[file].stream = stream
+			_outside[file].volume_linear = 0.0
 	UiKit.on_press = _on_press
 	UiKit.on_hover = hover
 
@@ -85,7 +95,7 @@ func _exit_tree() -> void:
 
 func silence() -> void:
 	set_process(false)
-	for p in _voices + _decks + [_hum, _rain]:
+	for p in _voices + _decks + [_hum, _rain] + _outside.values():
 		p.stop()
 
 ## A sound that is missing is skipped, so the game runs without the audio folder.
@@ -173,6 +183,22 @@ func _step_rain(delta: float) -> void:
 	if not raining and _rain.playing and _rain.volume_linear <= 0.0:
 		_rain.stop()
 
+## Birds, crickets, traffic or wind, depending on the place, the hour and the season. Rain drowns most of it.
+func _step_outside(delta: float) -> void:
+	var place: Dictionary = _mix.outside.get(sim.room_data().id, {})
+	var night: float = hud.world.daylight.night if hud.world.daylight else 0.0
+	var want := {}
+	if place.has("winter") and sim.season().id == "winter": want[place.winter] = 1.0
+	elif not place.is_empty():
+		want[place.day] = 1.0 - night
+		want[place.night] = want.get(place.night, 0.0) + night
+	for file in _outside:
+		var p: AudioStreamPlayer = _outside[file]
+		var level: float = want.get(file, 0.0) * (0.3 if raining else 1.0)
+		if level > 0.0 and not p.playing: p.play(randf() * p.stream.get_length())
+		p.volume_linear = move_toward(p.volume_linear, level, delta * 0.35)
+		if p.playing and p.volume_linear <= 0.0: p.stop()
+
 ## value: 0 to 1, as shown on the slider. Squared, because ears do not hear in straight lines.
 func set_volume(channel: String, value: float) -> void:
 	var bus := AudioServer.get_bus_index(BUSES[channel])
@@ -185,6 +211,7 @@ func _process(delta: float) -> void:
 	_step_rain(delta)
 	if sim == null:
 		return
+	_step_outside(delta)
 	# About every ten minutes somebody outside is in a hurry.
 	if hud.is_visible_in_tree():
 		_horn_left -= delta

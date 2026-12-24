@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1 (2026-12-24)
+
+- The surroundings can be heard: birds by day and crickets at night, traffic in the city, wind in winter. The volume
+  is set with "Server hum and outside" in the settings.
+- The panel of a selected thing is only as tall as what is on it, so more of the room stays in view.
+- All colors of a rack fit into one row.
+- A dog likes to be near you, and a penguin near anything that cools.
+
 ## 0.10.0 (2026-12-24)
 
 Pets

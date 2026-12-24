@@ -952,6 +952,120 @@ def make_rain(name):
     save(name + ".ogg", x, 2)
 
 
+# What is heard from outside: birds by day, crickets at night, the city, the wind. Everything lands on a Tape, so it loops.
+
+def slow(rng, n, waves, low=0.0):
+    """A slow, smooth line between low and 1 that repeats perfectly."""
+    t = np.arange(n) / n
+    x = sum(np.sin(TAU * (w * t + rng.uniform())) / (i + 1) ** 0.5 for i, w in enumerate(waves))
+    x = (x - x.min()) / (x.max() - x.min())
+    return low + (1 - low) * x
+
+def far(tape, rng, wet, lo, hi, length=1.3):
+    """Mostly the answer of walls and trees, only a little of the sound itself."""
+    return tape.x * (1 - wet) + wet * 1.4 * reverb(tape.x, rng, length, lo, hi)
+
+def whistle(rng, f0, f1, dur, wave=0.0):
+    t = seconds(dur)
+    f = f0 * (f1 / f0) ** (t / dur) * (1 + wave * np.sin(TAU * 27 * t))
+    phase = TAU * np.cumsum(f) / SR
+    return (np.sin(phase) + 0.12 * np.sin(2 * phase)) * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 0.7
+
+def make_birds(name):
+    rng = rng_for(name)
+    n = 48 * SR
+    tape = Tape(n)
+    def sparrow(at, pan, loud):
+        f = rng.uniform(2900, 3500)
+        for i in range(rng.integers(3, 7)):
+            tape.add(np.r_[whistle(rng, f, f * 1.35, 0.045), whistle(rng, f * 1.35, f * 0.92, 0.05)], at + i * rng.uniform(0.17, 0.2), 0.5 * loud, pan)
+    def robin(at, pan, loud):
+        for i in range(rng.integers(5, 9)):
+            f = rng.choice([1980, 2217, 2489, 2794, 2960, 3322])
+            dur = rng.uniform(0.09, 0.24)
+            tape.add(whistle(rng, f, f * rng.uniform(0.88, 1.14), dur, rng.choice([0, 0, 0.03])), at, 0.55 * loud, pan)
+            at += dur + rng.uniform(0.03, 0.12)
+    def tit(at, pan, loud):
+        for i in range(rng.integers(2, 4)):
+            tape.add(whistle(rng, 3520, 3480, 0.15), at, 0.5 * loud, pan)
+            tape.add(whistle(rng, 2800, 2760, 0.21), at + 0.18, 0.5 * loud, pan)
+            at += 0.52
+    def dove(at, pan, loud):
+        for start, dur, f in [(0, 0.28, 470), (0.42, 0.62, 520), (1.2, 0.34, 465), (1.68, 0.34, 460)]:
+            tape.add(whistle(rng, f, f * 0.96, dur), at + start, 0.36 * loud, pan)
+    at = 0.6
+    calls = [sparrow, robin, tit, sparrow, robin, dove, sparrow, tit, robin]
+    while at < 46:
+        calls[rng.integers(len(calls))](at, rng.uniform(-0.85, 0.85), rng.uniform(0.35, 1.0))
+        at += rng.uniform(1.1, 4.6)
+    x = far(tape, rng, 0.55, 500, 5200)
+    air = np.array([band(rng.standard_normal(n), 150, 700, 1.2) for ch in range(2)])
+    x += air / np.max(np.abs(air)) * 0.05 * slow(rng, n, (2, 3, 5), 0.4)
+    x = np.array([band(ch, 180, 6000, 2) for ch in x])
+    save(name + ".ogg", x * db(AMBIENCE_LUFS - 5 - lufs(x)), 2)
+
+def make_crickets(name):
+    rng = rng_for(name)
+    n = 40 * SR
+    tape = Tape(n)
+    for k in range(7):
+        f = rng.uniform(3700, 4700)
+        pan, loud = rng.uniform(-0.9, 0.9), rng.uniform(0.2, 0.8)
+        gap = 40 / round(40 / rng.uniform(0.48, 0.85))       # fits the loop
+        t = seconds(0.022)
+        pulse = np.sin(TAU * f * t) * np.sin(np.pi * t / 0.022) ** 1.2
+        chirp = np.concatenate([np.r_[pulse, np.zeros(int(0.011 * SR))] * g for g in (0.5, 0.8, 1.0, 0.9)])
+        sings = slow(rng, 400, (1, 2, 3))
+        for i in range(round(40 / gap)):
+            level = sings[int(i * gap * 10) % 400]
+            if level > 0.3:
+                tape.add(chirp, i * gap + rng.normal(0.02, 0.004), loud * level, pan)
+    for at in (9.0, 27.5):
+        for start, dur in [(0, 0.3), (0.55, 0.16), (0.8, 0.5)]:
+            tape.add(whistle(rng, 345, 330, dur), at + start, 0.32, -0.5)
+    x = far(tape, rng, 0.5, 300, 4800, 1.0)
+    air = np.array([band(rng.standard_normal(n), 120, 500, 1.2) for ch in range(2)])
+    x += air / np.max(np.abs(air)) * 0.09 * slow(rng, n, (1, 3, 4), 0.5)
+    x = np.array([band(ch, 110, 5200, 2) for ch in x])
+    save(name + ".ogg", x * db(AMBIENCE_LUFS - 10 - lufs(x)), 2)
+
+def make_city(name):
+    """A wide street a few houses away: a low murmur, and cars that come and go."""
+    rng = rng_for(name)
+    n = 44 * SR
+    t = np.arange(n) / SR
+    x = np.array([band(rng.standard_normal(n), 70, 420, 1.3) for ch in range(2)])
+    x = x / np.sqrt(np.mean(x ** 2)) * 0.25 * slow(rng, n, (1, 2, 5), 0.55)
+    tape = Tape(n)
+    at = 0.5
+    while at < 43:
+        dur = rng.uniform(3.0, 6.5)
+        m = int(dur * SR)
+        s = np.linspace(-1, 1, m)
+        tyres = band(rng.standard_normal(m), 260, 1500, 1.3)
+        engine = np.sin(np.cumsum(TAU * rng.uniform(62, 95) * (1 - 0.05 * s)) / SR)
+        car = (tyres / np.std(tyres) * 0.8 + engine * 0.35) * np.exp(-(s / 0.42) ** 2) * np.cos(np.pi / 2 * s)
+        way = rng.choice([-1, 1]) * s * 0.8
+        a = (way + 1) * np.pi / 4
+        tape.add(np.array([np.cos(a), np.sin(a)]) * car, at, rng.uniform(0.15, 0.5))
+        at += rng.uniform(1.6, 5.5)
+    x += far(tape, rng, 0.45, 200, 2200, 1.1)
+    x = np.array([band(ch, 60, 2600, 1.8) for ch in x])
+    save(name + ".ogg", x * db(AMBIENCE_LUFS - 5 - lufs(x)), 2)
+
+def make_wind(name):
+    rng = rng_for(name)
+    n = 40 * SR
+    x = np.zeros((2, n))
+    # Neighbouring bands swell one after the other, which sounds like gusts around a corner.
+    for i, f in enumerate([130, 210, 330, 520, 800]):
+        for ch in range(2):
+            part = band(rng.standard_normal(n), f * 0.75, f * 1.35, 2)
+            x[ch] += part / np.std(part) * slow(rng, n, (2 + i, 3 + i, 5 + 2 * i), 0.12) ** 1.6 * 0.8 ** i
+    x = np.array([band(ch, 90, 1500, 2) for ch in x])
+    save(name + ".ogg", x * db(AMBIENCE_LUFS - 5 - lufs(x)), 2)
+
+
 # --- Files ----------------------------------------------------------------------------------------
 
 def save(name, x, quality=4):
@@ -1002,8 +1116,9 @@ def main():
                 make_effect(fn, room)
         if not names or "server_hum" in names:
             make_ambience("server_hum")
-        if not names or "rain" in names:
-            make_rain("rain")
+        for name, fn in {"rain": make_rain, "birds": make_birds, "crickets": make_crickets, "city": make_city, "wind": make_wind}.items():
+            if not names or name in names:
+                fn(name)
         for song in MUSIC:
             if not names or song in names:
                 make_music(song)

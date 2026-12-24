@@ -29,6 +29,7 @@ var _sure := {"id": "", "at": 0}     ## the button that waits for a second press
 var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
 var _clock := 0.0
+var _bottom := 0.0         ## its lower edge at full height, set by layouts.gd
 var pending := {}                  ## a color that is picked but not paid for: {uid, part, id}
 var neon := {"words": "", "color": "pink", "typing": false}      ## the neon sign somebody is about to order
 var decor_filter := "furniture"      ## what the decor section shows: furniture, paintings, rugs, walls, floors or unique
@@ -93,6 +94,14 @@ func open(name: String) -> void:
 	if look_for != "" and marks.has(look_for): scroll.ensure_control_visible.call_deferred(marks[look_for])
 	look_for = ""
 
+## The page of a selected thing is only as tall as what is on it, so the room stays in view.
+func _fit() -> void:
+	if _bottom == 0.0: _bottom = offset_bottom
+	var full: float = get_parent_control().size.y * anchor_bottom + _bottom - offset_top
+	var want := full
+	if tab == "inspect": want = minf(full, body.get_combined_minimum_size().y + size.y - scroll.size.y + 6.0)
+	offset_bottom = _bottom - (full - want)
+
 func mark_dirty() -> void:
 	_dirty = true
 
@@ -102,6 +111,7 @@ func _process(delta: float) -> void:
 	# Never rebuild in the middle of a click, or the click would be lost.
 	if _dirty and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		rebuild()
+	_fit()
 	_clock += delta
 	if _clock > 0.2:
 		_clock = 0.0

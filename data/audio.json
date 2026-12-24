@@ -4,6 +4,14 @@
 	"music": ["night_shift", "blinking_lights", "warm_racks", "late_train", "green_lights", "sunday_patch", "north_window"],
 	"horn_seconds": [510, 690],
 	"ambience": {"file": "server_hum", "quiet_watts": 15, "loud_watts": 12000, "quiet_db": -20, "loud_db": 0},
+	"outside": {
+		"bedroom": {"day": "birds", "night": "crickets", "winter": "wind"},
+		"garage": {"day": "birds", "night": "crickets", "winter": "wind"},
+		"basement": {"day": "city", "night": "city"},
+		"office": {"day": "city", "night": "city"},
+		"warehouse": {"day": "city", "night": "wind"},
+		"datacenter": {"day": "birds", "night": "crickets", "winter": "wind"}
+	},
 	"daily_cash": {"db": -9, "every": 12},
 	"sounds": {
 		"ui_click": {"db": -8, "pitch": 0.05, "gap": 0.04},

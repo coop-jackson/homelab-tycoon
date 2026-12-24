@@ -5,7 +5,7 @@ const Sim := preload("res://src/core/sim.gd")
 const Colors := preload("res://src/core/colors.gd")
 const Dress := preload("res://src/world/dress.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
-const DOT := 27
+const DOT := 24
 
 static func build(drawer: Control, f: Dictionary) -> void:
 	var k: RefCounted = drawer.k
@@ -35,7 +35,7 @@ static func build(drawer: Control, f: Dictionary) -> void:
 			head.add_child(no)
 			head.add_child(yes)
 		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 5)
+		flow.add_theme_constant_override("h_separation", 4)
 		flow.add_theme_constant_override("v_separation", 6)
 		card.add_child(flow)
 		for id in [""] + Colors.all(part).keys():

@@ -13,7 +13,7 @@ signal nights_picked(on: bool)
 signal rumble_picked(on: bool)
 signal back_pressed
 
-const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum and rain"]]
+const CHANNELS := [["music", "Music"], ["effects", "Effects"], ["ambience", "Server hum and outside"]]
 const SIZES := [[0.9, "Small"], [1.0, "Normal"], [1.15, "Large"]]
 const QUALITY := [["low", "Fast"], ["medium", "Balanced"], ["high", "Beautiful"]]
 const TROUBLE := [["rare", "Rarely"], ["some", "Sometimes"], ["often", "Often"]]

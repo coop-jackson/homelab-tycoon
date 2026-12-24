@@ -319,7 +319,9 @@ func zoom(by: float, toward := Vector2.INF) -> void:
 			_view += spot - _ground(toward)
 	stage.camera.global_transform = here
 	_keep_in()
-	if _zoom <= 1.001 and by < 1.0 and picked == "": _own_view = false      # All the way out is where it began.
+	if _zoom <= 1.001 and by < 1.0 and picked == "":
+		_zoom = 1.0      # All the way out is where it began.
+		_own_view = false
 
 func pan(by: Vector2) -> void:
 	if not _own_view:

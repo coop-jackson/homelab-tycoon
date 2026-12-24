@@ -303,6 +303,14 @@ func _run() -> void:
 	main.audio._horn_left = 0.05
 	await create_timer(0.2).timeout
 	check(heard.has("horn") and main.audio._horn_left > 400.0, "a car horn now and then")
+	for n in 80: main.audio._step_outside(0.1)
+	var outside: Dictionary = main.audio._outside
+	check(outside.size() == 4 and outside.values().any(func(p): return p.playing) and not outside.city.playing, "the garden is heard, and no traffic")
+	var room := sim.room
+	sim.room = 3
+	for n in 80: main.audio._step_outside(0.1)
+	check(outside.city.playing and not outside.birds.playing and not outside.crickets.playing, "in the office it is the city")
+	sim.room = room
 	cat._go(Vector3(1.5, 0, 3.5), Vector2i(1, 3), "sit")
 	await create_timer(6.0).timeout
 	check(cat.pose == "sit" and cat.position.distance_to(Vector3(1.5, 0, 3.5)) < 0.05, "the cat walks to a spot")
