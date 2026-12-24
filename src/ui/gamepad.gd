@@ -740,7 +740,6 @@ func _process(delta: float) -> void:
 	_repeat(delta)
 	_triggers(delta)
 	if in_lab():
-		host.world.turned = true     # Nobody needs to hear about the right mouse button.
 		_look(delta)
 		_point(delta)
 		if ui and host.world.hovered.uid != 0: _leave_room()
