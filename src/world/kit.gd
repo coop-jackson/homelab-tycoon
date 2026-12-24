@@ -9,6 +9,7 @@ const SCREEN := preload("res://shaders/screen.gdshader")
 const ROOM := preload("res://shaders/room.gdshader")
 
 var style: Dictionary
+var pet := {}              ## who lives here, for pictures and signs, see core/pets.gd
 var season := "summer"     ## for decoration on window sills and doors
 var _materials := {}
 var windows := []        ## materials that show the sky, see daylight.gd

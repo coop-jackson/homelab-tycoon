@@ -180,6 +180,7 @@ func apply_style(id: String) -> void:
 	kit = Kit.new(style)
 	season = sim.season().id
 	kit.season = season
+	kit.pet = sim.world.pet
 	_fit_window()
 	view.msaa_3d = Viewport.MSAA_4X
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
@@ -1027,6 +1028,13 @@ func _on_person(screen: Vector2) -> Node3D:
 		var b := _bounds("furniture", f.uid)
 		if (b[0] * (b[1] as AABB).get_center()).distance_to(camera.position) < near and _ray_box(r, b) < near - 0.2: return null
 	return who
+
+## Another animal, right away and in the save.
+func apply_pet() -> void:
+	kit.pet = sim.world.pet
+	if sim.room >= 3: _room_id = ""      # There its picture hangs on the wall.
+	else: _cat.dress(kit)
+	refresh()
 
 ## Dresses the player's character, right away and in the save.
 func apply_look(look: Dictionary) -> void:

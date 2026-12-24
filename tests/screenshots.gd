@@ -9,11 +9,12 @@ extends SceneTree
 ## map=1 opens the city map, map=garage with that card, map=world with the offices in other cities. owned=1 buys the next place first.
 ## trip=0.1,0.5,0.9 shows moments of the ride to the next place, trip=end the welcome there.
 ## paint=full_rack:gold+rainbow:mint+pink;desk:snow colors furniture, one look after the other. choose=desk selects that one.
-## fix=all:away or fix=bed:0:1:1;study/poster:x0:0.5:1.4 puts away or moves what came with the room, point=bed selects one of these things.
+## fix=all:away or fix=bed:0:1:1;study/poster:x0:0.5:1.4 puts away or moves what came with the room, point=bed selects one of these things, close=1 goes there.
 ## neon=z1:0:1.6:pink:HELLO_HOME;x1:... hangs signs: wall, place along it, height, color, words.
 ## look=3 selects one of the paintings from art=1 and goes close.
 ## art=1 hangs paintings on every wall and brings in rugs and pieces of which there is only one. shelf=paintings opens that part of the decor shop, scroll=500 goes further down.
 ## wall=stars floor=lawn put a wallpaper and a floor into the room, and walls=stars,fern+cork,bricks makes one picture of each.
+## pet=dog:shiba picks the pet.
 ## yaw=2 turns the camera in steps of 45 degrees, at=9,1,8 looks at one spot from a distance of 8.
 
 const Sim := preload("res://src/core/sim.gd")
@@ -33,6 +34,7 @@ func _run() -> void:
 	await process_frame
 	var sim := Sim.new(5)
 	sim.new_game()
+	if args.has("pet"): sim.world.pet = {"kind": args.pet.get_slice(":", 0), "coat": args.pet.get_slice(":", 1)}
 	main.start_session(sim)
 	if int(args.stage) > 0:
 		demo_lab(sim, int(args.stage), args.get("decor", "0") == "1")
@@ -78,7 +80,9 @@ func _run() -> void:
 						if to[1] == "away": sim.builtin.put_away(t.id)
 						elif to[1] in ["x0", "x1", "z0", "z1"]: sim.builtin.hang(t.id, to[1], float(to[2]), float(to[3]))
 						else: sim.builtin.stand(t.id, int(to[1]), int(to[2]), int(to[3]))
-			if args.has("point"): main.world.select("fixture", main.world.builtin.number(args.point))
+			if args.has("point"):
+				main.world.select("fixture", main.world.builtin.number(args.point))
+				if args.has("close"): main.world.focus_selection()
 			if args.has("choose"):
 				main.world.select("furniture", sim.furniture.filter(func(f): return f.type == args.choose)[0].uid)
 			if args.has("pick"):

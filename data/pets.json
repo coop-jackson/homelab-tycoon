@@ -1,0 +1,36 @@
+{
+  "default": {"kind": "cat", "coat": "ginger"},
+  "kinds": [
+    {"id": "cat", "name": "Cat", "many": "cats", "sleeps": "purring", "sound": "cat", "coats": [
+      {"id": "ginger", "name": "Ginger",      "main": "#e39a4a", "belly": "#f3d3a2", "mark": "#c67a31", "marks": "stripes"},
+      {"id": "gray",   "name": "Gray tabby",  "main": "#9a9ba3", "belly": "#d6d6da", "mark": "#64656f", "marks": "stripes"},
+      {"id": "black",  "name": "Black",       "main": "#37343c", "belly": "#4a4650", "mark": "#37343c", "marks": "", "eyes": "#e8c34f"},
+      {"id": "tuxedo", "name": "Tuxedo",      "main": "#35333b", "belly": "#f4efe6", "mark": "#f4efe6", "marks": "socks", "eyes": "#8fbf5f"},
+      {"id": "calico", "name": "Calico",      "main": "#f5ede0", "belly": "#fbf6ec", "mark": "#dc8b43", "mark2": "#4b4047", "marks": "patches"},
+      {"id": "siamese","name": "Siamese",     "main": "#ecdcc0", "belly": "#f6ecd8", "mark": "#5f473b", "marks": "points", "eyes": "#6fb3e0"},
+      {"id": "white",  "name": "White",       "main": "#f4f0e8", "belly": "#fffdf8", "mark": "#f4f0e8", "marks": "", "eyes": "#6fb3e0"}]},
+    {"id": "dog", "name": "Dog", "many": "dogs", "sleeps": "snoring", "sound": "dog", "coats": [
+      {"id": "golden", "name": "Golden",      "main": "#dfa95c", "belly": "#f2d6a2", "mark": "#c98d42", "marks": "", "ears": "floppy"},
+      {"id": "shiba",  "name": "Shiba",       "main": "#d9853f", "belly": "#f8e8cf", "mark": "#d9853f", "marks": "", "ears": "up"},
+      {"id": "collie", "name": "Black and white", "main": "#38353c", "belly": "#f6f1e8", "mark": "#f6f1e8", "marks": "socks", "ears": "half"},
+      {"id": "spots",  "name": "Dalmatian",   "main": "#f5f0e7", "belly": "#fffaf0", "mark": "#3a363c", "marks": "spots", "ears": "floppy"},
+      {"id": "cocoa",  "name": "Chocolate",   "main": "#7a4f35", "belly": "#99694a", "mark": "#63402b", "marks": "", "ears": "floppy"},
+      {"id": "gray",   "name": "Husky",       "main": "#7d8492", "belly": "#f2f1ee", "mark": "#f2f1ee", "marks": "socks", "ears": "up", "eyes": "#6fb3e0"}]},
+    {"id": "rabbit", "name": "Rabbit", "many": "rabbits", "sleeps": "snoring", "sound": "rabbit", "coats": [
+      {"id": "brown",  "name": "Brown",       "main": "#a77d57", "belly": "#e7d3b7", "mark": "#8a6443", "marks": ""},
+      {"id": "white",  "name": "White",       "main": "#f6f2ea", "belly": "#fffdf8", "mark": "#f6f2ea", "marks": "", "eyes": "#b8455a"},
+      {"id": "gray",   "name": "Gray",        "main": "#8f929c", "belly": "#d9dade", "mark": "#777a85", "marks": ""},
+      {"id": "dutch",  "name": "Black and white", "main": "#f6f1e8", "belly": "#fffdf8", "mark": "#3b383f", "marks": "saddle"},
+      {"id": "lop",    "name": "Lop-eared", "main": "#d9b283", "belly": "#f3e2c6", "mark": "#bf9464", "marks": "", "ears": "down"}]},
+    {"id": "fox", "name": "Fox", "many": "foxes", "sleeps": "snoring", "sound": "fox", "coats": [
+      {"id": "red",    "name": "Red",         "main": "#dd7032", "belly": "#f8eee0", "mark": "#3e2f2d", "marks": "socks"},
+      {"id": "arctic", "name": "Arctic",      "main": "#eef0f3", "belly": "#ffffff", "mark": "#d5dae2", "marks": ""},
+      {"id": "silver", "name": "Silver",      "main": "#4c505c", "belly": "#c9ccd4", "mark": "#2c2e36", "marks": "socks", "eyes": "#e8b64f"},
+      {"id": "sand",   "name": "Desert",      "main": "#e6c48f", "belly": "#fbf1dc", "mark": "#cfa56a", "marks": "", "ears": "huge"}]},
+    {"id": "penguin", "name": "Penguin", "many": "penguins", "sleeps": "humming", "sound": "penguin", "coats": [
+      {"id": "classic","name": "Classic",     "main": "#33343d", "belly": "#f8f4ea", "mark": "#f0a63c", "marks": ""},
+      {"id": "blue",   "name": "Little blue", "main": "#4a78b0", "belly": "#f4f6f8", "mark": "#e9a24a", "marks": ""},
+      {"id": "king",   "name": "King",        "main": "#4a4d58", "belly": "#f8f4ea", "mark": "#ee9b36", "marks": "collar"},
+      {"id": "chick",  "name": "Chick",       "main": "#a4a7b0", "belly": "#e9e8e6", "mark": "#4b4d56", "marks": "chick"}]}
+  ]
+}

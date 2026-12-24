@@ -324,7 +324,7 @@ static func _train(k: Kit, wall: Node3D, x0: float, x1: float, y: float) -> void
 			0: for i in 3: k.ball(n, 0.035, Vector3(x - 0.07 + i * 0.07, 0.145, 0), k.surface(["accent", "accent2", "plastic"][i]))
 			1: load("res://src/world/rooms.gd")._plant(k, n, Vector3(x, 0.11, 0), 0.6)
 			2: k.box(n, Vector3(0.12, 0.1, 0.1), Vector3(x, 0.13, 0), k.surface("dark"), 0.01)     # Somebody ordered a server.
-			3: k.ball(n, 0.05, Vector3(x, 0.13, 0), k.surface("cat"), Vector3(1.4, 0.9, 0.9))
+			3: k.ball(n, 0.05, Vector3(x, 0.13, 0), k.surface(load("res://src/core/pets.gd").coat(k.pet).main), Vector3(1.4, 0.9, 0.9))
 	for i in 10:
 		var wheel := k.cyl(n, 0.027, 0.15, Vector3.ZERO, k.surface("darker"))
 		wheel.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0.1 - i * 0.155, 0.028, 0))

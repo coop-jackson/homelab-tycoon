@@ -99,6 +99,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `reviews.gd` | What customers write about the lab |
 | `content.gd` | Reads the files in `data/` and hands them out |
 | `surfaces.gd` | Wallpaper, wall paint and floors: what is owned, and what each room shows |
+| `pets.gd` | Which pet lives in the lab, and the texts in `data/` for animals other than a cat |
 | `fixtures.gd` | Things a place comes with (bed, workbench, posters): where they are now, what was put away |
 | `colors.gd` | The color and the light strip of racks, desks and coolers |
 | `makers.gd` | Paintings and unique furniture: turns a short code into a thing with a name, a maker and a price |
@@ -134,11 +135,12 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `styles.gd` | The list of room designs and lights with their colors |
 | `atmosphere.gd` | Rain, dust, sunbeams, snow, fog and picture quality |
 | `daylight.gd` | Evening, night and morning |
+| `pet_model.gd` | Builds the pet: cat, dog, rabbit, fox or penguin, in its coat |
 | `builtin.gd` | The same things in the 3D view: picking, moving, what is in the way |
 | `people.gd` | Everyone in the room together: free floor, ways to walk, who does what |
 | `person.gd` | One person: decides what to do next and acts it out |
 | `person_model.gd` | The body of a person and how it bends |
-| `cat.gd` | The cat |
+| `cat.gd` | What the pet does: sleep, wander, sit on machines |
 | `robot.gd` | Dusty, the robot vacuum |
 | `decor.gd` | One piece of decor and its moving parts |
 | `decor_models.gd` | What every piece of decor looks like |
@@ -154,6 +156,8 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `drawer.gd` | The side panel with all its pages: Shop, Services, Offers, Upgrades, Finances, Awards |
 | `spec_sheet.gd` | The data sheet of a machine and its better parts |
 | `decor_page.gd` | The decor section of the shop: furniture, paintings, rugs, one of a kind |
+| `turntable.gd` | A small stage that turns, for the character page and the pet page |
+| `pet_page.gd` | Choose the pet and its coat |
 | `swatches.gd` | The dots for color and light on the page of a selected thing |
 | `surface_page.gd` | Walls and floors in the decor section, held up against the room while the mouse is over them |
 | `power_page.gd` | The page about power: grid, solar panels, batteries |
@@ -204,6 +208,7 @@ Next to many files there is a second one ending in `.uid` or `.import`. Godot ma
 | `achievements.json` | Awards |
 | `rivals.json` | The competitors in the ranking |
 | `seasons.json` | What spring, summer, autumn and winter change |
+| `pets.json` | The animals and their coats |
 | `looks.json` | Skin, hair and clothes, with colors |
 | `chatter.json` | What people say |
 | `reviews.json` | What customers write |

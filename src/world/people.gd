@@ -639,7 +639,7 @@ func camera_side() -> float:
 	return world.yaw
 
 func cat_back() -> Vector3:
-	return world._cat.global_position + Vector3(0, 0.17 if world._cat.pose == "sleep" else 0.34, 0)
+	return world._cat.global_position + Vector3(0, world._cat.back(), 0)
 
 func pet_cat() -> void:
 	world._cat.pet()

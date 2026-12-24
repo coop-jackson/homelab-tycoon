@@ -1,9 +1,10 @@
 extends Node3D
-## The lab cat. Naps, wanders between favorite spots, sits on a machine when the sim says so,
+## The lab cat, or whatever animal the player picked. Naps, wanders between favorite spots, sits on a machine when the sim says so,
 ## and enjoys being petted. It only decorates: nothing here changes the rules.
 
 const Kit := preload("res://src/world/kit.gd")
 const Sim := preload("res://src/core/sim.gd")
+const PetModel := preload("res://src/world/pet_model.gd")
 
 const SPEED := 0.75                   ## tiles per second
 const NAP_SECONDS := [25.0, 55.0]     ## how long it stays in one place
@@ -20,6 +21,7 @@ const PERCHES := {
 var sim: Sim
 var world: Node
 var pose := "sleep"                   ## sleep, sit or walk
+var kind := "cat"                     ## see data/pets.json
 var _curled: Node3D
 var _standing: Node3D
 var _legs := []
@@ -53,45 +55,19 @@ func setup(p_sim: Sim, p_world: Node, k: Kit) -> void:
 	sim.layout_changed.connect(_floor_changed)
 
 func _build(k: Kit) -> void:
-	var fur := k.surface("cat")
-	var dark := k.surface("darker")
-	_curled = Node3D.new()
-	add_child(_curled)
-	k.ball(_curled, 0.17, Vector3(0, 0.09, 0), fur, Vector3(1.25, 0.72, 1.0))
-	_head(k, _curled, Vector3(0.17, 0.12, 0.09), true)
-	var tail := k.ball(_curled, 0.05, Vector3(0.02, 0.05, 0.18), fur, Vector3(3.2, 0.8, 0.9))
-	tail.rotation.y = 0.35
+	kind = k.pet.get("kind", "cat")
+	var m := PetModel.build(k, self, k.pet)
+	_curled = m.curled
+	_standing = m.standing
+	_legs = m.legs
+	_tail = m.tail
 
-	# Standing cat faces +z.
-	_standing = Node3D.new()
-	add_child(_standing)
-	k.ball(_standing, 0.115, Vector3(0, 0.215, 0), fur, Vector3(0.85, 0.85, 1.65))
-	_head(k, _standing, Vector3(0, 0.33, 0.2), false)
-	for x in [-0.055, 0.055]:
-		for z in [-0.11, 0.11]:
-			var hip := Node3D.new()
-			hip.position = Vector3(x, 0.17, z)
-			_standing.add_child(hip)
-			var leg := k.cyl(hip, 0.024, 0.17, Vector3.ZERO, fur)
-			leg.position = Vector3(0, -0.085, 0)
-			_legs.append(hip)
-	_tail = Node3D.new()
-	_tail.position = Vector3(0, 0.26, -0.18)
-	_standing.add_child(_tail)
-	var t := k.cyl(_tail, 0.022, 0.26, Vector3.ZERO, fur, 0.014)
-	t.position = Vector3(0, 0.12, 0)
-	k.ball(_tail, 0.018, Vector3(0, 0.25, 0), dark)
-
-func _head(k: Kit, parent: Node3D, at: Vector3, asleep: bool) -> void:
-	var fur := k.surface("cat")
-	k.ball(parent, 0.09, at, fur)
-	for side in [-1, 1]:
-		var ear := k.cyl(parent, 0.032, 0.06, at + Vector3(side * 0.045, 0.06, -0.01), fur, 0.0)
-		ear.rotation.z = -side * 0.25
-		if not asleep:
-			k.ball(parent, 0.012, at + Vector3(side * 0.034, 0.018, 0.081), k.surface("darker"))
-	if not asleep:
-		k.ball(parent, 0.011, at + Vector3(0, -0.008, 0.089), k.surface("accent"))
+## Becomes another animal and goes on with what it was doing.
+func dress(k: Kit) -> void:
+	for n in [_curled, _standing]: n.queue_free()
+	_build(k)
+	_set_pose(pose)
+	_happy = 2.0
 
 
 # --- Deciding -------------------------------------------------------------------------------------
@@ -301,8 +277,8 @@ func _set_pose(p: String) -> void:
 	pose = p
 	_curled.visible = p == "sleep"
 	_standing.visible = p != "sleep"
-	_standing.rotation.x = -0.5 if p == "sit" else 0.0
-	_standing.position.y = -0.03 if p == "sit" else 0.0
+	_standing.rotation = Vector3({"penguin": 0.0, "rabbit": -0.3}.get(kind, -0.5) if p == "sit" else 0.0, 0, 0)
+	_standing.position.y = -0.03 if p == "sit" and kind != "penguin" else 0.0
 	if p != "walk":
 		for l in _legs: l.rotation.x = 0.0
 
@@ -324,13 +300,27 @@ func _animate() -> void:
 		_curled.scale = Vector3(1.0 - 0.05 * _alert, 1.0 + 0.035 * sin(t * 2.2) + 0.16 * _alert, 1.0 - 0.05 * _alert)
 		return
 	if pose == "walk":
-		for i in _legs.size():
-			_legs[i].rotation.x = sin(t * 13.0 + (PI if i in [1, 2] else 0.0)) * 0.55
+		match kind:
+			"rabbit":
+				# Hops: both hind legs push, and the front follows.
+				var hop := fmod(t * 2.6, 1.0)
+				_standing.position.y = 0.075 * sin(hop * PI)
+				_standing.rotation.x = 0.22 * cos(hop * PI)
+				for i in _legs.size(): _legs[i].rotation.x = (0.7 if i % 2 == 0 else -0.6) * sin(hop * PI)
+			"penguin":
+				_standing.rotation.z = 0.16 * sin(t * 9.0)
+				for i in _legs.size(): _legs[i].rotation.x = maxf(0.0, sin(t * 9.0 + PI * i)) * -0.5
+			_:
+				for i in _legs.size(): _legs[i].rotation.x = sin(t * 13.0 + (PI if i in [1, 2] else 0.0)) * 0.55
 	_tail.rotation = Vector3(-0.45, 0, sin(t * (5.0 if _happy > 0.0 else 1.6)) * (0.4 + 0.25 * _alert))
 
 ## A box around the cat, for the mouse.
 func bounds() -> AABB:
-	return AABB(global_position + Vector3(-0.24, -0.02, -0.24), Vector3(0.48, 0.42 if pose != "sleep" else 0.28, 0.48))
+	return AABB(global_position + Vector3(-0.24, -0.02, -0.24), Vector3(0.48, 0.42 if pose != "sleep" or kind == "penguin" else 0.28, 0.48))
+
+## How high its back is, for a hand.
+func back() -> float:
+	return 0.38 if kind == "penguin" else (0.17 if pose == "sleep" else 0.34)
 
 ## The mouse is on it: it stretches in its sleep, or looks up.
 func notice() -> void:

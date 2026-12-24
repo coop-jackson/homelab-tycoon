@@ -46,7 +46,7 @@ func setup(sim: Sim, style: Dictionary, quality: String, nights: bool, index: in
 	stage.camera.far = 220.0
 	road = Road.new()
 	stage.view.add_child(road)
-	road.setup(style, sim.season().id, from.id, to.id, sim.character)
+	road.setup(style, sim.season().id, from.id, to.id, sim.character, sim.world.pet)
 	var hour := fposmod(sim.hours, 24.0)
 	stage.light(road, road.glowing, hour, nights)
 	var dark: float = Daylight.darkness(hour) if nights else 0.0

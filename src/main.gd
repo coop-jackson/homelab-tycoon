@@ -9,6 +9,7 @@ const Menu := preload("res://src/ui/menu.gd")
 const Thumbs := preload("res://src/ui/thumbs.gd")
 const UiKit := preload("res://src/ui/ui_kit.gd")
 const Styles := preload("res://src/world/styles.gd")
+const Pets := preload("res://src/core/pets.gd")
 const Audio := preload("res://src/audio.gd")
 const Worlds := preload("res://src/core/worlds.gd")
 const Photographer := preload("res://src/photographer.gd")
@@ -82,6 +83,7 @@ func start_session(p_sim: Sim) -> void:
 		world.queue_free()
 		hud.queue_free()
 	sim = p_sim
+	Pets.speak(sim.world.pet)
 	sim.story.patient = true
 	speed = 1
 	_hold = ""
@@ -212,6 +214,11 @@ func set_light(id: String) -> void:
 
 func set_character(who: Dictionary) -> void:
 	world.apply_look(who)
+
+func set_pet(pet: Dictionary) -> void:
+	sim.world.pet = pet
+	Pets.speak(pet)
+	world.apply_pet()
 
 ## The interface design only affects the interface, so the room is not rebuilt.
 func set_design(id: String) -> void:

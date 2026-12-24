@@ -5,6 +5,8 @@ extends RefCounted
 
 const Kit := preload("res://src/world/kit.gd")
 const Models := preload("res://src/world/models.gd")
+const PetModel := preload("res://src/world/pet_model.gd")
+const Pets := preload("res://src/core/pets.gd")
 const Rooms := preload("res://src/world/rooms.gd")
 const Styled := preload("res://src/world/rooms_styled.gd")
 
@@ -109,11 +111,10 @@ static func _office(k: Kit, root: Node3D, walls: Dictionary, w: float, d: float)
 	k.cyl(dollar, 0.05, 0.006, Vector3.ZERO, k.surface("paper")).transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(2.15, 1.72, 0.032))
 	var best := k.own(x0, "Employee of the Month")
 	_frame(k, best, 2.62, 1.42, 0.32, 0.4, k.surface("accent2"))
-	k.ball(best, 0.08, Vector3(2.62, 1.6, 0.035), k.surface("cat"), Vector3(1, 0.95, 0.2))
-	for side in [-1, 1]:
-		var ear := k.cyl(best, 0.028, 0.06, Vector3(2.62 + side * 0.045, 1.655, 0.03), k.surface("cat"), 0.0)
-		ear.rotation.z = -side * 0.25
-		k.ball(best, 0.009, Vector3(2.62 + side * 0.028, 1.615, 0.052), k.surface("darker"))
+	var star := PetModel.portrait(k, k.pet)
+	star.name = "SpinFace"      # It keeps its own mesh.
+	star.transform = Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.2)), Vector3(2.62, 1.585, 0.035))
+	best.add_child(star)
 	k.text(best, "EMPLOYEE OF THE MONTH", Vector3(2.62, 1.38, 0.02), 0.04, k.surface("dark"))
 	var time := k.own(x0, "Clock")
 	var clock := k.cyl(time, 0.17, 0.03, Vector3.ZERO, k.surface("plastic"))
@@ -524,7 +525,7 @@ static func _status_wall(k: Kit, wall: Node3D) -> void:
 		k.quad(wall, Vector2(1.76, 0.67), Vector3(x, 2.075, 0.064), k.screen(1, "screen_bg", "screen_ink" if side < 0 else "led_busy"))
 		k.quad(wall, Vector2(0.85, 0.67), Vector3(x - 0.455, 1.365, 0.064), k.screen(0))
 		k.quad(wall, Vector2(0.85, 0.67), Vector3(x + 0.455, 1.365, 0.064), k.screen(1, "screen_bg", "yellow"))
-	k.text(wall, "99.9% UPTIME, 0.1% CAT", Vector3(0, 2.66, 0.05), 0.24, k.led("yellow", 0))
+	k.text(wall, "99.9%% UPTIME, 0.1%% %s" % str(Pets.kind(k.pet).name).to_upper(), Vector3(0, 2.66, 0.05), 0.24, k.led("yellow", 0))
 
 ## Operator desk on tiles (7,0) to (10,0).
 static func _console(k: Kit, root: Node3D) -> void:
@@ -614,6 +615,6 @@ static func _shelf_of_history(k: Kit, wall: Node3D, x: float) -> void:
 	Rooms._books(k, wall, Vector3(x - 0.55, 1.66, 0.13), 7)
 	k.box(wall, Vector3(0.3, 0.22, 0.02), Vector3(x + 0.12, 1.66, 0.1), k.surface("wood2"), 0.006)
 	k.box(wall, Vector3(0.24, 0.16, 0.01), Vector3(x + 0.12, 1.69, 0.112), k.surface("accent2"), 0.0)
-	k.ball(wall, 0.03, Vector3(x + 0.12, 1.76, 0.118), k.surface("cat"), Vector3(1.4, 0.9, 0.2))
+	k.ball(wall, 0.03, Vector3(x + 0.12, 1.76, 0.118), k.surface(Pets.coat(k.pet).main), Vector3(1.4, 0.9, 0.2))
 	k.cyl(wall, 0.05, 0.16, Vector3(x + 0.6, 1.66, 0.13), k.surface("yellow"))
 	k.cyl(wall, 0.04, 0.12, Vector3(x + 0.75, 1.66, 0.13), k.surface("fabric2"))

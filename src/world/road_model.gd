@@ -9,6 +9,7 @@ const City := preload("res://src/world/city_model.gd")
 const Kit := preload("res://src/world/kit.gd")
 const PersonModel := preload("res://src/world/person_model.gd")
 const Cat := preload("res://src/world/cat.gd")
+const Pets := preload("res://src/core/pets.gd")
 
 const BIG := 4.0                          ## how much larger the houses of the city map stand here
 const LONG := 74.0                        ## from the old door to the new one
@@ -29,11 +30,12 @@ var _riders := []                         ## people: [model, seat, waves]
 var _cat: Node3D
 var _clock := 0.0
 
-func setup(p_style: Dictionary, p_season: String, from: String, to: String, you: Dictionary) -> void:
+func setup(p_style: Dictionary, p_season: String, from: String, to: String, you: Dictionary, pet: Dictionary) -> void:
 	style = p_style
 	season = p_season
 	kit = Kit.new(style)
 	kit.season = season
+	kit.pet = pet
 	var places: Dictionary = Content.table("city").places
 	_scenery(places[from].area, places[to].area, from, to)
 	_backdrop()
@@ -401,7 +403,7 @@ func _van(you: Dictionary, color: String) -> Node3D:
 	kit.box(car, Vector3(0.06, 0.12, 1.4), Vector3(2.36, 0.4, 0), kit.metal(), 0.02)
 	var words := kit.text(car, "HOMELAB MOVERS", Vector3(-0.82, 1.88, 0.735), 0.24, kit.surface("dark"))
 	words.scale = Vector3.ONE * minf(1.0, 2.5 / maxf(0.1, words.mesh.get_aabb().size.x))
-	var small := kit.text(car, "we also carry the cat", Vector3(-0.82, 1.58, 0.735), 0.14, kit.surface("metal2"))
+	var small := kit.text(car, "we also carry the " + str(Pets.kind(kit.pet).name).to_lower(), Vector3(-0.82, 1.58, 0.735), 0.14, kit.surface("metal2"))
 	small.scale = Vector3.ONE * minf(1.0, 2.3 / maxf(0.1, small.mesh.get_aabb().size.x))
 	_bench(car, 1.1, 0.86, 1.1, 0.5)
 	_rider(car, you, Vector3(1.16, 0.74, -0.12), true)

@@ -315,6 +315,7 @@ func _init() -> void:
 	_art_tests()
 	_color_tests()
 	_fixture_tests()
+	_pet_tests()
 	_surface_tests()
 	_comfort_tests()
 	_outside_tests()
@@ -1225,6 +1226,39 @@ func _color_tests() -> void:
 	check(s.colors.others(shelves[0]).size() == 1 and s.colors.match_others(shelves[0].uid) and shelves[1].paint == "clay" and s.money == before - Sim.Colors.price("shelf", "paint", "clay"), "all of a kind get the same look with one click")
 	before = s.money
 	check(s.colors.put(shelves[1].uid, "paint", "") and s.money == before and not shelves[1].has("paint"), "the original look is free")
+
+## Every animal is complete, and the texts talk about the right one.
+func _pet_tests() -> void:
+	var seen := {}
+	for kind in Sim.Pets.kinds():
+		check(kind.has_all(["id", "name", "many", "sleeps", "sound"]) and kind.coats.size() >= 4, "the %s is complete" % kind.name)
+		for coat in kind.coats:
+			check(coat.has_all(["id", "name", "main", "belly", "mark", "marks"]) and Color.html_is_valid(coat.main) and not seen.has(kind.id + coat.id), "coat %s, %s" % [kind.name, coat.name])
+			seen[kind.id + coat.id] = true
+	check(Sim.Pets.clean(null) == {"kind": "cat", "coat": "ginger"} and Sim.Pets.clean({"kind": "yeti"}) == {"kind": "cat", "coat": "ginger"} and Sim.Pets.clean({"kind": "fox", "coat": "plaid"}).coat == "red", "an unknown pet becomes one we know")
+	var before := JSON.stringify(Content.events()) + JSON.stringify(Content.incidents()) + JSON.stringify(Content.decor())
+	var events := Content.events()
+	Sim.Pets.speak({"kind": "penguin", "coat": "king"})
+	check(Content.incidents().cat.name == "Penguin on the keyboard" and is_same(events, Content.events()), "the penguin is on the keyboard")
+	check(Content.events().cat_returns.text.contains("It is humming.") and Content.decor().cat_tree.name == "Cat Tree", "it hums, and names of furniture stay")
+	var word := RegEx.create_from_string("\\b[Cc]ats?\\b")
+	for file in ["events", "achievements", "incidents", "chatter", "reviews"]: _no_cat(Content.table(file), word, file)
+	Sim.Pets.speak({"kind": "cat", "coat": "black"})
+	check(JSON.stringify(Content.events()) + JSON.stringify(Content.incidents()) + JSON.stringify(Content.decor()) == before, "and everything is about a cat again")
+	var s := fresh()
+	s.world.pet = {"kind": "dog", "coat": "shiba"}
+	var copy := Sim.new(8)
+	check(copy.from_save(JSON.parse_string(JSON.stringify(s.to_save()))) and copy.world.pet == s.world.pet, "the pet is saved")
+	var old: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	old.world.erase("pet")
+	copy = Sim.new(8)
+	check(copy.from_save(old) and copy.world.pet.kind == "cat", "older worlds have the orange cat")
+
+func _no_cat(from: Variant, word: RegEx, where: String) -> void:
+	for key in (from if from is Dictionary else range(from.size())):
+		if from[key] is String:
+			if from[key].contains(" ") and word.search(from[key]): check(false, "no cat in %s: %s" % [where, from[key]])
+		elif from[key] is Dictionary or from[key] is Array: _no_cat(from[key], word, where)
 
 ## Things that come with a place can be moved and put away.
 func _fixture_tests() -> void:

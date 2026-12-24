@@ -802,9 +802,10 @@ func _turn_character(delta: float) -> void:
 	var s := _stick(JOY_AXIS_RIGHT_X)
 	if s == Vector2.ZERO: return
 	var editor: Control = host.menu.find_child("Character", true, false)
+	if editor == null: editor = host.menu.find_child("Pet", true, false)
 	if editor:
-		editor._stand.rotation.y += s.x * delta * 4.0
-		editor._wait = editor.WAIT_AFTER_DRAG
+		editor.table.stand.rotation.y += s.x * delta * 4.0
+		editor.table._wait = editor.table.WAIT_AFTER_DRAG
 	elif absf(s.y) > 0.1 and _long_list(): _long_list().scroll_vertical += int(s.y * delta * 1400.0)
 
 ## The part of the screen that no open panel covers.

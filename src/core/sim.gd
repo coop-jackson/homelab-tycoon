@@ -13,6 +13,7 @@ const Looks := preload("res://src/core/looks.gd")
 const Surfaces := preload("res://src/core/surfaces.gd")
 const Colors := preload("res://src/core/colors.gd")
 const Fixtures := preload("res://src/core/fixtures.gd")
+const Pets := preload("res://src/core/pets.gd")
 
 signal layout_changed          ## furniture, devices, room or online state changed
 signal economy_changed         ## services, leases, upgrades or offers changed
@@ -49,7 +50,7 @@ var rng := RandomNumberGenerator.new()
 
 var money := 60.0
 ## What this world is called and how it looks. The ids are explained in styles.gd and designs.gd.
-var world := {"name": "My homelab", "room": "study", "light": "auto", "design": "cards", "guide": true, "trouble": "some"}
+var world := {"name": "My homelab", "room": "study", "light": "auto", "design": "cards", "guide": true, "trouble": "some", "pet": {"kind": "cat", "coat": "ginger"}}
 var character := Looks.default_look()     ## what the player's character looks like, see looks.gd
 var hours := 8.0                          ## in-game hours since day 0, 00:00
 var reputation := 10.0
@@ -1678,6 +1679,7 @@ func from_save(data: Dictionary) -> bool:
 				value.merge(get(k))
 			set(k, value)
 	character = Looks.clean(data.get("character"))     # Never a reason to refuse a save.
+	world.pet = Pets.clean(world.pet)
 	devices = {}
 	for d in data.devices:
 		var dev: Dictionary = _fix_types(d)
