@@ -93,15 +93,12 @@ static func _cell(drawer: Control, grid: Control, type: String, full: bool) -> v
 	if not sim.item_unlocked(type):
 		bottom.add_child(k.chip("lock", Content.rooms()[int(item.tier) - 1].name.trim_prefix("The ").capitalize()))
 		return
-	var b: Button = k.button("$" + Sim.commas(item.price), func(): drawer.hud.buy(type), "accent")
 	var problem := sim.place_problem(type)
-	drawer._afford(b, item.price)
 	if problem == "One is plenty":
-		bottom.remove_child(bottom.get_child(1))
-		b.queue_free()
-		bottom.add_child(k.gap())
 		bottom.add_child(k.chip("check", "Yours", "good"))
 		return
+	var b: Button = k.button("$" + Sim.commas(item.price), func(): drawer.hud.buy(type), "accent")
+	drawer._afford(b, item.price)
 	drawer.marks["buy:" + type] = b
 	bottom.add_child(b)
 	if problem != "" and not (full and problem == FULL): v.add_child(k.label(problem, -3, "bad", false, true))
