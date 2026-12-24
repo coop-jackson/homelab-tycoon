@@ -10,6 +10,7 @@ const DOT := 27
 static func build(drawer: Control, f: Dictionary) -> void:
 	var k: RefCounted = drawer.k
 	var sim: Sim = drawer.hud.sim
+	if drawer.pending.get("uid", f.uid) != f.uid or drawer.pending.get("id", "?") == f.get(drawer.pending.get("part", ""), ""): drawer.pending = {}
 	var dots := {}
 	for part in Colors.PARTS:
 		if not Colors.fits(f.type, part): continue
@@ -21,7 +22,18 @@ static func build(drawer: Control, f: Dictionary) -> void:
 		var usual := "$" + Sim.commas(Colors.price(f.type, part, Colors.all(part).keys()[0]))
 		var cost: Label = k.label(usual, -1, "muted")
 		cost.set_meta("usual", usual)
+		head.custom_minimum_size.y = 36
 		head.add_child(cost)
+		if drawer.pending.get("part", "") == part:
+			cost.visible = false
+			var price: float = Colors.price(f.type, part, drawer.pending.id)
+			var no: Button = k.button("", func(): drawer.pending = {}; drawer.rebuild(), "ghost", "x", "Leave it")
+			var yes: Button = k.button("Buy  $" + Sim.commas(price), func(): _pay(drawer, f), "accent")
+			drawer._afford(yes, price)
+			drawer.marks["paint:no"] = no
+			drawer.marks["paint:yes"] = yes
+			head.add_child(no)
+			head.add_child(yes)
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 5)
 		flow.add_theme_constant_override("v_separation", 6)
@@ -35,7 +47,9 @@ static func build(drawer: Control, f: Dictionary) -> void:
 	if dots.is_empty(): return
 	if not sim.colors.others(f).is_empty():
 		var sum: float = sim.colors.price_for_others(f)
-		var same: Button = k.button("Same for all %d%s" % [sim.owned_placed(f.type), "  $" + Sim.commas(sum) if sum > 0.0 else ""], func(): sim.colors.match_others(f.uid), "normal", "paintbrush")
+		var words := "Same for all %d" % sim.owned_placed(f.type)
+		var apply := func(): sim.colors.match_others(f.uid)
+		var same: Button = k.button(words, apply, "ghost", "paintbrush") if sum <= 0.0 else drawer._twice("%s  $%s" % [words, Sim.commas(sum)], "same:%d" % f.uid, apply, "", "paintbrush")
 		drawer._afford(same, sum)
 		drawer.marks["paint:all"] = same
 		drawer.body.add_child(same)
@@ -54,7 +68,9 @@ static func build(drawer: Control, f: Dictionary) -> void:
 				world.try_on(dots[b][0], dots[b][1], f.uid)
 				return
 		for other in dots.values(): _usual(k, other[2])
-		world.stop_trying())
+		# What is picked stays on until it is paid for or left.
+		if not drawer.pending.is_empty(): world.try_on(drawer.pending.part, drawer.pending.id, f.uid)
+		else: world.stop_trying())
 
 ## What most of them cost.
 static func _usual(k: RefCounted, cost: Label) -> void:
@@ -64,7 +80,19 @@ static func _usual(k: RefCounted, cost: Label) -> void:
 static func _dot(drawer: Control, f: Dictionary, part: String, id: String) -> Button:
 	var info: Dictionary = Colors.all(part).get(id, {"name": "Original" if part == "paint" else "Off"})
 	if id == "" and part == "paint": info.color = Dress.color_of(drawer.hud.world.kit, f.type).to_html(false)
-	return dot(drawer.k, info, f.get(part, "") == id, func(): drawer.hud.sim.colors.put(f.uid, part, id))
+	var worn: String = drawer.pending.id if drawer.pending.get("part", "") == part else f.get(part, "")
+	return dot(drawer.k, info, worn == id, func():
+		if id != f.get(part, "") and Colors.price(f.type, part, id) > 0.0: drawer.pending = {"uid": f.uid, "part": part, "id": id}
+		else:
+			drawer.pending = {}
+			drawer.hud.sim.colors.put(f.uid, part, id)
+		drawer.rebuild())
+
+static func _pay(drawer: Control, f: Dictionary) -> void:
+	var want: Dictionary = drawer.pending
+	drawer.pending = {}
+	drawer.hud.sim.colors.put(f.uid, want.part, want.id)
+	drawer.rebuild()
 
 ## A round button in one color. Without a color it shows a cross.
 static func dot(k: RefCounted, info: Dictionary, on: bool, action: Callable) -> Button:

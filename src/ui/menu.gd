@@ -101,7 +101,7 @@ func _page_main(v: Control) -> void:
 			pair.add_child(b)
 		if host.pad.on: return
 		v.add_child(_space(2))
-		v.add_child(k.label("WASD move    Q E or right mouse spin    Wheel zoom    Space pause    1 2 3 speed", -4, "muted", false, true))
+		v.add_child(k.label("WASD move    Q E or right mouse spin    Wheel zoom    Space pause    + - speed    1 to 5 buttons", -4, "muted", false, true))
 		return
 	if host.has_world():
 		v.add_child(_big("Continue %s" % host.sim.world.name, host.resume, "accent"))

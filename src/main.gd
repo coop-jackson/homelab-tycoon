@@ -74,6 +74,7 @@ func _ready() -> void:
 	if persist: Worlds.adopt_old_save()
 	_open_latest()
 	show_title()
+	if persist: moving.warm.call_deferred()
 
 ## Builds the view and interface for a sim. The menu stays on top.
 func start_session(p_sim: Sim) -> void:
@@ -273,7 +274,9 @@ func _change_weather() -> void:
 	add_child(cover)
 	var t := create_tween()
 	t.tween_property(cover, "color:a", 1.0, 0.45)
-	t.tween_callback(apply_look)
+	t.tween_callback(func():
+		apply_look()
+		if persist: moving.warm())
 	t.tween_interval(0.1)
 	t.tween_property(cover, "color:a", 0.0, 0.7)
 	t.tween_callback(cover.queue_free)
@@ -359,7 +362,10 @@ func resume() -> void:
 	world.side_shift = hud.view_shift()
 	world.controls = true
 	playing = true
-	if persist and _fresh: world.open_shot()
+	if persist and _fresh:
+		world.open_shot()
+		hud.warm()
+		moving.warm()
 	_fresh = false
 	if not _away_checked:
 		_away_checked = true
@@ -417,8 +423,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_take_picture()
 		KEY_SPACE when playing:
 			set_speed(speed if _hold == "pause" else 0 if speed > 0 else 1)
-		KEY_1, KEY_2, KEY_3 when playing:
-			set_speed(event.keycode - KEY_0)
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD when playing:
+			set_speed(mini(speed + 1, 3))
+		KEY_MINUS, KEY_KP_SUBTRACT when playing:
+			set_speed(maxi(speed - 1, 0))
 		_ when playing and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
 			hud.shortcut(event.keycode)
 

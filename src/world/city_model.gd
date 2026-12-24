@@ -450,7 +450,7 @@ func _harbor_front() -> void:
 	p.put("box", Vector3(2.5, 0.02, 0), Vector3(0.75, 0.56, 0.75), p.tone("#2f4a5e"), Parts.PLAIN, 0.0, PI / 4, 0.1)
 	p.put("box", Vector3(0.2, 0.46, 0), Vector3(5.2, 0.07, 0.92), p.tone("accent"), Parts.PLAIN, 0.0, 0.0, 0.03)
 	for x in 3: for z in 2:
-		for y in p.rng.randi_range(1, 2): p.put("box", Vector3(-0.6 + x * 1.0, 0.54 + y * 0.24 - 0.24, (z - 0.5) * 0.4), Vector3(0.94, 0.23, 0.36), p.pick(["accent", "accent2", "yellow", "#4f7f8c", "plastic"]), Parts.RIBS, 0.07, 0.0, 0.01)
+		for y in p.rng.randi_range(1, 3): p.put("box", Vector3(-0.6 + x * 1.0, 0.532 + y * 0.24, (z - 0.5) * 0.4), Vector3(0.94, 0.23, 0.36), p.pick(["accent", "accent2", "yellow", "#4f7f8c", "plastic"]), Parts.RIBS, 0.07, 0.0, 0.01)
 	p.put("box", Vector3(-1.95, 0.5, 0), Vector3(0.75, 1.0, 0.85), p.tone("plastic"), Parts.GRID, 0.26)
 	p.put("box", Vector3(-1.95, 1.48, 0), Vector3(0.9, 0.07, 1.0), p.tone("plastic"))
 	p.put("cyl", Vector3(-2.05, 1.5, 0), Vector3(0.24, 0.42, 0.24), p.tone("accent"))

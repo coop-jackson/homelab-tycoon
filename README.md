@@ -21,9 +21,10 @@ Double-click `Play.bat`. The first start prepares files and takes a little longe
 | F | Look at the selected object, or at the whole room |
 | X or Delete | Put the selected object in the inventory |
 | B, I, V, J, U, T, C | Shop, boxes, services, offers, upgrades, awards, finances |
-| M | City map: buy the next place and travel there. Left, right and Enter work there too |
+| M | City map: buy the next place and travel there. Wheel zooms, drag moves the map. Left, right and Enter work there too |
 | Space | Pause |
-| 1, 2, 3 | Game speed |
+| 1 to 5 | The five buttons at the bottom: shop, services, offers, upgrades, map |
+| +, - | Faster, slower |
 | F1 to F6 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon, Autumn Breeze, Snowy Night |
 | H | Hide or show the interface |
 | F11 | Full screen |

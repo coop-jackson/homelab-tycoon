@@ -744,6 +744,9 @@ func _process(delta: float) -> void:
 		_point(delta)
 		if ui and host.world.hovered.uid != 0: _leave_room()
 	elif where.begins_with("menu"): _turn_character(delta)
+	elif where == "map" and host.moving.map:
+		var push := _stick(JOY_AXIS_RIGHT_X)
+		if push != Vector2.ZERO: host.moving.map.pan(Vector2(push.x, -push.y) * delta * 16.0 / host.moving.map._zoom)
 	_clock = 0.0 if _clock > 0.2 else _clock + delta
 	view.update(delta)
 
@@ -773,6 +776,8 @@ func _triggers(delta: float) -> void:
 		var pull := _trigger(axis)
 		var way := 1 if axis == JOY_AXIS_TRIGGER_RIGHT else -1
 		if parts and pull > 0.5 and not _pulled.has(axis): _next_part(way)
+		elif where == "map" and host.moving.map:
+			if pull > 0.1: host.moving.map.zoom(exp(way * pull * delta * 1.7))
 		elif in_lab() and not parts and not _pulled.has(axis):
 			var w: Node = host.world
 			w.dist_target = clampf(w.dist_target * exp(-way * pull * delta * 1.7), 4.0, maxf(32.0, host.sim.room_data().size[0] * 2.3))

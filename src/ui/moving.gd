@@ -12,6 +12,9 @@ var map: CityMap
 var ride: Travel
 var welcome: Arrival
 var _had_hud := true
+var _kept: Control                  ## the city, built and waiting for the next look at the map
+var _kept_key := ""
+var _warming := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -33,6 +36,55 @@ func _clear() -> void:
 	welcome = null
 
 
+# The first look at the city needs a lot of preparation. It happens while something covers the screen anyway.
+
+func _key() -> String:
+	return "%s|%s|%s|%s" % [host.world.style.hash(), host.sim.season().id, host.settings.quality, host.sim.world.design]
+
+func warm() -> void:
+	if map or _warming or (_kept and _kept_key == _key()): return
+	_drop_kept()
+	_warming = true
+	var key := _key()
+	var stage := CityMap.build(host.world.style, host.sim.season().id, host.settings.quality)
+	add_child(stage)
+	stage.modulate.a = 0.01        # Drawn, so that everything is ready, but not seen.
+	stage.fit(Rect2(0, 0, 320, 180))
+	stage.camera.look_at_from_position(Vector3(0, 55, 47), Vector3.ZERO)
+	for n in 3: await get_tree().process_frame
+	_warming = false
+	if not is_instance_valid(stage): return
+	remove_child(stage)
+	stage.modulate.a = 1.0
+	if _kept: stage.free()
+	else:
+		_kept = stage
+		_kept_key = key
+
+func _take_kept() -> Control:
+	if _kept == null or _kept_key != _key():
+		_drop_kept()
+		_kept_key = _key()
+		return null
+	var stage := _kept
+	_kept = null
+	return stage
+
+func _put_away(old: CityMap) -> void:
+	var stage := old.give_back()
+	if _kept == null and _kept_key == _key(): _kept = stage
+	else: stage.queue_free()
+	old.queue_free()
+
+func _drop_kept() -> void:
+	if _kept: _kept.queue_free()
+	_kept = null
+
+func _exit_tree() -> void:
+	if _kept: _kept.free()
+	_kept = null
+
+
 # --- Map ------------------------------------------------------------------------------------------
 
 ## place: shows the card of this place at once, "next" for the one to buy or move to next.
@@ -40,9 +92,10 @@ func open_map(place := "") -> void:
 	if busy() or not host.playing or host.hud.card.is_open(): return
 	host.world.cancel_placement()
 	_had_hud = host.hud.visible
+	host.hud.map_seen()
 	map = CityMap.new()
 	add_child(map)
-	map.setup(host.sim, host.world.style, host.settings.quality, host.settings.nights)
+	map.setup(host.sim, host.world.style, host.settings.quality, host.settings.nights, _take_kept())
 	map.put_exit(host.hud._dock_buttons.map.button)
 	map.close_pressed.connect(close_map)
 	map.travel_pressed.connect(travel)
@@ -62,7 +115,7 @@ func close_map() -> void:
 	old.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
 	var t := old.create_tween()
 	t.tween_property(old, "modulate:a", 0.0, 0.18)
-	t.tween_callback(old.queue_free)
+	t.tween_callback(func(): _put_away(old))
 	_show_lab(true)
 
 ## The room behind is not drawn while something covers it.
@@ -122,6 +175,11 @@ func key(code: Key) -> bool:
 		welcome.finish()
 		return true
 	if map:
+		# The number keys lead from the map straight to a panel.
+		if code >= KEY_1 and code < KEY_1 + host.hud.DOCK.size():
+			close_map()
+			if code != KEY_1 + host.hud.DOCK.size() - 1: host.hud.shortcut(code)
+			return true
 		map.key(code)
 		return true
 	if code == KEY_M and host.playing and not host.hud.card.is_open():

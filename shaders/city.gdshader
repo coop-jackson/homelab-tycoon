@@ -97,7 +97,9 @@ void fragment() {
 		rough = mix(rough, 0.25, w.x);
 	} else if (kind == 4) {
 		float along = side ? p.x : spot.x;
-		col *= 0.86 + 0.16 * smoothstep(0.25, 0.75, abs(fract(along / size) - 0.5) * 2.0);
+		float ribs = 0.86 + 0.16 * smoothstep(0.25, 0.75, abs(fract(along / size) - 0.5) * 2.0);
+		// Too small to see from here they would only flicker.
+		col *= mix(ribs, 0.94, smoothstep(0.25, 0.6, fwidth(along / size)));
 	} else if (kind == 5) {
 		glow = paint * size * mix(0.12, 1.0, lights);
 	} else if (kind == 6) {

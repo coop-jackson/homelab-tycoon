@@ -102,6 +102,7 @@ var energy := Energy.new(self)
 var bench := Bench.new(self)
 var bank := Bank.new(self)
 var critics := Reviews.new(self)
+var auto_launch := true                  ## auto-scaling can be switched off
 var colors := Colors.new(self)
 var packed_looks := {}                    ## colors of furniture that waits in a box: type -> [[paint, strip], ...], see colors.gd
 var painter := Surfaces.new(self)
@@ -793,11 +794,15 @@ func _desk_work() -> void:
 		list.sort_custom(func(a, b): return a.pay > b.pay)
 		for o in list:
 			if fits(o): sign_lease(o.uid)
-	if _desk_open("launches") or upgrades.has("autoscale"):
+	if can_auto_launch() and auto_launch:
 		# Only more of what the player runs already: which paths to follow stays a choice.
 		var order := units.keys()
 		order.sort_custom(func(a, b): return Content.services()[a].cap * Content.services()[a].price > Content.services()[b].cap * Content.services()[b].price)
 		for id in order: add_units(id, wanted_units(id))
+
+## Somebody or something is there that could launch new units.
+func can_auto_launch() -> bool:
+	return _desk_open("launches") or upgrades.has("autoscale")
 
 func _desk_open(what: String) -> bool:
 	return staff.keys().any(func(id): return Content.staff()[id].has(what) and not staff_paused.has(id))
@@ -1564,7 +1569,7 @@ func _check_progress(net: float) -> void:
 
 # --- Saving ---------------------------------------------------------------------------------------
 
-const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "surfaces", "painted", "packed_looks", "gallery", "gallery_day", "units",
+const SAVED := ["world", "money", "hours", "reputation", "room", "owned_room", "homes", "internet", "upgrades", "inventory", "furniture", "art", "surfaces", "painted", "packed_looks", "auto_launch", "gallery", "gallery_day", "units",
 	"customers", "path_xp", "leases", "lease_offers", "gig_offers", "jobs", "staff", "staff_jobs", "staff_paused", "sites", "goals_met", "tips", "opened", "own_power", "fitted", "loan", "pricing", "reviews", "review_clock", "tenant_search", "specialties", "incidents", "achieved",
 	"goal_index", "stats", "history", "today", "next_uid"]
 const INT_KEYS := ["uid", "x", "y", "rot", "holder", "slot", "ref"]

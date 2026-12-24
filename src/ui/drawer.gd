@@ -29,6 +29,7 @@ var _sure := {"id": "", "at": 0}     ## the button that waits for a second press
 var _live := []            ## callables that refresh numbers between rebuilds
 var _dirty := false
 var _clock := 0.0
+var pending := {}                  ## a color that is picked but not paid for: {uid, part, id}
 var neon := {"words": "", "color": "pink", "typing": false}      ## the neon sign somebody is about to order
 var decor_filter := "furniture"      ## what the decor section shows: furniture, paintings, rugs, walls, floors or unique
 var shop_filter := "compute"
@@ -334,6 +335,21 @@ func _bulk_switch() -> void:
 	for n in [1, 5, 10]:
 		r.add_child(k.button("x%d" % n, func(): bulk = n; rebuild(), "accent" if n == bulk else "ghost"))
 
+## Once something launches units by itself, it can also be told not to.
+func _auto_switch() -> void:
+	var sim := _sim()
+	if not sim.can_auto_launch(): return
+	var r := k.row(6)
+	body.add_child(r)
+	var name := k.label("Auto-Scaling", -2, "muted")
+	name.tooltip_text = "Launches new units by itself, wherever customers are waiting"
+	name.mouse_filter = Control.MOUSE_FILTER_PASS
+	r.add_child(name)
+	for on in [true, false]:
+		var b := k.button("On" if on else "Off", func(): sim.auto_launch = on; rebuild(), "accent" if on == sim.auto_launch else "ghost")
+		marks["auto:on" if on else "auto:off"] = b
+		r.add_child(b)
+
 ## How cozy the lab is and what that does, on top of the decor section.
 func _comfort() -> void:
 	var sim := _sim()
@@ -480,6 +496,7 @@ func _tab_services() -> void:
 		marks["filter:" + path] = b
 		tabs.add_child(b)
 	_bulk_switch()
+	_auto_switch()
 	_path_header(path_filter)
 	var ids := Content.services().keys().filter(func(id): return Content.services()[id].path == path_filter)
 	var open := ids.filter(func(id): return sim.service_unlocked(id))
@@ -538,7 +555,7 @@ func _service_card(id: String) -> void:
 		fill.visible = n > 0
 		minus.visible = n > 0
 		count.visible = n > 0
-		count.text = str(n)
+		count.text = Sim.commas(n)
 		var lacking := sim.missing(s)
 		plus.disabled = lacking != ""
 		plus.tooltip_text = ("Launch one more unit" if bulk == 1 else "Launch up to %d more units" % bulk) if lacking == "" else "Not enough free " + lacking
@@ -551,7 +568,9 @@ func _service_card(id: String) -> void:
 			var have: float = sim.customers.get(id, 0.0)
 			pay.text = "$%s/day" % Sim.commas(have * s.price * sim.path_bonus(s.path) * ok)
 			var met: bool = sim.market(id) < n * s.cap - 0.5
-			people.text = ("%d of %d customers" % [have + 0.01, n * s.cap]) + (", everyone who wants it has it" if met else "")
+			people.text = "%s of %s customers" % [Sim.commas(floorf(have + 0.01)), Sim.commas(n * s.cap)]
+			people.tooltip_text = "Everyone who wants it has it" if met else ""
+			people.mouse_filter = Control.MOUSE_FILTER_PASS
 			fill.put(have, n * s.cap)
 			pay.add_theme_color_override("font_color", k.c("good" if ok > 0.98 else "bad"))
 		var reason := sim.slowdown(s) if n > 0 else ""

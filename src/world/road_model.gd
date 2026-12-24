@@ -321,12 +321,30 @@ func _cabin(parent: Node3D, from: float, to: float, low: float, high: float, pos
 	var pane := kit.box(parent, Vector3(long - 0.1, high - low, 0.02), Vector3((from + to) * 0.5, low, -wide * 0.5 + 0.05), kit.glass(), 0.0)
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+## The lower half of a car, open where people sit: two sides, a floor, and solid blocks in front of and behind the cabin.
+func _tub(parent: Node3D, back: float, front: float, from: float, to: float, low: float, high: float, wide: float, paint: Material) -> void:
+	for side in [1.0, -1.0]: kit.box(parent, Vector3(front - back, high - low, 0.13), Vector3((front + back) * 0.5, low, side * (wide * 0.5 - 0.065)), paint, 0.06)
+	for block in [[back, from], [to, front]]:
+		if block[1] - block[0] > 0.05: kit.box(parent, Vector3(block[1] - block[0], high - low, wide - 0.06), Vector3((block[0] + block[1]) * 0.5, low, 0), paint, 0.05)
+	kit.box(parent, Vector3(to - from + 0.1, 0.14, wide - 0.2), Vector3((from + to) * 0.5, low + 0.02, 0), kit.surface("darker"), 0.0)
+
+## A bench: the top of the cushion is at high.
+func _bench(parent: Node3D, x: float, high: float, wide: float, floor_at: float) -> void:
+	kit.box(parent, Vector3(0.46, high - floor_at, wide), Vector3(x, floor_at, 0), kit.surface("fabric"), 0.05)
+	var back := kit.box(parent, Vector3(0.13, 0.62, wide), Vector3(x - 0.2, high - 0.08, 0), kit.surface("fabric"), 0.05)
+	back.rotation.z = 0.08
+
+## The cat gets a box, or it would see nothing.
+func _cat_box(parent: Node3D, at: Vector3, high: float, turn: float) -> void:
+	kit.box(parent, Vector3(0.34, high, 0.3), at, kit.surface("#c99a63"), 0.02)
+	_seat_cat(parent, at + Vector3(0, high, 0), turn)
+
 func _taxi(you: Dictionary) -> Node3D:
 	var car := Node3D.new()
 	add_child(car)
 	var paint := kit.surface("#f6bd3a")
 	var dark := kit.surface("dark")
-	kit.box(car, Vector3(3.9, 0.5, 1.4), Vector3(0, 0.34, 0), paint, 0.12)
+	_tub(car, -1.95, 1.95, -1.36, 0.92, 0.34, 0.86, 1.4, paint)
 	kit.box(car, Vector3(1.05, 0.12, 1.3), Vector3(1.36, 0.8, 0), paint, 0.05)
 	kit.box(car, Vector3(0.6, 0.12, 1.3), Vector3(-1.62, 0.8, 0), paint, 0.05)
 	_cabin(car, -1.4, 0.95, 0.86, 1.62, [-1.34, -0.34, 0.86], paint)
@@ -346,12 +364,10 @@ func _taxi(you: Dictionary) -> Node3D:
 		var sign := kit.text(car, "TAXI", Vector3(0.62, 1.825, side * 0.135), 0.15, kit.surface("dark"))
 		if side < 0.0: sign.rotation.y = PI
 	# The seats, the people on them and the cat, who has the window seat.
-	for x in [0.3, -0.98]:
-		kit.box(car, Vector3(0.5, 0.18, 1.1), Vector3(x, 0.66, 0), kit.surface("fabric"), 0.05)
-		kit.box(car, Vector3(0.14, 0.55, 1.1), Vector3(x - 0.24, 0.7, 0), kit.surface("fabric"), 0.05)
+	for x in [0.34, -0.92]: _bench(car, x, 0.68, 1.08, 0.5)
 	_rider(car, Looks.clean(Looks.random_look(11).merged({"hat": "none", "top": "shirt"}, true)), Vector3(0.36, 0.56, -0.22))
 	_rider(car, you, Vector3(-0.86, 0.56, 0.02), true)
-	_seat_cat(car, Vector3(-0.2, 0.84, 0.42), 0.35)
+	_cat_box(car, Vector3(-0.34, 0.5, 0.36), 0.36, 0.35)
 	_steering(car, Vector3(0.78, 0.98, -0.22))
 	_wheel(car, Vector3(1.2, 0, 0))
 	_wheel(car, Vector3(-1.2, 0, 0))
@@ -375,7 +391,7 @@ func _van(you: Dictionary, color: String) -> Node3D:
 	add_child(car)
 	var paint := kit.surface(color)
 	var cream := kit.surface("plastic")
-	kit.box(car, Vector3(4.7, 0.62, 1.5), Vector3(0, 0.34, 0), paint, 0.12)
+	_tub(car, -2.35, 2.35, 0.66, 2.0, 0.34, 0.96, 1.5, paint)
 	kit.box(car, Vector3(3.0, 1.42, 1.46), Vector3(-0.82, 0.9, 0), cream, 0.1)
 	kit.box(car, Vector3(3.02, 0.12, 1.48), Vector3(-0.82, 1.22, 0), paint, 0.02)
 	_cabin(car, 0.62, 2.02, 0.94, 1.86, [0.7, 1.95], paint, 1.44)
@@ -387,11 +403,10 @@ func _van(you: Dictionary, color: String) -> Node3D:
 	words.scale = Vector3.ONE * minf(1.0, 2.5 / maxf(0.1, words.mesh.get_aabb().size.x))
 	var small := kit.text(car, "we also carry the cat", Vector3(-0.82, 1.58, 0.735), 0.14, kit.surface("metal2"))
 	small.scale = Vector3.ONE * minf(1.0, 2.3 / maxf(0.1, small.mesh.get_aabb().size.x))
-	kit.box(car, Vector3(0.5, 0.2, 1.1), Vector3(1.12, 0.72, 0), kit.surface("fabric"), 0.05)
-	kit.box(car, Vector3(0.14, 0.62, 1.1), Vector3(0.86, 0.76, 0), kit.surface("fabric"), 0.05)
+	_bench(car, 1.1, 0.86, 1.1, 0.5)
 	_rider(car, you, Vector3(1.16, 0.74, -0.12), true)
 	_steering(car, Vector3(1.66, 1.1, -0.12))
-	_seat_cat(car, Vector3(1.6, 0.94, 0.42), 0.5)
+	_cat_box(car, Vector3(1.62, 0.5, 0.36), 0.44, 0.5)
 	_wheel(car, Vector3(1.5, 0, 0), 0.38)
 	_wheel(car, Vector3(-1.5, 0, 0), 0.38)
 	_lamps(car, 2.34, -2.36, 0.68)
@@ -404,7 +419,7 @@ func _truck(you: Dictionary, color: String, job: String) -> Node3D:
 	add_child(car)
 	var paint := kit.surface(color)
 	kit.box(car, Vector3(6.6, 0.22, 1.3), Vector3(-0.4, 0.52, 0), kit.surface("dark"), 0.04)
-	kit.box(car, Vector3(1.7, 0.62, 1.56), Vector3(2.2, 0.5, 0), paint, 0.12)
+	_tub(car, 1.35, 3.05, 1.42, 2.94, 0.5, 1.12, 1.56, paint)
 	_cabin(car, 1.36, 2.96, 1.1, 2.08, [1.44, 2.88], paint, 1.5)
 	kit.box(car, Vector3(0.1, 1.05, 1.44), Vector3(1.4, 1.08, 0), paint, 0.03)
 	var glass := kit.box(car, Vector3(0.03, 0.98, 1.36), Vector3(3.0, 1.1, 0), kit.glass(), 0.0)
@@ -426,10 +441,10 @@ func _truck(you: Dictionary, color: String, job: String) -> Node3D:
 		kit.box(car, Vector3(0.09, 0.02, 1.08), Vector3(x, 2.56, 0), kit.surface("yellow"), 0.0)
 		kit.box(car, Vector3(0.09, 1.7, 0.02), Vector3(x, 0.86, 0.53), kit.surface("yellow"), 0.0)
 	_pile(car, [["box", Vector3(0.52, 0.86, 0.2), 0.1], ["small", Vector3(0.5, 1.32, 0.2), -0.2], ["plant", Vector3(0.5, 1.64, 0.2), 0.0], ["small", Vector3(-3.0, 2.38, 0.1), 0.15], ["tower", Vector3(-1.3, 2.4, 0.1), -0.1]])
-	kit.box(car, Vector3(0.5, 0.2, 1.1), Vector3(1.86, 0.9, 0), kit.surface("fabric"), 0.05)
+	_bench(car, 1.86, 1.04, 1.1, 0.66)
 	_rider(car, you if job == "" else Looks.clean(Looks.random_look(31)), Vector3(1.9, 0.92, -0.05), true)
 	_steering(car, Vector3(2.48, 1.24, -0.12))
-	if job == "": _seat_cat(car, Vector3(2.46, 1.1, 0.46), 0.5)
+	if job == "": _cat_box(car, Vector3(2.44, 0.66, 0.38), 0.46, 0.5)
 	_wheel(car, Vector3(2.1, 0, 0), 0.44)
 	_wheel(car, Vector3(-1.9, 0, 0), 0.44)
 	_wheel(car, Vector3(-2.85, 0, 0), 0.44)

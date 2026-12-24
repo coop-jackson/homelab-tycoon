@@ -17,6 +17,7 @@ signal bought                             ## for the sound
 
 const PITCH := 0.86
 const DISTANCE := 72.0
+const MOST := 3.6                         ## how far one can zoom in
 const MIDDLE := Vector2(0.4, -0.5)
 const CARD := 372.0
 
@@ -41,28 +42,49 @@ var _door: Control                        ## the button of the lab that opened t
 var _exit: Button                         ## leads back, at the same spot
 var _focus := MIDDLE
 var _near := 1.0
+var _zoom := 1.0                          ## 1 shows the whole city
+var _view := MIDDLE                       ## what is in the middle once somebody has zoomed in or dragged
+var _own_view := false                    ## the player has moved the map
+var _drag := Vector2.INF                  ## where the left button went down, INF while it is up
+var _dragging := false
+var _calm := 0.0                          ## the map does not sway while it is dragged
 var _roads := []                          ## one line of points for every move, and one for the next
 var _clock := 0.0
 var _live := []
 var _frames := []
 var _settling := 0                        ## frames until the card has found its height
 
-func setup(p_sim: Sim, style: Dictionary, quality: String, nights: bool) -> void:
+## The stage with the finished city on it. This takes a moment, so moving.gd builds it ahead of time and keeps it.
+static func build(style: Dictionary, season: String, quality: String) -> Stage:
+	var on := Stage.new()
+	on.setup(style, quality, DISTANCE * 1.9)
+	on.camera.fov = 20.0
+	on.camera.near = 6.0
+	on.camera.far = 220.0
+	var model := City.new()
+	model.name = "City"
+	on.view.add_child(model)
+	model.setup(style, season)
+	on.weather(model, Vector3.ZERO, Vector3(46, 7, 34), 1.5)
+	return on
+
+## Gives the stage back before the map goes away.
+func give_back() -> Stage:
+	for f in _frames: f.queue_free()
+	_frames.clear()
+	for id in city.places: city.lift(id, 0.0)
+	remove_child(stage)
+	return stage
+
+func setup(p_sim: Sim, style: Dictionary, quality: String, nights: bool, ready: Stage = null) -> void:
 	sim = p_sim
 	k = UiKit.new(style)
 	theme = k.theme
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
-	stage = Stage.new()
-	stage.setup(style, quality, DISTANCE * 1.9)
+	stage = ready if ready else build(style, sim.season().id, quality)
 	add_child(stage)
-	stage.camera.fov = 20.0
-	stage.camera.near = 12.0
-	stage.camera.far = 220.0
-	city = City.new()
-	stage.view.add_child(city)
-	city.setup(style, sim.season().id)
-	stage.weather(city, Vector3.ZERO, Vector3(46, 7, 34), 1.5)
+	city = stage.view.get_node("City")
 	stage.light(city, city.glowing, fposmod(sim.hours, 24.0), nights)
 	_ink = Control.new()
 	_ink.mouse_filter = MOUSE_FILTER_IGNORE
@@ -249,22 +271,66 @@ func _exit_spot() -> Rect2:
 func _look(delta: float) -> void:
 	var at := MIDDLE
 	var near := 1.0
-	if picked != "":
+	if _own_view:
+		at = _view
+		near = 1.0 / _zoom
+	elif picked != "":
 		var spot := City.seen(city.spot(picked))
 		var side := signf(_card_side())
 		at = MIDDLE.lerp(spot, 0.3) + Vector2(side * 2.6, 0)
 		near = 0.88
-	var step := 1.0 - exp(-delta * 4.0)
+	var step := 1.0 - exp(-delta * (22.0 if _dragging else 9.0 if _own_view else 4.0))
+	_calm = move_toward(_calm, 1.0 if _dragging else 0.0, delta * 4.0)
 	_focus = _focus.lerp(at, step)
 	_near = lerpf(_near, near, step)
+	var mouse := (get_local_mouse_position() / size - Vector2(0.5, 0.5)).clampf(-0.5, 0.5) if size.x > 0.0 and get_window().has_focus() else Vector2.ZERO
+	mouse *= (1.0 - _calm) * _near
+	_aim(_focus, _near, mouse)
+
+func _aim(at: Vector2, near: float, sway := Vector2.ZERO) -> void:
 	# On a tall screen the camera steps back, so that both ends of the city stay in view.
 	var wide := maxf(1.0, 1.72 / maxf(0.2, _area.size.x / maxf(1.0, _area.size.y)))
-	var mouse := (get_local_mouse_position() / size - Vector2(0.5, 0.5)).clampf(-0.5, 0.5) if size.x > 0.0 and get_window().has_focus() else Vector2.ZERO
-	var yaw := City.YAW - mouse.x * 0.03
-	var pitch := PITCH + mouse.y * 0.02
-	var f := City.flat(_focus)
-	stage.camera.position = f + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * DISTANCE * _near * wide
-	stage.camera.look_at_from_position(stage.camera.position, f)
+	var yaw := City.YAW - sway.x * 0.03
+	var pitch := PITCH + sway.y * 0.02
+	var f := City.flat(at)
+	stage.camera.look_at_from_position(f + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * DISTANCE * near * wide, f)
+
+## The point of the ground, as seen on the map, below a point of the screen.
+func _ground(at: Vector2) -> Vector2:
+	var spot := (at - stage.position) * stage._scale
+	var from := stage.camera.project_ray_origin(spot)
+	var dir := stage.camera.project_ray_normal(spot)
+	return City.seen(from - dir * (from.y / minf(dir.y, -0.01)))
+
+## Zooms in (more than 1) or out, and keeps the place under the mouse where it is.
+func zoom(by: float, toward := Vector2.INF) -> void:
+	if not _own_view:
+		_own_view = true
+		_view = _focus
+		_zoom = 1.0 / _near
+	var here := stage.camera.global_transform
+	_aim(_view, 1.0 / _zoom)
+	var spot := _ground(toward) if toward != Vector2.INF else Vector2.ZERO
+	_zoom = clampf(_zoom * by, 1.0, MOST)
+	if toward != Vector2.INF:
+		for n in 3:
+			_aim(_view, 1.0 / _zoom)
+			_view += spot - _ground(toward)
+	stage.camera.global_transform = here
+	_keep_in()
+	if _zoom <= 1.001 and by < 1.0 and picked == "": _own_view = false      # All the way out is where it began.
+
+func pan(by: Vector2) -> void:
+	if not _own_view:
+		_own_view = true
+		_view = _focus
+		_zoom = 1.0 / _near
+	_view += by
+	_keep_in()
+
+func _keep_in() -> void:
+	var room := Vector2(4.5, 3.0) + Vector2(19.0, 12.0) * (1.0 - 1.0 / _zoom)
+	_view = _view.clamp(MIDDLE - room, MIDDLE + room)
 
 func _process(delta: float) -> void:
 	_clock += delta
@@ -296,6 +362,8 @@ func _process(delta: float) -> void:
 		b.z_index = 1 if lit else 0
 		# A pin behind the card would only peek out at its edge.
 		var hidden := [_card, _worlds].any(func(c): return is_instance_valid(c) and c.get_rect().intersects(b.get_rect()))
+		# From close up, places outside the picture have no pin.
+		if _near < 0.85 and not _area.grow(10.0).has_point(at): hidden = true
 		b.modulate.a = move_toward(b.modulate.a, 0.0 if hidden else 1.0, delta * 6.0)
 		b.mouse_filter = MOUSE_FILTER_IGNORE if hidden else MOUSE_FILTER_STOP
 	for update in _live: update.call()
@@ -319,22 +387,38 @@ func _point_at(id: String) -> void:
 	_mark()
 	if id != "": UiKit.touch(self)
 
-## Left opens a place, or puts the card away on empty ground. Right goes one step back, like in the lab.
+## Left opens a place, or puts the card away on empty ground. Dragging moves the map, the wheel zooms. Right puts the card away.
 func _on_input(e: InputEvent) -> void:
 	if is_instance_valid(_worlds):
 		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: toggle_world()
 		return
 	if not e is InputEventMouse: return
+	if e is InputEventMouseMotion and _drag != Vector2.INF:
+		if not e.button_mask & MOUSE_BUTTON_MASK_LEFT: _drag = Vector2.INF
+		elif _dragging or e.position.distance_to(_drag) > 7.0:
+			if _dragging: pan(_ground(e.position - e.relative) - _ground(e.position))
+			_dragging = true
+			_point_at("")
+			mouse_default_cursor_shape = CURSOR_DRAG
+			return
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		zoom(1.16 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.16, e.position)
+		return
 	var id := _under(e.position)
 	_point_at(id)
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if id != "" else CURSOR_ARROW
-	if e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_LEFT:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_drag = e.position
+			_dragging = false
+		else:
+			var moved := _dragging or _drag == Vector2.INF
+			_drag = Vector2.INF
+			_dragging = false
+			if moved: return
 			if id != "": UiKit._pressed()
 			pick(id)
-		elif e.button_index == MOUSE_BUTTON_RIGHT:
-			if picked != "": pick("")
-			else: close_pressed.emit()
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and picked != "": pick("")
 
 ## The place at a point of the screen, "" for none.
 func _under(at: Vector2) -> String:
@@ -448,6 +532,9 @@ func pick(id: String) -> void:
 	if picked == id and id != "": return
 	picked = id
 	_mark()
+	if id != "" and _own_view:
+		_view = City.seen(city.spot(id)) + Vector2(signf(_card_side()) * 5.0 / _zoom, 0)
+		_keep_in()
 	if id == "":
 		if is_instance_valid(_card): _card.queue_free()
 		_card = null
@@ -658,6 +745,8 @@ func key(code: Key) -> bool:
 		KEY_ESCAPE:
 			if is_instance_valid(_worlds): toggle_world()
 			else: close_pressed.emit()
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: zoom(1.25)
+		KEY_MINUS, KEY_KP_SUBTRACT: zoom(0.8)
 		KEY_LEFT, KEY_RIGHT:
 			var n: int = city.places.find(picked) + (1 if code == KEY_RIGHT else -1)
 			pick(city.places[clampi(n, 0, city.places.size() - 1)])

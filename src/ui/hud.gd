@@ -266,7 +266,7 @@ func part_time(framed := true, menu_button := true) -> Control:
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r.add_child(_clock)
 	for i in 4:
-		var b := k.button(["", "1x", "2x", "5x"][i], func(): speed_requested.emit(i), "ghost", "pause" if i == 0 else "", ["Pause (Space)", "Normal speed (1)", "Fast (2)", "Fastest (3)"][i])
+		var b := k.button(["", "1x", "2x", "5x"][i], func(): speed_requested.emit(i), "ghost", "pause" if i == 0 else "", ["Pause (Space)", "Normal speed (- slower)", "Fast (+ faster)", "Fastest (+ faster)"][i])
 		_speed_buttons.append(b)
 		r.add_child(b)
 	r.add_child(k.button("", func(): toggle_tab("awards"), "ghost", "trophy", "Awards and ranking (T)"))
@@ -360,7 +360,7 @@ func _meter(parent: Control, info: Array, compact: bool) -> void:
 func dock_button(entry: Array, shape: String, color := Color.WHITE) -> Button:
 	var tab: String = entry[0]
 	var text: String = entry[2]
-	var b := k.button("", _press.bind(tab), "ghost", "", "%s (%s)" % [text, OS.get_keycode_string(KEYS[tab])])
+	var b := k.button("", _press.bind(tab), "ghost", "", "%s (%d or %s)" % [text, DOCK.find(entry) + 1, OS.get_keycode_string(KEYS[tab])])
 	b.custom_minimum_size = {"tile": Vector2(88, 64), "task": Vector2(118, 46), "rail": Vector2(50, 50), "index": Vector2(84, 74)}[shape]
 	b.toggle_mode = tab != "map"
 	b.visible = tab == "shop" or sim.opened.has(tab)
@@ -394,6 +394,11 @@ func dock_button(entry: Array, shape: String, color := Color.WHITE) -> Button:
 		var l := k.label(text, -3 if shape != "task" else -2, ink)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
+	# Its number key, small enough to be overlooked.
+	var number := k.label(str(DOCK.find(entry) + 1), -5, ink)
+	number.modulate.a = 0.5
+	number.position = Vector2({"tile": 8, "task": 5, "rail": 5, "index": 8}[shape], {"tile": 3, "task": 0, "rail": 0, "index": 4}[shape])
+	b.add_child(number)
 	var bubble := Panel.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = k.c("accent")
@@ -465,6 +470,9 @@ func shortcut(code: Key) -> void:
 	if card.is_open():
 		return
 	var tab: Variant = KEYS.find_key(code)
+	if code >= KEY_1 and code < KEY_1 + DOCK.size():
+		tab = DOCK[code - KEY_1][0]
+		if tab != "shop" and not sim.opened.has(tab): return
 	if tab == "map":
 		map_requested.emit("")
 		return
@@ -653,6 +661,23 @@ static func buff_text(b: Dictionary) -> String:
 	if b.path != "all":
 		what = "%s %s" % [Content.paths()[b.path].name, what]
 	return "%s%d%% %s" % ["+" if b.mult > 1.0 else "-", absi(roundi((b.mult - 1.0) * 100.0)), what]
+
+## Draws every panel once where nobody sees it. After that they open without a hitch.
+func warm() -> void:
+	for tab in ["shop", "services", "offers", "upgrades", "finance", "awards"]:
+		if _open_tab != "" or world.selection.uid != 0: return
+		_drawer.visible = true
+		_drawer.modulate.a = 0.01
+		_drawer.open(tab)
+		await get_tree().process_frame
+	if _open_tab != "": return
+	_drawer.tab = ""
+	_drawer.hide()
+
+## The map was opened, so there is nothing new on it anymore.
+func map_seen() -> void:
+	_news.erase("map")
+	_look_for_news()
 
 ## A dot on a button means: something new since you last looked. No numbers, they only nag.
 func _look_for_news() -> void:
