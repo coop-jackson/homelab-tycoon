@@ -1,5 +1,7 @@
 # Homelab Tycoon
-
+trailer:
+https://youtu.be/smqHVyXo-ag
+---
 A single-player linear progression style tycoon game. 
 Game engine: Godot 4.7.2.
 Fully made with Claude Opus 5.6
