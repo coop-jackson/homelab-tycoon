@@ -3,6 +3,10 @@
 A single-player tycoon game about growing a home lab from a spare laptop into a data center.
 Built with Godot 4.7.2.
 
+![The garage with two racks, and the services page open](docs/screenshots/garage.jpg)
+
+![The data center in the evening](docs/screenshots/data-center.jpg)
+
 ## Play
 
 Double-click `Play.bat`. The first start prepares files and takes a little longer.
