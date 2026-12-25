@@ -1,7 +1,8 @@
 # Homelab Tycoon
 
-A single-player tycoon game about growing a home lab from a spare laptop into a data center.
-Built with Godot 4.7.2.
+A single-player linear progression style tycoon game. 
+Game engine: Godot 4.7.2.
+Fully made with Claude Opus 5.6
 
 ![The garage with two racks, and the services page open](docs/screenshots/garage.jpg)
 
@@ -10,32 +11,6 @@ Built with Godot 4.7.2.
 ## Play
 
 Double-click `Play.bat`. The first start prepares files and takes a little longer.
-
-| Control | Action |
-|---|---|
-| Left click | Select, place, stroke the pet, say hello |
-| Shift + left click | Place, then buy and place another |
-| Right click | Cancel, deselect |
-| Right or middle mouse drag | Spin and tilt the camera |
-| W A S D | Pan |
-| Q, E (hold) | Spin the camera. The two round arrows on screen do the same |
-| Mouse wheel | Zoom |
-| R | Rotate furniture while placing. Paintings follow the mouse along the walls |
-| Enter | While placing hardware: put all of it into free spots |
-| F | Look at the selected object, or at the whole room |
-| X or Delete | Put the selected object in the inventory. Works for everything that came with a room, too |
-| B, I, V, J, U, T, C | Shop, boxes, services, offers, upgrades, awards, finances |
-| M | City map: buy the next place and travel there. Wheel zooms, drag moves the map. Left, right and Enter work there too |
-| Space | Pause |
-| 1 to 5 | The five buttons at the bottom: shop, services, offers, upgrades, map |
-| +, - | Faster, slower |
-| F1 to F6 | Light: Golden Hour, Rainy Evening, Fresh Morning, Rosy Afternoon, Autumn Breeze, Snowy Night |
-| H | Hide or show the interface |
-| F11 | Full screen |
-| F12 | Take a picture for the album and your Pictures folder |
-| Esc | Cancel placing, close panel, menu |
-
-A gamepad works too, from the title screen on. The settings show what its buttons do.
 
 The game saves every in-game day and when you quit. Each world is its own file in
 `%APPDATA%\Godot\app_userdata\Homelab Tycoon\worlds`. Removed worlds move to the `removed` folder there. The save before that is kept as `save.json.bak`.
